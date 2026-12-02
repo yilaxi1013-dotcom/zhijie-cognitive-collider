@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String   @id
+  nickname            String   @default("新指挥官")
+  profession          String   @default("")
+  domainTrack         String   @default("")
+  subFocus            String   @default("")
+  rawInput            String   @default("")
+  summaryBio          String   @default("")
+  coachTone           String   @default("calm_strategist") // calm_strategist | sharp_coach | warm_ally
+  pushSchedule        String   @default("08:00")
+  noiseFiltersJson    String   @default("[]")
+  likedTopicsJson     String   @default("[]")
+  mutedTopicsJson     String   @default("[]")
+  webhookUrl          String   @default("")
+  webhookType         String   @default("feishu") // feishu | wecom | dingtalk | custom
+  aiProvider          String   @default("panther_builtin") // panther_builtin | deepseek | qwen | gemini | openai | ollama
+  aiModelName         String   @default("Panther-Pro-Domain-v2")
+  aiBaseUrl           String   @default("")
+  aiApiKey            String   @default("")
+  blueprintDossierJson String  @default("") // 持久化真实 AI 实时生成的实战建议/真题/热门软件/国内外官网/周计划
+  dailyQuoteJson      String   @default("") // 缓存最新一次 AI 按用户习惯生成的名人名言激励
+  onboardingDone      Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  radars              Radar[]
+  campaigns           Campaign[]
+  briefings           BriefingItem[]
+  aiMessages          AiMessage[]
+  subscription        Subscription?
+  billingCycles       BillingCycle[]
+  tokenLogs           TokenUsageLog[]
+}
+
+model Radar {
+  id                  String   @id
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  category            String   @default("industry") // industry | exam | competition | job | policy | custom
+  keywordsJson        String   @default("[]")
+  whyItMatters        String   @default("")
+  targetUrl           String   @default("")
+  frequency           String   @default("daily") // hourly | daily
+  enabled             Boolean  @default(true)
+  lastPatrolAt        DateTime?
+  createdAt           DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Campaign {
+  id                  String   @id
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  category            String   @default("exam") // exam | competition | job | project
+  targetDate          DateTime
+  goalSummary         String   @default("")
+  currentFocus        String   @default("")
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  milestones          CampaignMilestone[]
+  journals            CampaignJournal[]
+
+  @@index([userId])
+}
+
+model CampaignMilestone {
+  id                  String   @id
+  campaignId          String
+  campaign            Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  title               String
+  dueDate             DateTime
+  alertLevel          String   @default("high") // critical | high | normal
+  completed           Boolean  @default(false)
+  note                String   @default("")
+
+  @@index([campaignId])
+}
+
+model CampaignJournal {
+  id                  String   @id
+  campaignId          String
+  campaign            Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  content             String
+  blockerTag          String   @default("")
+  aiCoachReply        String   @default("")
+  nextDayAdjust       String   @default("")
+  createdAt           DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+}
+
+model BriefingItem {
+  id                  String   @id
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  radarId             String?
+  campaignId          String?
+  fingerprint         String   @default("")
+  urgency             String   @default("high") // red_alert | high | trend
+  categoryLabel       String   @default("职业情报")
+  title               String
+  factSummary         String
+  whyForYou           String
+  actionItem          String
+  actionDone          Boolean  @default(false)
+  sourceName          String   @default("枭探巡检")
+  sourceUrl           String   @default("")
+  searchProvider      String   @default("local_intel") // bocha_live | local_intel
+  feedback            Int      @default(0) // 1 useful | -1 noise | 0 none
+  createdAt           DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Subscription {
+  id                  String    @id
+  userId              String    @unique
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planCode            String    @default("free") // free | scout_weekly | chief_monthly
+  status              String    @default("INACTIVE") // INACTIVE | PENDING_SIGN | ACTIVE | PAUSED | CANCELLED
+  agreementNo         String?
+  externalAgreementNo String?
+  alipayMode          String    @default("demo") // demo | sandbox | live
+  amountFen           Int       @default(0)
+  periodDays          Int       @default(7)
+  tokenQuota          Int       @default(15000)
+  tokenUsed           Int       @default(0)
+  patrolCountCycle    Int       @default(0)
+  noiseFilteredCycle  Int       @default(0)
+  signedAt            DateTime?
+  nextDeductAt        DateTime?
+  cancelledAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model BillingCycle {
+  id                  String    @id
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outTradeNo          String    @unique
+  agreementNo         String?
+  planCode            String
+  planName            String
+  amountFen           Int
+  status              String    @default("PAID") // PENDING | PAID | FAILED | REFUNDED
+  alipayTradeNo       String?
+  alipayMode          String    @default("demo")
+  periodLabel         String    @default("")
+  paidAt              DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model TokenUsageLog {
+  id                  String   @id
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actionType          String   // blueprint | patrol | journal_coach | push_digest
+  provider            String   @default("embedded_ai")
+  inputTokens         Int      @default(0)
+  outputTokens        Int      @default(0)
+  noiseFiltered       Int      @default(0)
+  minutesSaved        Int      @default(5)
+  note                String   @default("")
+  createdAt           DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model AiMessage {
+  id            String   @id
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role          String   // user | assistant
+  content       String
+  linksJson     String   @default("[]")
+  planDraftJson String   @default("")
+  provider      String   @default("panther_builtin")
+  tokensUsed    Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

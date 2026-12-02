@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <radialGradient id="voidGlow" cx="64%" cy="38%" r="65%">
+      <stop offset="0%" stop-color="#1E3044" stop-opacity="0.52"/>
+      <stop offset="45%" stop-color="#0E131C" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </radialGradient>
+    <linearGradient id="crystalA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(244,248,255,0.32)"/>
+      <stop offset="55%" stop-color="rgba(109,197,255,0.1)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0.02)"/>
+    </linearGradient>
+    <linearGradient id="crystalB" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="rgba(244,248,255,0.16)"/>
+      <stop offset="55%" stop-color="rgba(22,28,38,0.68)"/>
+      <stop offset="100%" stop-color="rgba(6,8,12,0.92)"/>
+    </linearGradient>
+    <linearGradient id="amberEye" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF4B0"/>
+      <stop offset="55%" stop-color="#EDD268"/>
+      <stop offset="100%" stop-color="#C8A53A"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="caustic" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="500" fill="#050608"/>
+  <rect width="800" height="500" fill="url(#voidGlow)"/>
+
+  <!-- 雪豹霜白与冰川蓝光学环 -->
+  <circle cx="520" cy="185" r="190" stroke="rgba(244,248,255,0.06)" stroke-width="1"/>
+  <circle cx="520" cy="185" r="138" stroke="rgba(109,197,255,0.12)" stroke-width="0.9" stroke-dasharray="3 6"/>
+  <ellipse cx="520" cy="185" rx="140" ry="62" fill="rgba(109,197,255,0.12)" filter="url(#caustic)"/>
+
+  <!-- 几何霜晶黑豹头雕（琥珀金瞳） -->
+  <g transform="translate(362, 24) scale(1.25)">
+    <polygon points="62,56 98,72 74,104" fill="url(#crystalA)" stroke="rgba(244,248,255,0.36)" stroke-width="1.1"/>
+    <polygon points="194,56 158,72 182,104" fill="url(#crystalB)" stroke="rgba(109,197,255,0.28)" stroke-width="1.1"/>
+    <polygon points="98,72 128,62 158,72 128,108" fill="url(#crystalA)" stroke="rgba(244,248,255,0.42)" stroke-width="1.1"/>
+    <polygon points="74,104 98,72 128,108 102,128" fill="url(#crystalB)" stroke="rgba(244,248,255,0.22)" stroke-width="1"/>
+    <polygon points="182,104 158,72 128,108 154,128" fill="url(#crystalB)" stroke="rgba(109,197,255,0.22)" stroke-width="1"/>
+    <polygon points="74,104 102,128 92,166 60,138" fill="url(#crystalA)" stroke="rgba(244,248,255,0.3)" stroke-width="1.1"/>
+    <polygon points="182,104 154,128 164,166 196,138" fill="url(#crystalB)" stroke="rgba(109,197,255,0.24)" stroke-width="1.1"/>
+    <polygon points="102,128 128,108 154,128 140,164 128,175 116,164" fill="url(#crystalB)" stroke="rgba(244,248,255,0.28)" stroke-width="1.1"/>
+    <polygon points="92,166 116,164 128,175 128,204 102,190" fill="url(#crystalB)" stroke="rgba(244,248,255,0.2)" stroke-width="1"/>
+    <polygon points="164,166 140,164 128,175 128,204 154,190" fill="url(#crystalB)" stroke="rgba(109,197,255,0.2)" stroke-width="1"/>
+    <polygon points="118,162 128,156 138,162 128,172" fill="rgba(244,248,255,0.24)" stroke="rgba(244,248,255,0.55)" stroke-width="0.9"/>
+
+    <!-- 黑豹琥珀金眸 -->
+    <path d="M82 124 L106 129 L100 136 L85 132 Z" fill="url(#amberEye)" filter="url(#glow)"/>
+    <path d="M174 124 L150 129 L156 136 L171 132 Z" fill="url(#amberEye)" filter="url(#glow)"/>
+
+    <path d="M62 56 L98 72 L128 62 L158 72" stroke="rgba(244,248,255,0.78)" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+</svg>

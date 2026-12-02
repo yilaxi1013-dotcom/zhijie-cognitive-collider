@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+/* 桌面端：苹果展厅级明亮冷银日光背景（彻底告别暗沉与紫蓝雾！） */
+body {
+  background-color: #e6ebf2;
+  background-image:
+    radial-gradient(ellipse 64% 54% at 24% 16%, rgba(255, 255, 255, 0.92) 0%, transparent 66%),
+    radial-gradient(ellipse 56% 48% at 78% 82%, rgba(219, 234, 254, 0.65) 0%, transparent 70%),
+    linear-gradient(145deg, #eef2f7 0%, #e2e8f0 55%, #dbe3ee 100%);
+  color: #0f172a;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "tnum" on, "lnum" on;
+}
+
+@media (max-width: 639px) {
+  body {
+    background: #f4f6fa;
+    background-image: none;
+  }
+}
+
+/* 黑豹 · 方案A「雪瓷亮白 × 极微自然天光」画布：80% 纯净通透雪白，为纯黑豹卡、宝石彩标与真透明玻璃提供极致舞台 */
+.panther-canvas {
+  background-color: #f4f6fa;
+  background-image:
+    radial-gradient(90% 42% at 88% 36%, rgba(219, 234, 254, 0.45) 0%, transparent 68%),
+    radial-gradient(85% 40% at 14% 74%, rgba(209, 250, 229, 0.35) 0%, transparent 68%),
+    radial-gradient(80% 36% at 80% 94%, rgba(254, 243, 199, 0.38) 0%, transparent 66%),
+    linear-gradient(180deg, #f6f8fb 0%, #f2f5fa 52%, #edf1f7 100%);
+}
+
+/* 浅色画布上的 Apple iOS 26 清澈白水晶玻璃卡 */
+.crystal-card {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.74) 100%
+  );
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 10px 28px -12px rgba(15, 23, 42, 0.10),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04);
+}
+
+/* 首页画廊纯白雪豹玻璃次卡（与第 1 张黑豹曜黑主卡形成极致黑白撞色！） */
+.crystal-card-bright {
+  position: relative;
+  background: linear-gradient(
+    152deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 250, 252, 0.84) 100%
+  );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    inset 0 1px 1px #ffffff,
+    0 14px 32px -12px rgba(15, 23, 42, 0.12),
+    0 2px 8px -2px rgba(15, 23, 42, 0.05);
+}
+
+/* 浅底清透水晶玻璃圆球/胶囊 */
+.crystal-orb {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 6px 16px -6px rgba(15, 23, 42, 0.11),
+    0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* 曜黑顶冠内专用的深底通透水晶圆球 */
+.crystal-orb-dark {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 18px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* 浅底透明水晶分段胶囊轨道 */
+.crystal-track {
+  background: rgba(15, 23, 42, 0.055);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* 水晶轨道内悬浮纯白选中胶囊 */
+.crystal-pill-active {
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 4px 12px -2px rgba(15, 23, 42, 0.12),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* 黑豹曜黑高定主按钮（在雪瓷亮白底上极度醒目高级，如 Apple Store / Porsche Design！） */
+.apple-white-cta {
+  background: linear-gradient(180deg, #1b1e26 0%, #0e1015 100%);
+  color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 12px 26px -8px rgba(15, 23, 42, 0.34);
+}
+.apple-white-cta:hover {
+  background: #0a0c10;
+}
+
+/* 桌面端自然原色钛黑真机边框 */
+.titanium-chassis {
+  box-shadow:
+    0 44px 110px -22px rgba(15, 23, 42, 0.32),
+    0 14px 32px -12px rgba(15, 23, 42, 0.18),
+    0 0 0 1px rgba(15, 23, 42, 0.18),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+}
+
+.tactile-press {
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
+}
+.tactile-press:active {
+  transform: scale(0.972);
+}
+
+@keyframes radarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radarSweep 11s linear infinite;
+}
+
+.app-sheet {
+  animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

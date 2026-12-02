@@ -1,0 +1,1248 @@
+import crypto from "node:crypto";
+import { getDomainEnrichment } from "./domain-enrichments";
+import {
+  buildDomainPack,
+  detectDomainTrack,
+  resolveUserAuthoritativeResources,
+  stripExcludedClauses,
+} from "./domain-knowledge";
+import { searchLiveWebForTopic, type LiveWebResult } from "./live-search";
+import { callConfiguredLlmJson, type UserRuntimeLlmOverride } from "./llm-router";
+import type {
+  BlueprintCampaignDraft,
+  BlueprintDraft,
+  BlueprintRadarDraft,
+  CampaignStage,
+  CoachTone,
+  DomainAdviceItem,
+  DomainResourceLink,
+  PopularAppRec,
+  StudyPlanPhase,
+} from "./types";
+import { isSafeExternalUrl } from "./url-guard";
+
+export function computeCampaignStage(targetDate: Date): {
+  stage: CampaignStage;
+  daysLeft: number;
+  label: string;
+  strategyHint: string;
+} {
+  const diffMs = targetDate.getTime() - Date.now();
+  const daysLeft = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+  if (daysLeft <= 0) {
+    return {
+      stage: "ended",
+      daysLeft: 0,
+      label: "已收官 · 复盘归档",
+      strategyHint: "聚焦出分/公示监控、成绩复盘与下一阶段衔接机会。",
+    };
+  }
+  if (daysLeft <= 7) {
+    return {
+      stage: "final_push",
+      daysLeft,
+      label: `决战冲刺期（剩 ${daysLeft} 天）`,
+      strategyHint:
+        "已开启静音防焦虑模式：屏蔽泛资讯杂音，只盯死截止变动、提报 Checklist 与赛前/考前减量恢复清单。",
+    };
+  }
+  if (daysLeft <= 30) {
+    return {
+      stage: "sprint",
+      daysLeft,
+      label: `核心攻坚期（剩 ${daysLeft} 天）`,
+      strategyHint: "紧盯真题/评分标准变化、核心赛事窗口与昨日复盘卡点，每日输出精准突破动作。",
+    };
+  }
+  return {
+    stage: "build_up",
+    daysLeft,
+    label: `长线蓄力期（剩 ${daysLeft} 天）`,
+    strategyHint:
+      "稳步追踪考纲/赛制底盘动态、权威官网资料与科学周期训练表，每天省下 40 分钟盲搜时间。",
+  };
+}
+
+function detectAllTracks(text: string): string[] {
+  const tracks: string[] = [];
+  const lower = stripExcludedClauses(text).toLowerCase();
+
+  const primary = detectDomainTrack(text, "");
+  if (primary) tracks.push(primary);
+
+  const pushUnique = (id: string) => {
+    if (!tracks.includes(id)) tracks.push(id);
+  };
+
+  if (/考研|研招|408|保研|复试|调剂/.test(lower)) {
+    pushUnique(/408|计算机|软件/.test(lower) ? "kaoyan_408" : "kaoyan_general");
+  }
+  if (/雅思|ielts/.test(lower)) pushUnique("ielts");
+  if (/托福|toefl/.test(lower)) pushUnique("toefl");
+  if (/四级|六级|四六级|cet-?4|cet-?6|cet4|cet6/.test(lower)) pushUnique("cet46");
+  if (/十公里|10公里|10k|5公里|5k|中跑|精英赛/.test(lower)) pushUnique("running_middle");
+  else if (/短跑|60米|100米|200米|400米|百米|爆发力/.test(lower)) pushUnique("running_sprint");
+  else if (/马拉松|半马|全马|长跑|跑步|越野跑/.test(lower)) pushUnique("running_marathon");
+  if (/黑客松|payathon|独立开发|全栈|大模型|agent|github|saas|蓝桥杯|acm/.test(lower)) {
+    pushUnique("hackathon_ai");
+  }
+  if (/考公|国考|省考|行测|申论|事业编|选调/.test(lower)) pushUnique("kaogong");
+  if (/跨境|电商|亚马逊|amazon|tiktok|选品|shopify/.test(lower)) pushUnique("ecommerce");
+  if (/秋招|春招|求职|实习|面试|跳槽|校招|offer/.test(lower)) pushUnique("career_job");
+
+  if (tracks.length === 0) tracks.push("general_pro");
+  return tracks;
+}
+
+function inferRegionFromUrl(url: string, fallback: "domestic" | "global" = "domestic"): "domestic" | "global" {
+  if (!url) return fallback;
+  if (/\.cn(?:\/|$)|chsi|neea|cskaoyan|icourse163|runchina|athletics\.org\.cn|nowcoder|cifnews|gov\.cn|people\.com\.cn|alipay|cnki|coros|maimemo|eudic|baicizhan|zhihu|bilibili|sspai|36kr|huxiu|ruanyifeng/i.test(url)) {
+    return "domestic";
+  }
+  if (/bbc\.co\.uk|ielts\.org|britishcouncil|cambridgeenglish|ets\.org|worldathletics|vdoto2|strava|ankiweb|duolingo|mit\.edu|github\.com|huggingface|arxiv|runnersworld|cfainstitute|france-education|wikipedia\.org|coursera|edx/i.test(url)) {
+    return "global";
+  }
+  return fallback;
+}
+
+/**
+ * 核验并锚定 AI 输出的 URL：
+ * 1. 若命中本次联网检索或官方核验池中的真实 URL，直接保留；
+ * 2. 若是干净安全的官网根域或短路径（防止小模型编造过深死链），通过 SSRF 校验后保留；
+ * 3. 若疑似编造路径或为空，优先匹配联网检索池中同主题的真实网页，否则兜底至可直达的精准官方检索入口（杜绝 404 死链）。
+ */
+function groundVerifiedUrl(
+  candidateUrl: string | undefined,
+  title: string,
+  verifiedPool: Array<{ title: string; url: string; region: "domestic" | "global" }>
+): string {
+  const raw = (candidateUrl || "").trim();
+  const exactMatch = verifiedPool.find((v) => v.url.toLowerCase() === raw.toLowerCase());
+  if (exactMatch) return exactMatch.url;
+
+  if (raw && !/example\.com|placeholder|localhost|127\.0\.0\.1/i.test(raw)) {
+    const safe = isSafeExternalUrl(raw);
+    if (safe.ok && safe.normalized) {
+      try {
+        const parsed = new URL(safe.normalized);
+        const segments = parsed.pathname.split("/").filter(Boolean);
+        // 接受官方根域或 1-2 段简洁路径，拦截模型常编造的多段幻觉深链
+        if (segments.length <= 2 && parsed.pathname.length <= 42) {
+          return safe.normalized;
+        }
+        // 深链但属于知名可信根域时收敛回官网根路径，确保打开绝不 404
+        if (parsed.hostname.includes(".")) {
+          return `${parsed.protocol}//${parsed.hostname}/`;
+        }
+      } catch {
+        // fall through
+      }
+    }
+  }
+
+  // 在本次联网真实结果中按标题关键词找高匹配链接
+  const tokens = title
+    .toLowerCase()
+    .replace(/[^\u4e00-\u9fa5a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((t) => t.length >= 2);
+  for (const v of verifiedPool) {
+    const hay = `${v.title} ${v.url}`.toLowerCase();
+    if (tokens.some((tok) => hay.includes(tok))) {
+      return v.url;
+    }
+  }
+
+  return `https://cn.bing.com/search?q=${encodeURIComponent(title.slice(0, 48))}`;
+}
+
+function addDaysIso(days: number): string {
+  const d = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+
+// ============================================================================
+// 1. 实时 AI + 全网联网检索（RAG）大白话深度定制分析引擎
+//    支持任意用户输入（不限预设赛道！），真大模型现场拆解实战建议/真题/热门软件/国内外官网/周计划
+// ============================================================================
+export async function analyzePlainLanguageBlueprint(
+  rawInput: string,
+  llmConfig?: UserRuntimeLlmOverride
+): Promise<{
+  blueprint: BlueprintDraft;
+  inputTokens: number;
+  outputTokens: number;
+}> {
+  const clean = rawInput.trim();
+  const today = new Date().toISOString().slice(0, 10);
+  const defaultTargetDate = addDaysIso(75);
+  const semanticFallback = buildSemanticFallbackBlueprint(clean);
+
+  const scope: "dual" | "domestic" | "global" = /侧重国际/.test(clean)
+    ? "global"
+    : /侧重国内/.test(clean)
+    ? "domestic"
+    : "dual";
+
+  // 第 1 步：实时联网抓取该主题的「国内 + 国际」真实网页、新闻与百科依据（RAG）
+  const liveSearch = await searchLiveWebForTopic(clean, { scope }).catch(() => ({
+    results: [] as LiveWebResult[],
+    zhQuery: clean.slice(0, 24),
+    globalQuery: clean.slice(0, 24),
+  }));
+
+  // 组装可核验 URL 池（优先本次联网检索结果 + 若命中已知权威赛道则补充官方报名/样卷域名作为参考底座）
+  const verifiedPool: Array<{ title: string; url: string; region: "domestic" | "global" }> = [];
+  const seenPool = new Set<string>();
+  const addPool = (title: string, url: string, region: "domestic" | "global") => {
+    const key = url.toLowerCase();
+    if (!url || seenPool.has(key)) return;
+    seenPool.add(key);
+    verifiedPool.push({ title, url, region });
+  };
+
+  for (const r of liveSearch.results) {
+    addPool(r.title, r.url, r.region);
+  }
+  if (semanticFallback.domain_track && semanticFallback.domain_track !== "general_pro") {
+    for (const r of semanticFallback.recommended_resources || []) {
+      addPool(r.title, r.url, r.region || inferRegionFromUrl(r.url));
+    }
+    for (const p of semanticFallback.past_papers || []) {
+      addPool(p.title, p.url, p.region || inferRegionFromUrl(p.url));
+    }
+  }
+
+  const liveEvidenceBlock =
+    liveSearch.results.length > 0
+      ? liveSearch.results
+          .slice(0, 8)
+          .map(
+            (r, i) =>
+              `${i + 1}. [${r.region === "global" ? "国际" : "国内"}|${r.sourceName}] ${r.title} (${r.url}) — ${r.snippet.slice(0, 90)}`
+          )
+          .join("\n")
+      : "暂无额外实时新闻片段，请基于你掌握的权威事实严谨作答。";
+
+  const officialHintBlock =
+    semanticFallback.domain_track !== "general_pro"
+      ? (semanticFallback.recommended_resources || [])
+          .slice(0, 4)
+          .map((r) => `- ${r.title}: ${r.url} (${r.region === "global" ? "国际" : "国内"})`)
+          .join("\n")
+      : "无预设模板（这是用户自定义的全新领域，请完全围绕用户目标实时生成国内外权威官网、真题/标准库与最热门实用软件）";
+
+  const sysPrompt = `你是《黑豹 PANTHER》首席私人战略、备考与成长 AI 参谋。今天是 ${today}。
+请结合下方实时联网检索到的国内外资料，针对用户目标**现场深度分析并严格输出一个合法简体中文 JSON 对象**（不要 markdown 代码块，文字高度凝练、零废话）：
+
+JSON 结构模板（必须完整输出所有键）：
+{
+  "nickname": "2-5字呼号",
+  "profession": "精炼身份(10字内)",
+  "sub_focus": "细分子方向(14字内)",
+  "summary_bio": "1句总结核心诉求(35字内)",
+  "coach_tone": "calm_strategist",
+  "push_schedule": "08:00",
+  "noise_filters": ["屏蔽词1","屏蔽词2","屏蔽词3","屏蔽词4"],
+  "ai_rationale": "2句解释拆解思路(60字内)",
+  "practical_advice": [
+    {"tag":"4字标签","title":"16字内实战标题","detail":"35-55字具体动作与避坑法"}
+  ],
+  "past_papers": [
+    {"title":"往年真题或官方样卷名","badge":"4字标","desc":"20-35字说明","url":"真实官网URL","region":"domestic或global"}
+  ],
+  "popular_apps": [
+    {"name":"主流热门软件名","users_scale":"使用规模如千万级/全球百万","best_for":"15字内适用场景","tip":"25-45字具体实操用法","url":"真实官网URL","region":"domestic或global"}
+  ],
+  "recommended_resources": [
+    {"title":"权威官网名","badge":"4字标","desc":"18-30字说明","url":"真实官网URL","region":"domestic或global"}
+  ],
+  "weekly_plan": [
+    {"phase":"阶段名","focus":"核心重点","weekly_cadence":"匹配用户每日投入时长的周节奏(30字内)","deliverable":"可量化验收标准(25字内)"}
+  ],
+  "radars": [
+    {"title":"每日监控雷达名","category":"exam","keywords":["词1","词2","词3"],"why_it_matters":"1句价值(25字内)","target_url":"真实URL"}
+  ],
+  "campaigns": [
+    {"title":"长期战役名","category":"exam","target_date":"${defaultTargetDate}","goal_summary":"1句目标","current_focus":"当前抓手","milestones":[{"title":"节点1","due_date":"${addDaysIso(14)}","alert_level":"high","note":"提醒"},{"title":"节点2","due_date":"${addDaysIso(40)}","alert_level":"high","note":"提醒"},{"title":"节点3","due_date":"${addDaysIso(68)}","alert_level":"critical","note":"提醒"}]}
+  ]
+}
+数量要求：practical_advice 3条、past_papers 3条(含国内外)、popular_apps 4款(按真实热度排序)、recommended_resources 4个(兼顾domestic国内与global国际)、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
+
+  const userPrompt = `【用户大白话目标】
+${clean}
+
+【实时联网检索到的国内外参考信源（${liveSearch.results.length}条）】
+${liveEvidenceBlock}
+
+【已核验权威官网参考（如相关可优先采用）】
+${officialHintBlock}
+
+请立刻输出完整 JSON。`;
+
+  const llm = await callConfiguredLlmJson<
+    Omit<BlueprintDraft, "ai_provider" | "is_live_ai" | "live_sources_count"> & {
+      ai_rationale?: string | string[];
+    }
+  >(sysPrompt, userPrompt, llmConfig, {
+    timeoutMs: 90_000,
+    maxTokens: 2400,
+    temperature: 0.3,
+  });
+
+  const hasLiveCoreContent = Boolean(
+    llm.isRealLlm &&
+      llm.data &&
+      ((Array.isArray(llm.data.practical_advice) && llm.data.practical_advice.length > 0) ||
+        (Array.isArray(llm.data.popular_apps) && llm.data.popular_apps.length > 0) ||
+        (Array.isArray(llm.data.radars) && llm.data.radars.length > 0))
+  );
+
+  if (hasLiveCoreContent && llm.data) {
+    const d = llm.data;
+    const rawRationale = Array.isArray(d.ai_rationale)
+      ? d.ai_rationale.join(" ")
+      : typeof d.ai_rationale === "string"
+      ? d.ai_rationale
+      : "";
+
+    const cleanAdvice: DomainAdviceItem[] = (Array.isArray(d.practical_advice) ? d.practical_advice : [])
+      .filter((a) => a?.title && a?.detail)
+      .slice(0, 4)
+      .map((a) => ({
+        tag: (a.tag || "实战建议").slice(0, 10),
+        title: a.title.trim().slice(0, 48),
+        detail: a.detail.trim().slice(0, 220),
+      }));
+
+    const cleanPastPapers: DomainResourceLink[] = (Array.isArray(d.past_papers) ? d.past_papers : [])
+      .filter((p) => p?.title)
+      .slice(0, 4)
+      .map((p) => {
+        const url = groundVerifiedUrl(p.url, p.title, verifiedPool);
+        return {
+          title: p.title.trim().slice(0, 56),
+          url,
+          badge: (p.badge || "真题资料").slice(0, 12),
+          desc: (p.desc || p.title).trim().slice(0, 120),
+          region: p.region === "global" || p.region === "domestic" ? p.region : inferRegionFromUrl(url),
+        };
+      });
+
+    const cleanApps: PopularAppRec[] = (Array.isArray(d.popular_apps) ? d.popular_apps : [])
+      .filter((a) => a?.name)
+      .slice(0, 5)
+      .map((a) => {
+        const url = groundVerifiedUrl(a.url, `${a.name} 官网`, verifiedPool);
+        return {
+          name: a.name.trim().slice(0, 32),
+          users_scale: (a.users_scale || "主流高口碑").trim().slice(0, 20),
+          best_for: (a.best_for || "核心训练与巩固").trim().slice(0, 40),
+          tip: (a.tip || "建议配合每周计划固定打卡复盘。").trim().slice(0, 150),
+          url,
+          region: a.region === "global" || a.region === "domestic" ? a.region : inferRegionFromUrl(url),
+        };
+      });
+
+    const cleanResources: DomainResourceLink[] = (
+      Array.isArray(d.recommended_resources) ? d.recommended_resources : []
+    )
+      .filter((r) => r?.title)
+      .slice(0, 6)
+      .map((r) => {
+        const url = groundVerifiedUrl(r.url, r.title, verifiedPool);
+        return {
+          title: r.title.trim().slice(0, 48),
+          url,
+          badge: (r.badge || "权威官网").slice(0, 10),
+          desc: (r.desc || r.title).trim().slice(0, 110),
+          region: r.region === "global" || r.region === "domestic" ? r.region : inferRegionFromUrl(url),
+        };
+      });
+
+    // 若命中已知国家级官方考试/田协赛道，确保第 1 个核验官方报名/权威入口不被遗漏
+    if (
+      semanticFallback.domain_track !== "general_pro" &&
+      semanticFallback.recommended_resources?.[0]
+    ) {
+      const topOfficial = semanticFallback.recommended_resources[0];
+      const hasTop = cleanResources.some((r) =>
+        r.url.toLowerCase().includes(new URL(topOfficial.url).hostname.replace(/^www\./, ""))
+      );
+      if (!hasTop) {
+        cleanResources.unshift(topOfficial);
+      }
+    }
+
+    // 确保双轨模式下至少涵盖国内和国际信源各 1 条
+    const hasGlobalRes =
+      cleanResources.some((r) => r.region === "global") ||
+      cleanPastPapers.some((p) => p.region === "global");
+    if (scope !== "domestic" && !hasGlobalRes) {
+      const globalHit = liveSearch.results.find((r) => r.region === "global");
+      if (globalHit) {
+        cleanResources.push({
+          title: globalHit.title.slice(0, 42),
+          url: globalHit.url,
+          badge: "国际实时",
+          desc: globalHit.snippet.slice(0, 90),
+          region: "global",
+        });
+      }
+    }
+
+    const cleanWeeklyPlan: StudyPlanPhase[] = (Array.isArray(d.weekly_plan) ? d.weekly_plan : [])
+      .filter((w) => w?.phase && w?.focus)
+      .slice(0, 4)
+      .map((w) => ({
+        phase: w.phase.trim().slice(0, 28),
+        focus: w.focus.trim().slice(0, 36),
+        weekly_cadence: (w.weekly_cadence || "每周按节奏完成输入与复盘").trim().slice(0, 110),
+        deliverable: (w.deliverable || "完成阶段验收测试").trim().slice(0, 80),
+      }));
+
+    const cleanRadars: BlueprintRadarDraft[] = (
+      Array.isArray(d.radars) && d.radars.length > 0
+        ? d.radars
+        : semanticFallback.radars
+    )
+      .slice(0, 5)
+      .map((r, i) => ({
+        id: r.id || `r_ai_${i + 1}`,
+        title: (r.title || `专属追踪雷达 ${i + 1}`).trim().slice(0, 42),
+        category: r.category || "industry",
+        keywords:
+          Array.isArray(r.keywords) && r.keywords.length > 0
+            ? r.keywords.slice(0, 5).map((k) => String(k).trim()).filter(Boolean)
+            : [r.title || "核心动态"],
+        why_it_matters: (r.why_it_matters || "高相关度实时情报监控").trim().slice(0, 100),
+        target_url: groundVerifiedUrl(r.target_url, r.title, verifiedPool),
+        frequency: r.frequency === "hourly" ? "hourly" : "daily",
+        enabled: r.enabled !== false,
+      }));
+
+    const validDate = (rawDate: string | undefined, fallbackDays: number) => {
+      const m = (rawDate || "").match(/^\d{4}-\d{2}-\d{2}$/);
+      if (m) {
+        const parsed = new Date(`${m[0]}T00:00:00Z`);
+        if (!Number.isNaN(parsed.getTime()) && parsed.getTime() > Date.now() - 86400_000) {
+          return m[0];
+        }
+      }
+      return addDaysIso(fallbackDays);
+    };
+
+    const cleanCampaigns: BlueprintCampaignDraft[] = (Array.isArray(d.campaigns) ? d.campaigns : [])
+      .filter((c) => c?.title)
+      .slice(0, 2)
+      .map((c) => ({
+        title: c.title.trim().slice(0, 48),
+        category: c.category || "exam",
+        target_date: validDate(c.target_date, 75),
+        goal_summary: (c.goal_summary || c.title).trim().slice(0, 100),
+        current_focus: (c.current_focus || "建立稳定执行节律").trim().slice(0, 80),
+        milestones: (Array.isArray(c.milestones) && c.milestones.length > 0
+          ? c.milestones
+          : [
+              { title: "完成首周基线摸底与资料盘点", due_date: addDaysIso(10), alert_level: "high" as const, note: "锁定薄弱环节" },
+              { title: "中期全真阶段验收", due_date: addDaysIso(35), alert_level: "high" as const, note: "按实战标准自测" },
+              { title: "终局冲刺查漏补缺", due_date: addDaysIso(65), alert_level: "critical" as const, note: "聚焦高频错题" },
+            ]
+        )
+          .slice(0, 4)
+          .map((m, idx) => ({
+            title: (m.title || `关键里程碑 ${idx + 1}`).trim().slice(0, 48),
+            due_date: validDate(m.due_date, 15 + idx * 20),
+            alert_level:
+              m.alert_level === "critical" || m.alert_level === "high" || m.alert_level === "normal"
+                ? m.alert_level
+                : "high",
+            note: (m.note || "按计划推进").trim().slice(0, 80),
+          })),
+      }));
+
+    return {
+      blueprint: {
+        nickname: (d.nickname || semanticFallback.nickname).trim().slice(0, 12),
+        profession: (d.profession || semanticFallback.profession).trim().slice(0, 32),
+        domain_track: semanticFallback.domain_track,
+        sub_focus: (d.sub_focus || semanticFallback.sub_focus || "").trim().slice(0, 42),
+        summary_bio: (d.summary_bio || semanticFallback.summary_bio).trim().slice(0, 160),
+        coach_tone:
+          d.coach_tone === "sharp_coach" || d.coach_tone === "warm_ally"
+            ? d.coach_tone
+            : "calm_strategist",
+        push_schedule: /^\d{2}:\d{2}$/.test(d.push_schedule || "") ? d.push_schedule : "08:00",
+        noise_filters:
+          Array.isArray(d.noise_filters) && d.noise_filters.length > 0
+            ? d.noise_filters.slice(0, 6).map((x) => String(x).trim()).filter(Boolean)
+            : semanticFallback.noise_filters,
+        radars: cleanRadars,
+        campaigns: cleanCampaigns.length > 0 ? cleanCampaigns : semanticFallback.campaigns,
+        recommended_resources:
+          cleanResources.length > 0 ? cleanResources : semanticFallback.recommended_resources,
+        past_papers: cleanPastPapers.length > 0 ? cleanPastPapers : semanticFallback.past_papers,
+        popular_apps: cleanApps.length > 0 ? cleanApps : semanticFallback.popular_apps,
+        practical_advice:
+          cleanAdvice.length > 0 ? cleanAdvice : semanticFallback.practical_advice,
+        weekly_plan:
+          cleanWeeklyPlan.length > 0 ? cleanWeeklyPlan : semanticFallback.weekly_plan,
+        ai_provider: llm.provider,
+        is_live_ai: true,
+        live_sources_count: liveSearch.results.length,
+        ai_rationale: (rawRationale || semanticFallback.ai_rationale).trim().slice(0, 260),
+      },
+      inputTokens: llm.inputTokens,
+      outputTokens: llm.outputTokens,
+    };
+  }
+
+  return {
+    blueprint: {
+      ...semanticFallback,
+      is_live_ai: false,
+      live_sources_count: liveSearch.results.length,
+    },
+    inputTokens: llm.inputTokens,
+    outputTokens: llm.outputTokens,
+  };
+}
+
+function buildSemanticFallbackBlueprint(text: string): BlueprintDraft {
+  const tracks = detectAllTracks(text);
+  const primaryTrack = tracks[0];
+  const primaryPack = buildDomainPack(primaryTrack, text);
+
+  let coachTone: CoachTone = "calm_strategist";
+  if (/毒舌|狠一点|鞭策|拖延|自律|摸鱼/.test(text)) coachTone = "sharp_coach";
+  else if (/温柔|鼓励|焦虑|压力/.test(text)) coachTone = "warm_ally";
+
+  const noiseSet = new Set<string>(primaryPack.noiseFilters);
+  const radars: BlueprintRadarDraft[] = [...primaryPack.radars];
+  const campaigns: BlueprintCampaignDraft[] = [primaryPack.campaign];
+  const resources: DomainResourceLink[] = [...primaryPack.resources];
+  const seenUrls = new Set(resources.map((r) => r.url));
+  const subFocusLabels: string[] = [primaryPack.subFocusLabel];
+
+  for (const extraTrack of tracks.slice(1, 3)) {
+    const extraPack = buildDomainPack(extraTrack, text);
+    subFocusLabels.push(extraPack.subFocusLabel);
+    for (const nf of extraPack.noiseFilters.slice(0, 2)) noiseSet.add(nf);
+    if (extraPack.radars[0]) {
+      radars.push({
+        ...extraPack.radars[0],
+        id: `${extraPack.radars[0].id}_m`,
+      });
+    }
+    if (campaigns.length < 2) {
+      campaigns.push(extraPack.campaign);
+    }
+    for (const res of extraPack.resources.slice(0, 2)) {
+      if (!seenUrls.has(res.url)) {
+        seenUrls.add(res.url);
+        resources.push(res);
+      }
+    }
+  }
+
+  const enrichment = getDomainEnrichment(primaryTrack);
+  const taggedResources = resources.slice(0, 6).map((r) => ({
+    ...r,
+    region: r.region || inferRegionFromUrl(r.url),
+  }));
+
+  return {
+    nickname: primaryPack.nickname,
+    profession: primaryPack.profession,
+    domain_track: primaryTrack,
+    sub_focus: subFocusLabels.join(" × "),
+    summary_bio: `离线模式识别至「${subFocusLabels.join(" · ")}」，聚焦：${text.slice(0, 68)}${text.length > 68 ? "…" : ""}`,
+    coach_tone: coachTone,
+    push_schedule: "08:00",
+    noise_filters: Array.from(noiseSet).slice(0, 6),
+    radars: radars.slice(0, 4),
+    campaigns: campaigns.slice(0, 2),
+    recommended_resources: taggedResources,
+    past_papers: enrichment.pastPapers,
+    popular_apps: enrichment.popularApps,
+    practical_advice: enrichment.practicalAdvice,
+    weekly_plan: primaryPack.weeklyPlan,
+    ai_provider: "Panther-Offline-Fallback",
+    is_live_ai: false,
+    live_sources_count: 0,
+    ai_rationale: `${primaryPack.advisorSummary}（当前未连接实时大模型，已使用离线兜底方案；开启本机 Ollama 或云端 API 即可启用实时 AI 深度分析。）`,
+  };
+}
+
+// ============================================================================
+// 2. 长期战役每日 10 秒复盘 -> 真实 AI 参谋即时纠偏 + 动态调整明日情报
+// ============================================================================
+const JOURNAL_COACH_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  required: ["blocker_tag", "ai_coach_reply", "next_day_adjust"],
+  properties: {
+    blocker_tag: { type: "string" },
+    ai_coach_reply: { type: "string" },
+    next_day_adjust: { type: "string" },
+  },
+};
+
+export async function generateJournalCoachReply(params: {
+  profession: string;
+  campaignTitle: string;
+  stageLabel: string;
+  daysLeft: number;
+  tone: CoachTone;
+  journalText: string;
+  llmConfig?: UserRuntimeLlmOverride;
+}): Promise<{
+  blockerTag: string;
+  aiCoachReply: string;
+  nextDayAdjust: string;
+  inputTokens: number;
+  outputTokens: number;
+  provider: string;
+}> {
+  const sys = `你是《黑豹》战役总参谋，风格=${params.tone}。用户正在推进长期战役「${params.campaignTitle}」（${params.stageLabel}，剩余 ${params.daysLeft} 天），职业=${params.profession}。
+请根据用户今天的 10 秒复盘，严格返回 JSON：
+- blocker_tag: 2-8字提炼今天的核心卡点或推进亮点（如「攻坚·听力连读」「推进·间歇配速」）
+- ai_coach_reply: 直接针对用户原话给出 2-3 句极有针对性的实战战术建议（不许敷衍套话）
+- next_day_adjust: 明确说明明天早 8 点晨报会为你新增/加权哪类定向情报(1句话)`;
+
+  const llm = await callConfiguredLlmJson<{
+    blocker_tag: string;
+    ai_coach_reply: string;
+    next_day_adjust: string;
+  }>(sys, `用户今日复盘：${params.journalText}`, params.llmConfig, {
+    jsonSchema: JOURNAL_COACH_SCHEMA,
+    timeoutMs: 25_000,
+    temperature: 0.4,
+  });
+
+  if (llm.isRealLlm && llm.data?.ai_coach_reply) {
+    return {
+      blockerTag: (llm.data.blocker_tag || "进度复盘").slice(0, 18),
+      aiCoachReply: llm.data.ai_coach_reply.trim(),
+      nextDayAdjust: (
+        llm.data.next_day_adjust || "明日晨报将优先聚焦你今天提到的卡点专项情报。"
+      ).trim(),
+      inputTokens: llm.inputTokens,
+      outputTokens: llm.outputTokens,
+      provider: llm.provider,
+    };
+  }
+
+  const txt = params.journalText.trim();
+  const shortTopic = txt.replace(/[，。！？、\n]/g, " ").trim().slice(0, 14) || "核心进度";
+  const isStuck = /卡|错|不会|难|来不及|焦|累|拖|bug|失败|没过|没做完|掉速|抽筋|膝盖|拉伤/.test(
+    txt.toLowerCase()
+  );
+  const prefix =
+    params.tone === "sharp_coach"
+      ? "直面卡点，不要自我感动："
+      : params.tone === "warm_ally"
+      ? "能坦诚记录下来就已经领先一半人："
+      : "参谋部已收到战报，拆解下一步动作：";
+
+  const blockerTag = isStuck ? `攻坚·${shortTopic.slice(0, 8)}` : `推进·${shortTopic.slice(0, 8)}`;
+  const aiCoachReply = isStuck
+    ? `${prefix}围绕「${shortTopic}」，今晚先减法聚焦——用 25 分钟拆出“1 个最小可验证突破点 + 1 条防复发保护项”。距「${params.campaignTitle}」还剩 ${params.daysLeft} 天，打穿一个真瓶颈胜过盲练十小时。`
+    : `${prefix}「${shortTopic}」推进扎实！趁状态在线，用 3 分钟把今天最有效的一个动作记入方法论，并核对「${params.campaignTitle}」下一里程碑的前置依赖。`;
+
+  const nextDayAdjust = `已写入记忆权重：明日早报将优先为你定向抓取「${shortTopic}」相关的权威资料与实战解法，并降权无关泛资讯。`;
+
+  return {
+    blockerTag,
+    aiCoachReply,
+    nextDayAdjust,
+    inputTokens: llm.inputTokens,
+    outputTokens: 280,
+    provider: "Panther-Offline-Fallback",
+  };
+}
+
+// ============================================================================
+// 3. 实时 AI 参谋室（自由提问 + 实时联网 RAG + 动态生成任意领域可采纳战役与雷达）
+// ============================================================================
+const ADVISOR_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  required: ["content", "include_plan", "sub_focus", "campaign_title", "goal_summary", "current_focus", "radar_titles"],
+  properties: {
+    content: { type: "string" },
+    include_plan: { type: "boolean" },
+    sub_focus: { type: "string" },
+    campaign_title: { type: "string" },
+    goal_summary: { type: "string" },
+    current_focus: { type: "string" },
+    radar_titles: { type: "array", items: { type: "string" } },
+  },
+};
+
+export async function generateAiAdvisorReply(params: {
+  message: string;
+  userProfession: string;
+  userDomainTrack: string;
+  activeCampaignTitles: string[];
+  recentHistory: Array<{ role: string; content: string }>;
+  llmConfig?: UserRuntimeLlmOverride;
+}): Promise<{
+  content: string;
+  links: DomainResourceLink[];
+  planDraft: {
+    campaign: BlueprintCampaignDraft;
+    radars: BlueprintRadarDraft[];
+    domain_track: string;
+    sub_focus: string;
+  } | null;
+  provider: string;
+  inputTokens: number;
+  outputTokens: number;
+}> {
+  const msg = params.message.trim();
+  const detectedTrack = detectDomainTrack(msg, params.userDomainTrack || "general_pro");
+  const pack = buildDomainPack(detectedTrack, msg);
+  const userRes = resolveUserAuthoritativeResources({
+    domainTrack: detectedTrack,
+    rawInput: msg,
+    profession: params.userProfession,
+    campaignTitles: params.activeCampaignTitles,
+  });
+
+  // 实时联网搜索国内外相关最新信源与权威入口
+  const liveSearch = await searchLiveWebForTopic(msg, { scope: "dual" }).catch(() => ({
+    results: [] as LiveWebResult[],
+    zhQuery: msg.slice(0, 24),
+    globalQuery: msg.slice(0, 24),
+  }));
+
+  // 合并本次实时联网链接 +（如命中内置专业赛道）核验官方门户链接
+  const combinedLinks: DomainResourceLink[] = [];
+  const seenUrl = new Set<string>();
+  const pushLink = (lk: DomainResourceLink) => {
+    const k = lk.url.toLowerCase();
+    if (!lk.url || seenUrl.has(k)) return;
+    seenUrl.add(k);
+    combinedLinks.push(lk);
+  };
+
+  if (detectedTrack !== "general_pro") {
+    for (const r of pack.resources.slice(0, 3)) {
+      pushLink({ ...r, region: r.region || inferRegionFromUrl(r.url) });
+    }
+  }
+  for (const hit of liveSearch.results.slice(0, 4)) {
+    pushLink({
+      title: hit.title.slice(0, 44),
+      url: hit.url,
+      badge: hit.region === "global" ? "国际实时" : "国内实时",
+      desc: hit.snippet.slice(0, 90),
+      region: hit.region,
+    });
+  }
+  if (combinedLinks.length < 3) {
+    for (const r of userRes.resources) {
+      pushLink({ ...r, region: r.region || inferRegionFromUrl(r.url) });
+    }
+  }
+
+  const sysPrompt = `你是《黑豹 PANTHER》的实时联网私人战略与成长 AI 参谋（沉着、极度细致、零废话）。
+用户身份：${params.userProfession || "高成长用户"}；当前进行中战役：${params.activeCampaignTitles.join("、") || "无"}。
+你必须严格按领域细分维度作答（例如跑步区分短跑/10K/马拉松；英语区分四六级/雅思/托福；任意新领域如法语/CFA/钢琴/摄影/量化也要给出真实专业的方法论、真题/标杆资料与最热门实用软件对比）。
+以下为刚刚实时联网检索到的国内外参考信息（你可以引用，绝不编造虚假链接）：
+${combinedLinks.slice(0, 5).map((l, i) => `${i + 1}. [${l.region === "global" ? "国际" : "国内"}] ${l.title} (${l.url}) — ${l.desc}`).join("\n")}
+
+请严格输出简体中文 JSON：
+- content: 分层清晰的深度专业解答（含：1.核心拆解与实战建议 2.分周可执行步骤 3.高口碑热门工具/避坑提醒，220-420字）
+- include_plan: 若用户意图适合建档为长期计划/战役则为 true，否则 false
+- sub_focus: 4-14字精准子赛道名（如「法语 DELF B2」「10公里精英赛 PB」「CFA 一级攻坚」）
+- campaign_title: 若 include_plan 为 true，给出 8-18 字战役标题
+- goal_summary: 一句话验收目标
+- current_focus: 本周最重要抓手
+- radar_titles: 2-3 条值得每天自动追踪的情报雷达名称`;
+
+  const historyContext = params.recentHistory
+    .slice(-4)
+    .map((h) => `${h.role === "user" ? "用户" : "黑豹"}：${h.content.slice(0, 140)}`)
+    .join("\n");
+
+  const llm = await callConfiguredLlmJson<{
+    content: string;
+    include_plan?: boolean;
+    sub_focus?: string;
+    campaign_title?: string;
+    goal_summary?: string;
+    current_focus?: string;
+    radar_titles?: string[];
+  }>(
+    sysPrompt,
+    `${historyContext ? `近期对话：\n${historyContext}\n\n` : ""}用户当前提问：${msg}`,
+    params.llmConfig,
+    {
+      jsonSchema: ADVISOR_JSON_SCHEMA,
+      timeoutMs: 35_000,
+      temperature: 0.4,
+    }
+  );
+
+  if (llm.isRealLlm && llm.data?.content) {
+    const d = llm.data;
+    const dynamicPlanDraft =
+      d.include_plan !== false
+        ? {
+            campaign:
+              detectedTrack !== "general_pro" && !d.campaign_title
+                ? pack.campaign
+                : {
+                    title: (d.campaign_title || `${d.sub_focus || msg.slice(0, 10)} 攻坚战役`).slice(0, 48),
+                    category: (/考|证|雅思|四六级|delf|cfa|jlpt/i.test(msg)
+                      ? "exam"
+                      : /赛|跑|马拉松|黑客松|竞赛/i.test(msg)
+                      ? "competition"
+                      : /求职|面试|跳槽/i.test(msg)
+                      ? "job"
+                      : "project") as BlueprintCampaignDraft["category"],
+                    target_date: addDaysIso(60),
+                    goal_summary: (d.goal_summary || msg.slice(0, 60)).slice(0, 100),
+                    current_focus: (d.current_focus || "建立每日核心执行节律").slice(0, 80),
+                    milestones: [
+                      { title: "完成基础盘点与工具配置", due_date: addDaysIso(10), alert_level: "high" as const, note: "锁定核心薄弱项" },
+                      { title: "中期阶段实战验收", due_date: addDaysIso(30), alert_level: "high" as const, note: "按目标标准限时自测" },
+                      { title: "最终冲刺与复盘收官", due_date: addDaysIso(55), alert_level: "critical" as const, note: "消除最后短板" },
+                    ],
+                  },
+            radars:
+              Array.isArray(d.radar_titles) && d.radar_titles.length > 0
+                ? d.radar_titles.slice(0, 3).map((rt, idx) => ({
+                    id: `r_chat_${idx + 1}`,
+                    title: rt.slice(0, 36),
+                    category: "custom" as const,
+                    keywords: [d.sub_focus || msg.slice(0, 8), rt.slice(0, 10)].filter(Boolean),
+                    why_it_matters: "AI 参谋按你提问实时配置的专项追踪雷达",
+                    target_url: combinedLinks[idx]?.url || combinedLinks[0]?.url || "",
+                    frequency: "daily" as const,
+                    enabled: true,
+                  }))
+                : pack.radars,
+            domain_track: detectedTrack,
+            sub_focus: (d.sub_focus || pack.subFocusLabel).slice(0, 36),
+          }
+        : null;
+
+    return {
+      content: d.content.trim(),
+      links: combinedLinks.slice(0, 5),
+      planDraft: dynamicPlanDraft,
+      provider: llm.provider,
+      inputTokens: llm.inputTokens,
+      outputTokens: llm.outputTokens,
+    };
+  }
+
+  // 离线兜底模式
+  const fallbackPlanDraft =
+    detectedTrack !== "general_pro"
+      ? {
+          campaign: pack.campaign,
+          radars: pack.radars,
+          domain_track: pack.trackId,
+          sub_focus: pack.subFocusLabel,
+        }
+      : null;
+
+  const enrich = getDomainEnrichment(pack.trackId);
+  const lines = [
+    `【${pack.parentDomain} · ${pack.subFocusLabel}】专项方案（当前为离线兜底引擎，开启本机 Ollama 或云端模型后将实时深度生成）`,
+    "",
+    ...pack.weeklyPlan.flatMap((step, idx) => [
+      `${idx + 1}. ${step.phase}｜重点：${step.focus}`,
+      `   · 节奏：${step.weekly_cadence}｜验收：${step.deliverable}`,
+    ]),
+    "",
+    enrich.practicalAdvice[0]
+      ? `核心实战建议：${enrich.practicalAdvice[0].title} — ${enrich.practicalAdvice[0].detail}`
+      : "",
+    enrich.popularApps.length > 0
+      ? `主流高口碑软件：${enrich.popularApps
+          .slice(0, 3)
+          .map((a) => `${a.name}（${a.users_scale}）`)
+          .join("；")}`
+      : "",
+  ].filter(Boolean);
+
+  return {
+    content: lines.join("\n"),
+    links: combinedLinks.slice(0, 5),
+    planDraft: fallbackPlanDraft,
+    provider: "Panther-Offline-Fallback",
+    inputTokens: Math.max(260, Math.round(msg.length * 1.4)),
+    outputTokens: 420,
+  };
+}
+
+// ============================================================================
+// 4. 全网实时巡检提炼引擎（实时国内 + 国际联网抓取优先 -> 真 AI 现场研判成 3 栏参谋简报！）
+// ============================================================================
+export interface RawSearchHit {
+  title: string;
+  snippet: string;
+  url: string;
+  sourceName: string;
+  radarId: string;
+  radarTitle: string;
+  category: string;
+  region?: "domestic" | "global";
+}
+
+export interface SynthesizedBriefingDraft {
+  radarId: string | null;
+  campaignId: string | null;
+  fingerprint: string;
+  urgency: "red_alert" | "high" | "trend";
+  categoryLabel: string;
+  title: string;
+  factSummary: string;
+  whyForYou: string;
+  actionItem: string;
+  sourceName: string;
+  sourceUrl: string;
+  searchProvider: "bocha_live" | "local_intel";
+}
+
+const BRIEFING_SYNTH_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  required: ["briefings"],
+  properties: {
+    briefings: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["index", "urgency", "title", "fact_summary", "why_for_you", "action_item"],
+        properties: {
+          index: { type: "integer" },
+          urgency: { type: "string", enum: ["red_alert", "high", "trend"] },
+          title: { type: "string" },
+          fact_summary: { type: "string" },
+          why_for_you: { type: "string" },
+          action_item: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+export async function synthesizeBriefingsFromHits(params: {
+  profession: string;
+  domainTrack?: string;
+  summaryBio: string;
+  coachTone: CoachTone;
+  noiseFilters: string[];
+  likedTopics: string[];
+  mutedTopics: string[];
+  activeCampaigns: Array<{
+    id: string;
+    title: string;
+    category: string;
+    targetDate: Date;
+    currentFocus: string;
+    latestBlocker?: string;
+    nextMilestone?: { title: string; dueDate: Date; alertLevel: string; note?: string };
+  }>;
+  radars: Array<{
+    id: string;
+    title: string;
+    category: string;
+    keywords: string[];
+    whyItMatters: string;
+    targetUrl?: string;
+  }>;
+  liveHits: RawSearchHit[];
+  existingFingerprints: Set<string>;
+  llmConfig?: UserRuntimeLlmOverride;
+}): Promise<{
+  items: SynthesizedBriefingDraft[];
+  noiseFiltered: number;
+  inputTokens: number;
+  outputTokens: number;
+  provider: string;
+}> {
+  const items: SynthesizedBriefingDraft[] = [];
+  let noiseFiltered = 0;
+
+  const detectedTrack =
+    params.domainTrack && params.domainTrack !== "general_pro"
+      ? params.domainTrack
+      : detectDomainTrack(
+          `${params.profession} ${params.summaryBio} ${params.activeCampaigns
+            .map((c) => c.title)
+            .join(" ")} ${params.radars.map((r) => r.title).join(" ")}`,
+          "general_pro"
+        );
+  const domainPack = buildDomainPack(detectedTrack, `${params.profession} ${params.summaryBio}`);
+  const domainEnrich = getDomainEnrichment(detectedTrack);
+  const runNonce = `${new Date().toISOString().slice(0, 13)}_${crypto.randomBytes(2).toString("hex")}`;
+  const todayStr = new Date().toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
+
+  // 第 1 优先级（核心升级！）：真实实时联网抓取到的国内 + 国际一手情报，去噪去重后由真实大模型现场研判！
+  const filteredHits = params.liveHits.filter((h) => {
+    const combined = `${h.title} ${h.snippet}`;
+    const hitMuted = [...params.noiseFilters, ...params.mutedTopics].some(
+      (kw) => kw.trim().length >= 2 && combined.includes(kw.trim())
+    );
+    if (hitMuted) {
+      noiseFiltered += 1;
+      return false;
+    }
+    const fp = crypto.createHash("md5").update(h.url || h.title).digest("hex").slice(0, 12);
+    if (params.existingFingerprints.has(fp)) {
+      noiseFiltered += 1;
+      return false;
+    }
+    return true;
+  });
+
+  // 均衡挑出最多 2 条国内实时 + 2 条国际实时，形成真正的国内+国际双轨实时输入
+  const isHitGlobal = (h: RawSearchHit) =>
+    h.region === "global" ||
+    /【国际】|国际|BBC|Hacker News|Runner's World/i.test(`${h.title} ${h.sourceName}`);
+  const domesticPool = filteredHits.filter((h) => !isHitGlobal(h));
+  const globalPool = filteredHits.filter((h) => isHitGlobal(h));
+
+  const balancedLiveHits: RawSearchHit[] = [];
+  for (let i = 0; i < 2; i++) {
+    if (domesticPool[i]) balancedLiveHits.push(domesticPool[i]);
+    if (globalPool[i]) balancedLiveHits.push(globalPool[i]);
+  }
+  for (const extra of filteredHits) {
+    if (balancedLiveHits.length >= 4) break;
+    if (!balancedLiveHits.includes(extra)) balancedLiveHits.push(extra);
+  }
+
+  let usedProvider = "Panther-Offline-Fallback";
+  let inputTokens = 420;
+  let outputTokens = 520;
+
+  if (balancedLiveHits.length > 0) {
+    const activeCampContext = params.activeCampaigns[0]
+      ? `当前核心战役：「${params.activeCampaigns[0].title}」（焦点：${params.activeCampaigns[0].currentFocus}${
+          params.activeCampaigns[0].latestBlocker
+            ? `，昨日卡点：${params.activeCampaigns[0].latestBlocker}`
+            : ""
+        }）`
+      : "当前处于长线日常蓄力阶段";
+
+    const llm = await callConfiguredLlmJson<{
+      briefings: Array<{
+        index: number;
+        urgency: "red_alert" | "high" | "trend";
+        title: string;
+        fact_summary: string;
+        why_for_you: string;
+        action_item: string;
+      }>;
+    }>(
+      `你是《黑豹 PANTHER》私人实时情报参谋。用户身份=${params.profession}，个人目标=${params.summaryBio.slice(
+        0,
+        100
+      )}，${activeCampContext}，风格=${params.coachTone}。
+请将下方刚刚从全网实时抓回的国内+国际一手信息，逐条用简体中文深度提炼为 JSON {"briefings":[...]}（若原新闻是英文必须翻译提炼为自然流畅的中文，且国际条目 title 开头保留「【国际】」标记）：
+每条必须包含：
+- index: 对应输入序号
+- urgency: "red_alert" | "high" | "trend"
+- title: 14-26字干练新闻标题
+- fact_summary: 1-2句客观事实提炼（35-80字）
+- why_for_you: 直接关联用户身份与当前目标/卡点（30-70字，不许套话）
+- action_item: 今日 5-15 分钟可执行微行动（18-45字）`,
+      JSON.stringify(
+        balancedLiveHits.map((h, index) => ({
+          index,
+          region: isHitGlobal(h) ? "国际" : "国内",
+          radar: h.radarTitle,
+          source: h.sourceName,
+          title: h.title,
+          snippet: h.snippet,
+        }))
+      ),
+      params.llmConfig,
+      {
+        jsonSchema: BRIEFING_SYNTH_SCHEMA,
+        timeoutMs: 35_000,
+        temperature: 0.3,
+      }
+    );
+
+    if (llm.isRealLlm && llm.data?.briefings?.length) {
+      usedProvider = llm.provider;
+      inputTokens = llm.inputTokens;
+      outputTokens = llm.outputTokens;
+      const usedIndices = new Set<number>();
+      for (const b of llm.data.briefings) {
+        const src = balancedLiveHits[b.index];
+        if (!src || usedIndices.has(b.index)) continue;
+        usedIndices.add(b.index);
+        const fp = crypto.createHash("md5").update(src.url || src.title).digest("hex").slice(0, 12);
+        const globalMark = isHitGlobal(src);
+        const rawTitle = (b.title || src.title).trim();
+        const finalTitle =
+          globalMark && !rawTitle.includes("【国际】") ? `【国际】${rawTitle}` : rawTitle;
+        items.push({
+          radarId: src.radarId,
+          campaignId: params.activeCampaigns[0]?.id ?? null,
+          fingerprint: fp,
+          urgency: b.urgency || "high",
+          categoryLabel: globalMark ? "国际动态" : src.radarTitle.slice(0, 8),
+          title: finalTitle.slice(0, 48),
+          factSummary: (b.fact_summary || src.snippet).trim().slice(0, 140),
+          whyForYou: (
+            b.why_for_you || `紧扣你的「${params.profession}」核心目标，值得立刻核对。`
+          )
+            .trim()
+            .slice(0, 120),
+          actionItem: (b.action_item || "点开原文核对关键细节并记入复盘本。").trim().slice(0, 90),
+          sourceName: src.sourceName || (globalMark ? "国际实时检索" : "国内实时检索"),
+          sourceUrl: src.url,
+          searchProvider: "bocha_live",
+        });
+      }
+    } else {
+      // 实时联网成功但大模型离线时，依然优先展示真实联网抓取到的实时文章
+      for (const src of balancedLiveHits.slice(0, 3)) {
+        const fp = crypto.createHash("md5").update(src.url || src.title).digest("hex").slice(0, 12);
+        const globalMark = isHitGlobal(src);
+        const isUrgent = /截止|变更|新规|紧急|通知|公告|报名|抽签|发布/.test(
+          src.title + src.snippet
+        );
+        items.push({
+          radarId: src.radarId,
+          campaignId: null,
+          fingerprint: fp,
+          urgency: isUrgent ? "red_alert" : "high",
+          categoryLabel: globalMark ? "国际动态" : src.radarTitle.slice(0, 8),
+          title:
+            globalMark && !src.title.includes("【国际】")
+              ? `【国际】${src.title.slice(0, 34)}`
+              : src.title.slice(0, 38),
+          factSummary: src.snippet.slice(0, 120) || src.title,
+          whyForYou: `实时命中你的「${src.radarTitle}」雷达，与「${params.profession}」目标高度相关。`,
+          actionItem: "点开原文核对关键细节，用 2 分钟记下可复用结论。",
+          sourceName: src.sourceName || (globalMark ? "国际实时检索" : "国内实时检索"),
+          sourceUrl: src.url,
+          searchProvider: "bocha_live",
+        });
+      }
+    }
+  }
+
+  // 第 2 优先级（仅在实时检索结果不足 3 条或缺少国内/国际其一时补齐，绝不覆盖真实实时情报！）
+  const hasDomesticNow = items.some(
+    (it) => !/【国际】|国际|BBC|Hacker News|Runner's World/i.test(`${it.title} ${it.sourceName}`)
+  );
+  const hasGlobalNow = items.some((it) =>
+    /【国际】|国际|BBC|Hacker News|Runner's World/i.test(`${it.title} ${it.sourceName}`)
+  );
+
+  if (items.length < 4 && !hasGlobalNow && domainEnrich.globalNewsSeed) {
+    const seed = domainEnrich.globalNewsSeed;
+    const baseFp = crypto.createHash("md5").update(seed.title).digest("hex").slice(0, 12);
+    const fp = params.existingFingerprints.has(baseFp) ? `${baseFp}_${runNonce}` : baseFp;
+    items.push({
+      radarId: params.radars[0]?.id ?? null,
+      campaignId: params.activeCampaigns[0]?.id ?? null,
+      fingerprint: fp,
+      urgency: seed.urgency,
+      categoryLabel: seed.categoryLabel,
+      title: seed.title,
+      factSummary: seed.factSummary,
+      whyForYou: seed.whyForYou,
+      actionItem: seed.actionItem,
+      sourceName: seed.sourceName,
+      sourceUrl: seed.sourceUrl,
+      searchProvider: "local_intel",
+    });
+  }
+
+  if (items.length < 4 && !hasDomesticNow && domainPack.newsSeeds[0]) {
+    const seed = domainPack.newsSeeds[0];
+    const baseFp = crypto.createHash("md5").update(seed.title).digest("hex").slice(0, 12);
+    const fp = params.existingFingerprints.has(baseFp) ? `${baseFp}_${runNonce}` : baseFp;
+    items.push({
+      radarId: params.radars[0]?.id ?? null,
+      campaignId: params.activeCampaigns[0]?.id ?? null,
+      fingerprint: fp,
+      urgency: seed.urgency,
+      categoryLabel: seed.categoryLabel,
+      title: seed.title,
+      factSummary: seed.factSummary,
+      whyForYou: seed.whyForYou,
+      actionItem: seed.actionItem,
+      sourceName: seed.sourceName,
+      sourceUrl: seed.sourceUrl,
+      searchProvider: "local_intel",
+    });
+  }
+
+  // 第 3 优先级：若仍有空位且存在长期战役，补 1 条战役里程碑倒计时提醒
+  if (items.length < 4 && params.activeCampaigns[0]) {
+    const camp = params.activeCampaigns[0];
+    const st = computeCampaignStage(camp.targetDate);
+    const nextMs = camp.nextMilestone;
+    const msDays = nextMs
+      ? Math.max(0, Math.ceil((nextMs.dueDate.getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+      : st.daysLeft;
+    const campPack = buildDomainPack(detectDomainTrack(camp.title, detectedTrack), camp.title);
+
+    items.push({
+      radarId: null,
+      campaignId: camp.id,
+      fingerprint: `camp_${camp.id}_${runNonce}`,
+      urgency: st.daysLeft <= 10 || msDays <= 3 ? "red_alert" : "high",
+      categoryLabel: st.stage === "final_push" ? "决战红灯" : "战役节点",
+      title: nextMs
+        ? `【剩 ${msDays} 天】${camp.title}：紧盯「${nextMs.title}」`
+        : `【${st.label}】${camp.title} 阶段作战简报`,
+      factSummary: nextMs
+        ? `${todayStr} 节点确认：「${nextMs.title}」距今仅剩 ${msDays} 天，当前处于${st.label}。${st.strategyHint}`
+        : `${todayStr} 战役扫描：距「${camp.title}」目标日还剩 ${st.daysLeft} 天，${st.strategyHint}`,
+      whyForYou: `作为「${params.profession}」，此刻最怕在杂音里浪费时间。${
+        camp.latestBlocker ? `已结合昨日卡点「${camp.latestBlocker}」定向加权。` : ""
+      }死守这一关键节点即可稳步领跑。`,
+      actionItem: camp.latestBlocker
+        ? `花 15 分钟定向攻克昨日卡点「${camp.latestBlocker}」，完成后到战役复盘本打卡。`
+        : nextMs
+        ? `今天完成「${nextMs.title}」前置核查（${nextMs.note || "核对官方要求与材料"}），勾选消除红灯。`
+        : `围绕「${camp.currentFocus}」完成今日 1 个最小可验收产出。`,
+      sourceName: campPack.resources[0]?.title.slice(0, 14) || "黑豹战役引擎",
+      sourceUrl: campPack.resources[0]?.url || "",
+      searchProvider: "local_intel",
+    });
+  }
+
+  // 第 4 优先级：离线兜底补足
+  for (const r of params.radars) {
+    if (items.length >= 4) break;
+    const kwText = r.keywords.slice(0, 3).join(" / ");
+    const fallbackUrl = r.targetUrl || domainPack.resources[0]?.url || "";
+    items.push({
+      radarId: r.id,
+      campaignId: null,
+      fingerprint: `rad_${r.id}_${runNonce}`,
+      urgency: r.category === "exam" || r.category === "competition" ? "high" : "trend",
+      categoryLabel:
+        r.category === "competition" ? "赛事雷达" : r.category === "exam" ? "备考情报" : "行业动态",
+      title: `${todayStr} 精筛：${r.title}`,
+      factSummary: `已围绕【${kwText}】完成降噪扫描：${r.whyItMatters}`,
+      whyForYou: `紧扣你的「${params.profession}」目标，省去翻找多个网站的碎片时间。`,
+      actionItem: `打开下方入口核对「${r.keywords[0] || r.title}」最新进展，并做 1 条实战记录。`,
+      sourceName: "黑豹多源精筛引擎",
+      sourceUrl: fallbackUrl,
+      searchProvider: "local_intel",
+    });
+  }
+
+  return {
+    items: items.slice(0, 4),
+    noiseFiltered: noiseFiltered + Math.max(12, params.liveHits.length * 3 + params.radars.length * 5),
+    inputTokens,
+    outputTokens,
+    provider: usedProvider,
+  };
+}

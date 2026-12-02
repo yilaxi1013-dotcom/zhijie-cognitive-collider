@@ -1,0 +1,577 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import { Drawer } from "vaul";
+import {
+  Check,
+  Cpu,
+  ExternalLink,
+  PlusCircle,
+  Send,
+  Sliders,
+  Sparkles,
+  Trash2,
+  Wifi,
+  X,
+} from "lucide-react";
+import type { AiProviderPreset } from "@/lib/llm-router";
+import type { AiMessageView, AiModelConfig, AiProviderId } from "@/lib/types";
+
+const QUICK_AI_PROMPTS = [
+  { label: "10公里精英赛训练+赛历", text: "我喜欢跑步，准备参加10公里精英赛想提速破PB，请区分长短跑给我科学训练计划和官方赛事网址" },
+  { label: "短跑 100m 爆发力专项", text: "我主练短跑100米和200米爆发力，不要长跑内容，请给我短跑起跑极速课表和田径达标赛官网" },
+  { label: "马拉松半马/全马防撞墙", text: "我在备战半程/全程马拉松，请给我防30公里撞墙计划、补给策略和中国田协官方报名官网" },
+  { label: "雅思 7.5 资料与官网", text: "我准备考雅思A类冲刺7.5分，请给我听说读写分科计划和教育部报名与剑桥官方备考网址" },
+  { label: "英语六级 550+ 计划", text: "我要考英语六级CET-6，请给我听力阅读翻译冲刺计划和官方报名查分网址" },
+  { label: "考研 408 路线与研招网", text: "我在备考计算机408考研，请给我四阶段复习计划、跨科重点和研招网等权威网址" },
+];
+
+export function AiAdvisorDrawer({
+  open,
+  initialMode = "chat",
+  initialPrompt,
+  onOpenChange,
+  aiConfig,
+  aiPresets,
+  messages,
+  onRefresh,
+  onAdopted,
+  onToast,
+}: {
+  open: boolean;
+  initialMode?: "chat" | "model";
+  initialPrompt?: string;
+  onOpenChange: (open: boolean) => void;
+  aiConfig: AiModelConfig;
+  aiPresets: AiProviderPreset[];
+  messages: AiMessageView[];
+  onRefresh: () => Promise<void>;
+  onAdopted: () => Promise<void>;
+  onToast: (msg: string) => void;
+}) {
+  const [mode, setMode] = useState<"chat" | "model">(initialMode);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [adoptingId, setAdoptingId] = useState<string | null>(null);
+
+  const [provider, setProvider] = useState<AiProviderId>(aiConfig.provider);
+  const [modelName, setModelName] = useState(aiConfig.model_name);
+  const [baseUrl, setBaseUrl] = useState(aiConfig.base_url);
+  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [savingModel, setSavingModel] = useState(false);
+  const [probeBanner, setProbeBanner] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setMode(initialMode);
+      setProvider(aiConfig.provider);
+      setModelName(aiConfig.model_name);
+      setBaseUrl(aiConfig.base_url);
+      setApiKeyInput("");
+      setProbeBanner(null);
+      if (initialPrompt && initialPrompt.trim().length > 0) {
+        setInput(initialPrompt.trim());
+      }
+    }
+  }, [open, initialMode, initialPrompt, aiConfig]);
+
+  useEffect(() => {
+    if (open && mode === "chat" && scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [open, mode, messages.length]);
+
+  const activePreset = aiPresets.find((p) => p.id === provider) ?? aiPresets[0];
+
+  const handleSelectProvider = (nextId: AiProviderId) => {
+    setProvider(nextId);
+    const p = aiPresets.find((x) => x.id === nextId);
+    if (p) {
+      setModelName(p.defaultModel);
+      setBaseUrl(p.defaultBaseUrl);
+    }
+    setProbeBanner(null);
+  };
+
+  const handleSend = async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim();
+    if (text.length < 2 || sending) return;
+    setSending(true);
+    setInput("");
+    try {
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        onToast(data.error || "发送失败");
+        return;
+      }
+      await onRefresh();
+    } catch {
+      onToast("请求异常，请重试");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleClearChat = async () => {
+    await fetch("/api/ai/chat", { method: "DELETE" });
+    onToast("对话已清空");
+    await onRefresh();
+  };
+
+  const handleAdoptPlan = async (msg: AiMessageView) => {
+    if (!msg.plan_draft) return;
+    setAdoptingId(msg.id);
+    try {
+      const res = await fetch("/api/ai/adopt-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg.plan_draft),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        onToast(data.error || "采纳失败");
+        return;
+      }
+      onToast(data.message || "已采纳为战役与专属雷达");
+      await onAdopted();
+      onOpenChange(false);
+    } finally {
+      setAdoptingId(null);
+    }
+  };
+
+  const handleSaveModel = async (testConnection: boolean) => {
+    setSavingModel(true);
+    setProbeBanner(null);
+    try {
+      const res = await fetch("/api/ai/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider,
+          model_name: modelName,
+          base_url: baseUrl,
+          api_key: apiKeyInput.trim() || undefined,
+          test_connection: testConnection,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        onToast(data.error || "保存失败");
+        return;
+      }
+      setApiKeyInput("");
+      if (data.probe) {
+        setProbeBanner({ ok: Boolean(data.probe.ok), text: data.probe.message });
+      }
+      onToast(data.message || "AI 模型引擎已更新");
+      await onRefresh();
+    } finally {
+      setSavingModel(false);
+    }
+  };
+
+  return (
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-sm" />
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-[30px] bg-white/95 backdrop-blur-3xl border border-white shadow-[0_24px_64px_rgba(15,23,42,0.22)] outline-none flex flex-col overflow-hidden text-[#0F172A]">
+          <div className="pt-3 pb-2 shrink-0 flex justify-center">
+            <div className="w-9 h-1 rounded-full bg-slate-300" />
+          </div>
+
+          {/* 顶部明朗分段切换栏 */}
+          <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-slate-200/70">
+            <div>
+              <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#0F172A] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#2563EB]" />
+                <span>黑豹 AI 参谋室</span>
+              </Drawer.Title>
+              <Drawer.Description className="text-[10.5px] font-mono text-slate-400 truncate max-w-[180px] flex items-center gap-1">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    aiConfig.is_real_llm ? "bg-emerald-500" : "bg-amber-400"
+                  }`}
+                />
+                <span className="truncate">
+                  {aiConfig.effective_provider || aiConfig.model_name}
+                </span>
+              </Drawer.Description>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <div className="crystal-track rounded-full p-0.5 flex items-center text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setMode("chat")}
+                  className={`px-2.5 py-1 rounded-full transition ${
+                    mode === "chat"
+                      ? "crystal-pill-active text-[#0F172A] font-semibold"
+                      : "text-slate-500"
+                  }`}
+                >
+                  参谋
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("model")}
+                  className={`px-2.5 py-1 rounded-full transition inline-flex items-center gap-1 ${
+                    mode === "model"
+                      ? "crystal-pill-active text-[#0F172A] font-semibold"
+                      : "text-slate-500"
+                  }`}
+                >
+                  <Sliders className="w-2.5 h-2.5" />
+                  模型
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-[#0F172A]"
+                aria-label="关闭"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {mode === "chat" ? (
+            <>
+              {/* 对话滚动体 */}
+              <div
+                ref={scrollRef}
+                className="flex-1 overflow-y-auto px-5 py-3.5 space-y-3.5 no-scrollbar"
+              >
+                {messages.length === 0 ? (
+                  <div className="space-y-3.5 pt-1">
+                    <div className="rounded-[20px] bg-slate-50 border border-slate-200/70 p-4 space-y-1.5">
+                      <div className="text-[12.5px] font-semibold text-[#0F172A]">
+                        细分子领域参谋 · 内置大模型实时待命
+                      </div>
+                      <p className="text-[11.5px] leading-[1.65] text-slate-600">
+                        告诉我你想考的试（考研 408 / 四六级 / 雅思 / 托福 / 公考）或跑步赛事方向（精确区分短跑 100m 爆发、10公里精英赛与半马/全马长跑），我将生成专属分周计划并附上核验权威官网。
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-[10.5px] text-slate-400 px-0.5">试试直接提问</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {QUICK_AI_PROMPTS.map((q) => (
+                          <button
+                            key={q.label}
+                            type="button"
+                            disabled={sending}
+                            onClick={() => void handleSend(q.text)}
+                            className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-[11px] font-medium text-slate-700 tactile-press text-left"
+                          >
+                            {q.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {messages.length} 条记录 · 已接入透明 Token 账本
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleClearChat()}
+                        className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 hover:text-[#0F172A]"
+                      >
+                        <Trash2 className="w-3 h-3" /> 清空
+                      </button>
+                    </div>
+
+                    {messages.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`space-y-2 ${m.role === "user" ? "flex justify-end" : ""}`}
+                      >
+                        {m.role === "user" ? (
+                          <div className="max-w-[84%] rounded-[20px] rounded-tr-[6px] bg-[#111318] text-white px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
+                            {m.content}
+                          </div>
+                        ) : (
+                          <div className="rounded-[20px] rounded-tl-[6px] bg-slate-50 border border-slate-200/80 p-3.5 space-y-3">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                              <span>{m.provider}</span>
+                              <span>-{m.tokens_used} tok</span>
+                            </div>
+
+                            <div className="text-[12px] leading-[1.68] text-slate-700 whitespace-pre-wrap">
+                              {m.content.replace(/\*\*/g, "")}
+                            </div>
+
+                            {m.links && m.links.length > 0 && (
+                              <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+                                <div className="text-[10px] font-semibold text-slate-400">
+                                  核验权威直达网址
+                                </div>
+                                <div className="space-y-1.5">
+                                  {m.links.slice(0, 4).map((lk) => (
+                                    <a
+                                      key={lk.url}
+                                      href={lk.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="flex items-center justify-between gap-2 rounded-[14px] bg-white hover:bg-slate-50 border border-slate-200/80 px-3 py-2 transition shadow-sm"
+                                    >
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[11.5px] font-semibold text-[#0F172A] truncate">
+                                            {lk.title}
+                                          </span>
+                                          <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-600 text-[9.5px] font-semibold shrink-0">
+                                            {lk.badge}
+                                          </span>
+                                        </div>
+                                        <div className="text-[10px] text-slate-500 truncate mt-0.5">
+                                          {lk.desc}
+                                        </div>
+                                      </div>
+                                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    </a>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {m.plan_draft && (
+                              <button
+                                type="button"
+                                disabled={adoptingId === m.id}
+                                onClick={() => void handleAdoptPlan(m)}
+                                className="w-full py-2.5 rounded-full apple-white-cta text-[12px] font-semibold tactile-press flex items-center justify-center gap-1.5 disabled:opacity-50"
+                              >
+                                <PlusCircle className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>
+                                  {adoptingId === m.id
+                                    ? "正在写入战役与雷达..."
+                                    : `采纳「${m.plan_draft.campaign.title.slice(0, 14)}」为我的战役`}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {/* 快捷指令 + 输入框 */}
+              <div className="px-4 pt-2 pb-4 border-t border-slate-200/70 space-y-2 shrink-0 bg-white/95">
+                {messages.length > 0 && (
+                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+                    {QUICK_AI_PROMPTS.slice(0, 4).map((q) => (
+                      <button
+                        key={q.label}
+                        type="button"
+                        disabled={sending}
+                        onClick={() => void handleSend(q.text)}
+                        className="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 text-[10px] font-medium text-slate-600 hover:text-[#0F172A]"
+                      >
+                        {q.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="rounded-full bg-slate-100/90 border border-slate-200/80 pl-4 pr-1.5 py-1.5 flex items-center gap-2">
+                  <input
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void handleSend();
+                    }}
+                    placeholder="问考研/四六级/雅思/短跑/10K/马拉松计划..."
+                    className="flex-1 min-w-0 bg-transparent text-[12px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={sending || input.trim().length < 2}
+                    onClick={() => void handleSend()}
+                    className="w-8 h-8 rounded-full apple-white-cta flex items-center justify-center shrink-0 tactile-press disabled:opacity-40"
+                    aria-label="发送"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            /* 模型引擎配置视图 */
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 no-scrollbar">
+              <div className="space-y-2">
+                <div className="text-[12px] font-semibold text-[#0F172A]">选择内置或外接 AI 模型</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {aiPresets.map((p) => {
+                    const selected = provider === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectProvider(p.id)}
+                        className={`rounded-[18px] p-3 text-left transition tactile-press border ${
+                          selected
+                            ? "bg-[#111318] text-white border-[#111318] shadow-sm"
+                            : "bg-slate-50 text-[#0F172A] border-slate-200/80 hover:bg-slate-100"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[12px] font-semibold truncate">{p.name}</span>
+                          {selected && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
+                        </div>
+                        <div
+                          className={`text-[10px] mt-1 truncate ${
+                            selected ? "text-white/65" : "text-slate-500"
+                          }`}
+                        >
+                          {p.badge}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {activePreset && (
+                <div className="rounded-[20px] bg-slate-50 border border-slate-200/80 p-3.5 space-y-3">
+                  <div className="flex items-start gap-2 text-[11px] leading-[1.6] text-slate-600">
+                    <Cpu className="w-3.5 h-3.5 text-[#2563EB] shrink-0 mt-0.5" />
+                    <span>{activePreset.description}</span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[10.5px] text-slate-500">
+                      <span>模型标识</span>
+                      {provider === "ollama" &&
+                        aiConfig.detected_local_models &&
+                        aiConfig.detected_local_models.length > 0 && (
+                          <span className="text-emerald-600 font-medium">
+                            本机已检测到 {aiConfig.detected_local_models.length} 个模型
+                          </span>
+                        )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(provider === "ollama" &&
+                      aiConfig.detected_local_models &&
+                      aiConfig.detected_local_models.length > 0
+                        ? Array.from(
+                            new Set([
+                              ...aiConfig.detected_local_models,
+                              ...activePreset.suggestedModels,
+                            ])
+                          )
+                        : activePreset.suggestedModels
+                      ).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setModelName(m)}
+                          className={`px-2.5 py-1 rounded-full font-mono text-[10.5px] transition ${
+                            modelName === m
+                              ? "bg-[#111318] text-white font-semibold"
+                              : "bg-white border border-slate-200 text-slate-600"
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      value={modelName}
+                      onChange={(e) => setModelName(e.target.value)}
+                      placeholder="模型名称"
+                      className="w-full rounded-full bg-white border border-slate-200 px-3.5 py-2 font-mono text-[11.5px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                    />
+                  </div>
+
+                  {provider !== "panther_builtin" && (
+                    <>
+                      <div className="space-y-1">
+                        <div className="text-[10.5px] text-slate-500">API Base URL</div>
+                        <input
+                          value={baseUrl}
+                          onChange={(e) => setBaseUrl(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full rounded-full bg-white border border-slate-200 px-3.5 py-2 font-mono text-[11px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                        />
+                      </div>
+
+                      {activePreset.needsApiKey && (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10.5px] text-slate-500">
+                            <span>API Key</span>
+                            {aiConfig.has_api_key && aiConfig.provider === provider && (
+                              <span className="font-mono text-emerald-600">
+                                已存 {aiConfig.masked_api_key}
+                              </span>
+                            )}
+                          </div>
+                          <input
+                            type="password"
+                            value={apiKeyInput}
+                            onChange={(e) => setApiKeyInput(e.target.value)}
+                            placeholder={
+                              aiConfig.has_api_key && aiConfig.provider === provider
+                                ? "留空则继续使用已保存的 Key"
+                                : "输入你的 API Key（异常自动回退内置引擎）"
+                            }
+                            className="w-full rounded-full bg-white border border-slate-200 px-3.5 py-2 font-mono text-[11px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {probeBanner && (
+                <div
+                  className={`rounded-[16px] px-3.5 py-2.5 text-[11px] leading-relaxed border ${
+                    probeBanner.ok
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-amber-50 border-amber-200 text-amber-800"
+                  }`}
+                >
+                  {probeBanner.text}
+                </div>
+              )}
+
+              <div className="flex gap-2 pb-2">
+                <button
+                  type="button"
+                  disabled={savingModel}
+                  onClick={() => void handleSaveModel(true)}
+                  className="flex-1 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-[12px] font-medium text-[#0F172A] inline-flex items-center justify-center gap-1.5 tactile-press disabled:opacity-45"
+                >
+                  <Wifi className="w-3.5 h-3.5 text-[#2563EB]" /> 实测连通性
+                </button>
+                <button
+                  type="button"
+                  disabled={savingModel}
+                  onClick={() => void handleSaveModel(false)}
+                  className="flex-1 py-2.5 rounded-full apple-white-cta text-[12px] font-semibold tactile-press disabled:opacity-45"
+                >
+                  {savingModel ? "保存中..." : "启用该引擎"}
+                </button>
+              </div>
+            </div>
+          )}
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
