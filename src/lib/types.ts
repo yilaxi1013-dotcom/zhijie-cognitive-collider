@@ -3,11 +3,20 @@ export type CampaignStage = "build_up" | "sprint" | "final_push" | "ended";
 
 export type AiProviderId =
   | "panther_builtin"
+  | "zhihu_zhida"
   | "ollama"
   | "deepseek"
   | "qwen"
   | "gemini"
   | "openai";
+
+export interface ZhihuQuotaItem {
+  api_id: string;
+  api_name: string;
+  total: number;
+  used: number;
+  remaining: number;
+}
 
 export interface AiModelConfig {
   provider: AiProviderId;
@@ -26,6 +35,7 @@ export interface ZhihuIntegrationConfig {
   masked_token: string;
   api_base: string;
   hot_list_connected: boolean;
+  quotas?: ZhihuQuotaItem[];
 }
 
 export interface DomainResourceLink {
@@ -35,6 +45,9 @@ export interface DomainResourceLink {
   desc: string;
   region?: "domestic" | "global";
   source_kind?: "zhihu" | "official" | "global";
+  author_name?: string;
+  author_badge?: string;
+  vote_up_count?: number;
   track?: string;
 }
 
@@ -85,6 +98,22 @@ export interface ZhihuHotItem {
   category_tag: string;
 }
 
+export interface DebateTurn {
+  role: "mainstream" | "contrarian" | "global" | "user" | "judge";
+  name: string;
+  stance: string;
+  speech: string;
+  citation_idx?: number;
+}
+
+export interface CognitiveRadarScores {
+  hype_bubble: number;     // 情绪泡沫 0-100
+  actionability: number;   // 实操可行 0-100
+  long_term_value: number; // 长期复利 0-100
+  info_gap: number;        // 信息差值 0-100
+  risk_level: number;      // 隐性风险 0-100
+}
+
 export interface CognitiveCollisionView {
   id: string;
   topic: string;
@@ -103,6 +132,8 @@ export interface CognitiveCollisionView {
   zhihu_share_md: string;
   provider: string;
   is_live_ai: boolean;
+  radar_scores?: CognitiveRadarScores;
+  roundtable?: DebateTurn[];
   created_at: string;
 }
 

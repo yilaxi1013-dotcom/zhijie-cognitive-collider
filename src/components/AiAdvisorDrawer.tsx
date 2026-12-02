@@ -513,11 +513,18 @@ export function AiAdvisorDrawer({
                       {activePreset.needsApiKey && (
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[10.5px] text-slate-500">
-                            <span>API Key</span>
-                            {aiConfig.has_api_key && aiConfig.provider === provider && (
+                            <span>{provider === "zhihu_zhida" ? "知乎开放平台 Secret" : "API Key"}</span>
+                            {provider === "zhihu_zhida" ? (
                               <span className="font-mono text-emerald-600">
-                                已存 {aiConfig.masked_api_key}
+                                已自动挂载 hackathon-s3
                               </span>
+                            ) : (
+                              aiConfig.has_api_key &&
+                              aiConfig.provider === provider && (
+                                <span className="font-mono text-emerald-600">
+                                  已存 {aiConfig.masked_api_key}
+                                </span>
+                              )
                             )}
                           </div>
                           <input
@@ -525,7 +532,9 @@ export function AiAdvisorDrawer({
                             value={apiKeyInput}
                             onChange={(e) => setApiKeyInput(e.target.value)}
                             placeholder={
-                              aiConfig.has_api_key && aiConfig.provider === provider
+                              provider === "zhihu_zhida"
+                                ? "留空即使用已绑定的知乎开放平台 hackathon-s3 凭证"
+                                : aiConfig.has_api_key && aiConfig.provider === provider
                                 ? "留空则继续使用已保存的 Key"
                                 : "输入你的 API Key（异常自动回退内置引擎）"
                             }

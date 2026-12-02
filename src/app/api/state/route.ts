@@ -16,7 +16,7 @@ import type {
   PopularAppRec,
   StudyPlanPhase,
 } from "@/lib/types";
-import { getFilteredZhihuHotList } from "@/lib/zhihu-adapter";
+import { fetchZhihuOfficialQuotas, getFilteredZhihuHotList } from "@/lib/zhihu-adapter";
 
 interface PersistedBlueprintDossier {
   recommended_resources?: DomainResourceLink[];
@@ -162,8 +162,8 @@ export async function GET() {
     }
   });
 
-  // 并行加载：AI 模型探测 + 实时知乎热榜目标滤镜（5 分钟内存缓存，秒开！）
-  const [aiConfig, zhihuHot] = await Promise.all([
+  // 并行加载：AI 模型探测 + 实时知乎热榜目标滤镜 + 免费官方额度查询（0 额度消耗！）
+  const [aiConfig, zhihuHot, zhihuQuotas] = await Promise.all([
     toAiModelConfigDTOAsync(full),
     getFilteredZhihuHotList({
       profession: full.profession,
@@ -174,6 +174,9 @@ export async function GET() {
       likedTopics: JSON.parse(full.likedTopicsJson || "[]"),
       zhihuConfig: { token: full.zhihuApiToken, apiBase: full.zhihuApiBase },
     }),
+    fetchZhihuOfficialQuotas({ token: full.zhihuApiToken, apiBase: full.zhihuApiBase }).catch(
+      () => []
+    ),
   ]);
 
   const effectiveZhihuToken = (full.zhihuApiToken || process.env.ZHIHU_API_TOKEN || "").trim();
@@ -203,8 +206,9 @@ export async function GET() {
       mode: effectiveZhihuToken ? "zhihu_cli" : "live_public",
       has_token: Boolean(effectiveZhihuToken),
       masked_token: maskApiKey(effectiveZhihuToken),
-      api_base: full.zhihuApiBase || process.env.ZHIHU_API_BASE || "",
+      api_base: full.zhihuApiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com",
       hot_list_connected: zhihuHot.connected,
+      quotas: zhihuQuotas,
     },
     zhihu_hot: zhihuHot,
     collisions: full.collisions.map((c) => ({

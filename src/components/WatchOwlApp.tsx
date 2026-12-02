@@ -38,6 +38,7 @@ import type {
   AiModelConfig,
   CognitiveCollisionView,
   DailyQuoteView,
+  DebateTurn,
   DomainAdviceItem,
   DomainResourceLink,
   PopularAppRec,
@@ -49,9 +50,10 @@ import { AiAdvisorDrawer } from "./AiAdvisorDrawer";
 import { BlueprintWizard } from "./BlueprintWizard";
 import { CampaignsPanel, type CampaignView } from "./CampaignsPanel";
 import { CognitivePassportPanel, type TokenLogView } from "./CognitivePassportPanel";
-import { CollisionDrawer } from "./CollisionDrawer";
+import { CognitiveStarMap } from "./CognitiveStarMap";
 import { PantherHorizonDial, SilkWavePattern } from "./Instruments";
 import { LuxeDock, type LuxeTabId } from "./LuxeDock";
+import { RoundtableTheaterDrawer } from "./RoundtableTheaterDrawer";
 import { ZhiJieMark } from "./ZhiJieMark";
 
 interface BriefingView {
@@ -239,10 +241,20 @@ export function WatchOwlApp() {
   const [topicQuery, setTopicQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<"all" | "domestic" | "global">("all");
   const [dialMode, setDialMode] = useState<"purity" | "split">("purity");
+  const [homeViewMode, setHomeViewMode] = useState<"hot" | "starmap">("hot");
   const [patrolling, setPatrolling] = useState(false);
   const [refreshingHot, setRefreshingHot] = useState(false);
+  const [aiRankingHot, setAiRankingHot] = useState(false);
   const [showNoiseHot, setShowNoiseHot] = useState(false);
   const [collidingTopic, setCollidingTopic] = useState<string | null>(null);
+
+  // 实时 SSE 多智能体圆桌剧场状态
+  const [theaterOpen, setTheaterOpen] = useState(false);
+  const [theaterStreaming, setTheaterStreaming] = useState(false);
+  const [theaterTopic, setTheaterTopic] = useState("");
+  const [theaterSteps, setTheaterSteps] = useState<Array<{ phase: string; agent: string; message: string }>>([]);
+  const [theaterSources, setTheaterSources] = useState<DomainResourceLink[]>([]);
+  const [theaterTurns, setTheaterTurns] = useState<DebateTurn[]>([]);
   const [activeCollision, setActiveCollision] = useState<CognitiveCollisionView | null>(null);
 
   const [showRadarsDrawer, setShowRadarsDrawer] = useState(false);
@@ -323,7 +335,7 @@ export function WatchOwlApp() {
   }, [loadState]);
 
   /**
-   * 触发「三方认知对撞」（任意知乎热榜或用户输入话题 -> 实时知乎问答 + 国内外一手 + 真 AI 三方对撞）
+   * 触发「实时多智能体检索 + 三方 AI 专家圆桌 SSE 直播剧场」！
    */
   const handleRunCollision = async (payload: {
     topic: string;
@@ -336,32 +348,125 @@ export function WatchOwlApp() {
       showToast("请先输入想要深度对撞的话题或问题");
       return;
     }
-    if (collidingTopic) return;
+    if (theaterStreaming) return;
+
     setCollidingTopic(clean);
+    setTheaterTopic(clean);
+    setTheaterSteps([
+      {
+        phase: "boot",
+        agent: "知界多智能体调度器",
+        message: "正在唤醒知乎检索捕手与三方专家圆桌...",
+      },
+    ]);
+    setTheaterSources([]);
+    setTheaterTurns([]);
+    setActiveCollision(null);
+    setTheaterStreaming(true);
+    setTheaterOpen(true);
+
     try {
-      const res = await fetch("/api/zhihu/collide", {
+      const res = await fetch("/api/zhihu/debate-stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        showToast(data.error || "认知对撞分析失败，请重试");
+
+      if (!res.ok || !res.body) {
+        showToast("无法启动实时圆桌流，请重试");
+        setTheaterStreaming(false);
         return;
       }
-      const created = data.collision as CognitiveCollisionView;
-      setActiveCollision(created);
-      setTopicQuery("");
-      showToast(
-        created.is_live_ai
-          ? `三方认知对撞完成（${created.provider} · 共识 ${created.consensus_pct}% / 反共识 ${created.contrarian_pct}%）`
-          : "认知对撞卡已生成"
-      );
-      await loadState();
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const blocks = buffer.split("\n\n");
+        buffer = blocks.pop() || "";
+
+        for (const block of blocks) {
+          const eventMatch = block.match(/^event:\s*(.+)$/m);
+          const dataMatch = block.match(/^data:\s*(.+)$/m);
+          if (!eventMatch || !dataMatch) continue;
+          const ev = eventMatch[1].trim();
+          let data: Record<string, unknown> = {};
+          try {
+            data = JSON.parse(dataMatch[1]) as Record<string, unknown>;
+          } catch {
+            continue;
+          }
+
+          if (ev === "agent_step") {
+            setTheaterSteps((prev) => [
+              ...prev,
+              {
+                phase: String(data.phase || "step"),
+                agent: String(data.agent || "AI Agent"),
+                message: String(data.message || ""),
+              },
+            ]);
+          } else if (ev === "source_found") {
+            const srcs = (data.sources as DomainResourceLink[]) || [];
+            setTheaterSources(srcs);
+          } else if (ev === "debate_turn") {
+            const turn = data as unknown as DebateTurn;
+            setTheaterTurns((prev) => [...prev, turn]);
+          } else if (ev === "complete") {
+            const created = data.collision as CognitiveCollisionView;
+            setActiveCollision(created);
+            setTopicQuery("");
+            showToast(
+              created.is_live_ai
+                ? `AI 圆桌对撞完成（${created.provider} · 共识 ${created.consensus_pct}% / 反共识 ${created.contrarian_pct}%）`
+                : "圆桌对撞档案已生成"
+            );
+            void loadState();
+          } else if (ev === "error") {
+            showToast(String(data.error || "圆桌对撞中断"));
+          }
+        }
+      }
     } catch {
       showToast("网络连接异常，请重试");
     } finally {
+      setTheaterStreaming(false);
       setCollidingTopic(null);
+    }
+  };
+
+  const handleOpenSavedCollision = (c: CognitiveCollisionView) => {
+    setTheaterTopic(c.topic);
+    setTheaterSteps([]);
+    setTheaterSources(c.sources || []);
+    setTheaterTurns(c.roundtable || []);
+    setActiveCollision(c);
+    setTheaterStreaming(false);
+    setTheaterOpen(true);
+  };
+
+  const handleAiRankHotList = async () => {
+    if (aiRankingHot) return;
+    setAiRankingHot(true);
+    try {
+      const res = await fetch("/api/zhihu/hot-ai-rank", { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.ok && data.zhihu_hot) {
+        setState((prev) => (prev ? { ...prev, zhihu_hot: data.zhihu_hot } : prev));
+        showToast(
+          data.is_live_ai
+            ? `AI 语义筛榜完成（${data.provider}）：已为每条知乎热榜写出锐评`
+            : "已完成热榜降噪排序"
+        );
+      } else {
+        showToast(data.error || "AI 筛榜失败");
+      }
+    } finally {
+      setAiRankingHot(false);
     }
   };
 
@@ -749,18 +854,6 @@ export function WatchOwlApp() {
                       </div>
                     </div>
 
-                    {/* 实时三方对撞进行中状态条 */}
-                    {collidingTopic && (
-                      <div className="rounded-[18px] bg-blue-50/90 border border-blue-200/80 px-3.5 py-2.5 flex items-center gap-2.5 text-[11px] text-[#0052CC] app-sheet">
-                        <span className="w-2 h-2 rounded-full bg-[#0066FF] animate-ping shrink-0" />
-                        <div className="min-w-0 leading-relaxed">
-                          正在实时抓取知乎站内问答 + 国际一手信源，对{" "}
-                          <span className="font-semibold">「{collidingTopic.slice(0, 22)}」</span>{" "}
-                          进行三方认知对撞（约 10–20 秒）...
-                        </div>
-                      </div>
-                    )}
-
                     {/* 可折叠值守雷达抽屉 */}
                     {showRadarsDrawer && (
                       <div className="crystal-card rounded-[24px] p-4 space-y-3 app-sheet">
@@ -846,7 +939,7 @@ export function WatchOwlApp() {
                         subtitle={
                           showSplitOnDial && latestCollision
                             ? `反共识烈度 · ${latestCollision.blindspot_tag}`
-                            : "今日知乎热榜降噪纯度 · 轻点切分歧度"
+                            : "热榜降噪纯度 · 轻点切分歧"
                         }
                         leftFoot={`滤除 ${noiseFiltered} 噪`}
                         rightFoot={`省时 ${state.stats.total_minutes_saved}m`}
@@ -860,121 +953,174 @@ export function WatchOwlApp() {
                       />
                     </section>
 
-                    {/* 3. 核心王炸 A：知乎实时热榜 · 目标降噪滤镜（直连 api.zhihu.com，一键三方对撞！） */}
+                    {/* 3. 核心王炸 A：知乎实时热榜 AI 筛榜 ↔ 交互式 2D 认知星图 */}
                     {state.zhihu_hot && state.zhihu_hot.connected && (
                       <section className="space-y-2.5">
+                        {/* 非传统双视角切换：热榜滤镜 ↔ 认知星图 */}
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="w-2 h-2 rounded-full bg-[#0066FF] animate-pulse shrink-0" />
-                            <h2 className="text-[13.5px] font-semibold text-[#0F172A] shrink-0">
-                              知乎实时热榜
-                            </h2>
-                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 text-[9.5px] font-semibold truncate">
-                              已滤 {state.zhihu_hot.noise_filtered_count} 条吃瓜
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={refreshingHot}
-                            onClick={() => void handleRefreshHotList()}
-                            className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-500 hover:text-[#0066FF] shrink-0 tactile-press"
-                          >
-                            <RefreshCw
-                              className={`w-3 h-3 ${refreshingHot ? "animate-spin text-[#0066FF]" : ""}`}
-                            />
-                            <span>刷新</span>
-                          </button>
-                        </div>
-
-                        <div className="crystal-card rounded-[22px] p-3 divide-y divide-slate-900/[0.06]">
-                          {state.zhihu_hot.signal_items.slice(0, 4).map((item) => {
-                            const isBusy = collidingTopic === item.title;
-                            return (
-                              <div
-                                key={item.id}
-                                className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-start justify-between gap-2.5"
-                              >
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="font-mono text-[10px] font-bold text-[#0066FF] bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
-                                      #{item.rank}
-                                    </span>
-                                    <span className="text-[9.5px] font-medium text-slate-500 truncate">
-                                      {item.category_tag} · {item.heat_text}
-                                    </span>
-                                  </div>
-                                  <a
-                                    href={item.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="block text-[12px] font-semibold leading-[1.42] text-[#0F172A] hover:text-[#0066FF] line-clamp-2"
-                                  >
-                                    {item.title}
-                                  </a>
-                                  <div className="text-[10px] text-emerald-700/90 truncate">
-                                    {item.relevance_reason}
-                                  </div>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  disabled={Boolean(collidingTopic)}
-                                  onClick={() =>
-                                    void handleRunCollision({
-                                      topic: item.title,
-                                      source_type: "zhihu_hot",
-                                      hot_excerpt: item.excerpt,
-                                      hot_url: item.url,
-                                    })
-                                  }
-                                  className={`mt-1 px-2.5 py-1.5 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press transition ${
-                                    isBusy
-                                      ? "bg-blue-100 text-[#0066FF]"
-                                      : "bg-[#111318] hover:bg-[#0066FF] text-white"
-                                  } disabled:opacity-55`}
-                                >
-                                  <Zap className={`w-3 h-3 ${isBusy ? "animate-spin" : "text-amber-300"}`} />
-                                  <span>{isBusy ? "对撞中" : "对撞"}</span>
-                                </button>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* 可展开查看被知界自动拦截的吃瓜热榜（让评委直观看到降噪威力！） */}
-                        {state.zhihu_hot.noise_items.length > 0 && (
-                          <div>
+                          <div className="crystal-track rounded-full p-0.5 inline-flex items-center text-[10.5px] shrink-0">
                             <button
                               type="button"
-                              onClick={() => setShowNoiseHot((v) => !v)}
-                              className="w-full py-1.5 px-3 rounded-full bg-slate-200/60 hover:bg-slate-200/90 text-[10.5px] font-medium text-slate-500 flex items-center justify-between transition"
+                              onClick={() => setHomeViewMode("hot")}
+                              className={`px-2.5 py-1 rounded-full transition inline-flex items-center gap-1 ${
+                                homeViewMode === "hot"
+                                  ? "crystal-pill-active text-[#0F172A] font-semibold"
+                                  : "text-slate-500 hover:text-[#0F172A]"
+                              }`}
                             >
-                              <span className="inline-flex items-center gap-1">
-                                <Filter className="w-3 h-3 text-slate-400" />
-                                已为你自动屏蔽 {state.zhihu_hot.noise_items.length} 条吃瓜与弱相关热榜
-                              </span>
-                              <ChevronDown
-                                className={`w-3.5 h-3.5 transition-transform ${
-                                  showNoiseHot ? "rotate-180" : ""
-                                }`}
-                              />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#0066FF]" />
+                              知乎热榜
                             </button>
-                            {showNoiseHot && (
-                              <div className="mt-2 rounded-[18px] bg-white/70 border border-slate-200/70 p-3 space-y-1.5 app-sheet">
-                                {state.zhihu_hot.noise_items.slice(0, 6).map((n) => (
+                            <button
+                              type="button"
+                              onClick={() => setHomeViewMode("starmap")}
+                              className={`px-2.5 py-1 rounded-full transition inline-flex items-center gap-1 ${
+                                homeViewMode === "starmap"
+                                  ? "crystal-pill-active text-[#0F172A] font-semibold"
+                                  : "text-slate-500 hover:text-[#0F172A]"
+                              }`}
+                            >
+                              <Sparkles className="w-2.5 h-2.5 text-[#0066FF]" />
+                              认知星图
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {homeViewMode === "hot" && (
+                              <button
+                                type="button"
+                                disabled={aiRankingHot}
+                                onClick={() => void handleAiRankHotList()}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100/90 text-[#0066FF] border border-blue-200/80 text-[10px] font-semibold tactile-press disabled:opacity-55"
+                                title="调用真实大模型对当前知乎热榜进行语义重排并写锐评"
+                              >
+                                <Sparkles className={`w-2.5 h-2.5 ${aiRankingHot ? "animate-spin" : ""}`} />
+                                <span>{aiRankingHot ? "AI 筛榜中..." : "AI 筛榜"}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={refreshingHot}
+                              onClick={() => void handleRefreshHotList()}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 text-[10px] font-medium text-slate-600 hover:text-[#0066FF] tactile-press"
+                            >
+                              <RefreshCw
+                                className={`w-2.5 h-2.5 ${refreshingHot ? "animate-spin text-[#0066FF]" : ""}`}
+                              />
+                              <span>刷新</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {homeViewMode === "starmap" ? (
+                          <CognitiveStarMap
+                            coreTitle={state.user.sub_focus || state.user.profession || "知界探索"}
+                            hotSignals={state.zhihu_hot.signal_items}
+                            collisions={state.collisions}
+                            resources={state.authoritative_resources}
+                            onStartCollision={(item) =>
+                              void handleRunCollision({
+                                topic: item.title,
+                                source_type: "zhihu_hot",
+                                hot_excerpt: item.excerpt,
+                                hot_url: item.url,
+                              })
+                            }
+                            onOpenCollision={handleOpenSavedCollision}
+                          />
+                        ) : (
+                          <>
+                            <div className="crystal-card rounded-[22px] p-3 divide-y divide-slate-900/[0.06]">
+                              {state.zhihu_hot.signal_items.slice(0, 4).map((item) => {
+                                const isBusy = collidingTopic === item.title;
+                                return (
                                   <div
-                                    key={n.id}
-                                    className="flex items-center justify-between gap-2 text-[10.5px] text-slate-400"
+                                    key={item.id}
+                                    className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-start justify-between gap-2.5"
                                   >
-                                    <span className="truncate line-through">{n.title}</span>
-                                    <span className="shrink-0 text-[9.5px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
-                                      {n.category_tag}
-                                    </span>
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-mono text-[10px] font-bold text-[#0066FF] bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
+                                          #{item.rank}
+                                        </span>
+                                        <span className="text-[9.5px] font-medium text-slate-500 truncate">
+                                          {item.category_tag} · {item.heat_text}
+                                        </span>
+                                      </div>
+                                      <a
+                                        href={item.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="block text-[12px] font-semibold leading-[1.42] text-[#0F172A] hover:text-[#0066FF] line-clamp-2"
+                                      >
+                                        {item.title}
+                                      </a>
+                                      <div className="text-[10px] text-emerald-700/95 line-clamp-2 leading-[1.45]">
+                                        {item.relevance_reason}
+                                      </div>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      disabled={theaterStreaming}
+                                      onClick={() =>
+                                        void handleRunCollision({
+                                          topic: item.title,
+                                          source_type: "zhihu_hot",
+                                          hot_excerpt: item.excerpt,
+                                          hot_url: item.url,
+                                        })
+                                      }
+                                      className={`mt-1 px-2.5 py-1.5 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press transition ${
+                                        isBusy
+                                          ? "bg-blue-100 text-[#0066FF]"
+                                          : "bg-[#111318] hover:bg-[#0066FF] text-white"
+                                      } disabled:opacity-55`}
+                                    >
+                                      <Zap className={`w-3 h-3 ${isBusy ? "animate-spin" : "text-amber-300"}`} />
+                                      <span>{isBusy ? "直播中" : "对撞"}</span>
+                                    </button>
                                   </div>
-                                ))}
+                                );
+                              })}
+                            </div>
+
+                            {/* 可展开查看被知界自动拦截的吃瓜热榜（让评委直观看到降噪威力！） */}
+                            {state.zhihu_hot.noise_items.length > 0 && (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => setShowNoiseHot((v) => !v)}
+                                  className="w-full py-1.5 px-3 rounded-full bg-slate-200/60 hover:bg-slate-200/90 text-[10.5px] font-medium text-slate-500 flex items-center justify-between transition"
+                                >
+                                  <span className="inline-flex items-center gap-1">
+                                    <Filter className="w-3 h-3 text-slate-400" />
+                                    已为你自动屏蔽 {state.zhihu_hot.noise_items.length} 条吃瓜与弱相关热榜
+                                  </span>
+                                  <ChevronDown
+                                    className={`w-3.5 h-3.5 transition-transform ${
+                                      showNoiseHot ? "rotate-180" : ""
+                                    }`}
+                                  />
+                                </button>
+                                {showNoiseHot && (
+                                  <div className="mt-2 rounded-[18px] bg-white/70 border border-slate-200/70 p-3 space-y-1.5 app-sheet">
+                                    {state.zhihu_hot.noise_items.slice(0, 6).map((n) => (
+                                      <div
+                                        key={n.id}
+                                        className="flex items-center justify-between gap-2 text-[10.5px] text-slate-400"
+                                      >
+                                        <span className="truncate line-through">{n.title}</span>
+                                        <span className="shrink-0 text-[9.5px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                                          {n.category_tag}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             )}
-                          </div>
+                          </>
                         )}
                       </section>
                     )}
@@ -1002,7 +1148,7 @@ export function WatchOwlApp() {
                             return (
                               <article
                                 key={col.id}
-                                onClick={() => setActiveCollision(col)}
+                                onClick={() => handleOpenSavedCollision(col)}
                                 className={`snap-start shrink-0 rounded-[24px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press group ${
                                   isDark
                                     ? "w-[214px] h-[196px] bg-gradient-to-br from-[#181D2B] via-[#111520] to-[#0A0C12] text-white shadow-[0_18px_36px_-14px_rgba(15,23,42,0.45)]"
@@ -1444,7 +1590,7 @@ export function WatchOwlApp() {
                     webhookUrl={state.user.webhook_url}
                     webhookType={state.user.webhook_type}
                     pushSchedule={state.user.push_schedule}
-                    onSelectCollision={(c) => setActiveCollision(c)}
+                    onSelectCollision={handleOpenSavedCollision}
                     onOpenAiSettings={() => openAiDrawer("model")}
                     onRefresh={() => loadState()}
                     onToast={showToast}
@@ -1454,12 +1600,30 @@ export function WatchOwlApp() {
             )}
           </main>
 
-          {/* 三方认知对撞全景悬浮抽屉 */}
-          <CollisionDrawer
+          {/* 实时多智能体检索 × 三方专家圆桌 SSE 直播剧场抽屉 */}
+          <RoundtableTheaterDrawer
+            open={theaterOpen}
+            streamingTopic={theaterTopic}
+            liveSteps={theaterSteps}
+            liveSources={theaterSources}
+            liveTurns={theaterTurns}
+            streaming={theaterStreaming}
             collision={activeCollision}
-            onClose={() => setActiveCollision(null)}
+            onClose={() => {
+              if (!theaterStreaming) {
+                setTheaterOpen(false);
+              }
+            }}
             onToggleAction={handleToggleCollisionAction}
-            onAskAiFollowup={(prompt) => openAiDrawer("chat", prompt)}
+            onAppendChallengeResult={(uTurn, aTurn, extraSrc) => {
+              setTheaterTurns((prev) => [...prev, uTurn, aTurn]);
+              if (extraSrc.length > 0) {
+                setTheaterSources((prev) => {
+                  const urls = new Set(prev.map((x) => x.url));
+                  return [...prev, ...extraSrc.filter((s) => !urls.has(s.url))];
+                });
+              }
+            }}
             onToast={showToast}
           />
 

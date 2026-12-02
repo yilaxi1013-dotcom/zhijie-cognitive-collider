@@ -59,23 +59,25 @@ export function CollisionDrawer({
           {collision && (
             <div className="overflow-y-auto px-5 pb-6 pt-1 space-y-4 no-scrollbar">
               {/* 顶部实时 AI 溯源条 */}
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
                   <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9.5px] font-semibold shrink-0 ${
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9.5px] font-semibold max-w-full truncate ${
                       collision.is_live_ai
                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
                         : "bg-amber-50 text-amber-700 border border-amber-200/80"
                     }`}
                   >
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                         collision.is_live_ai ? "bg-emerald-500" : "bg-amber-500"
                       }`}
                     />
-                    {collision.is_live_ai ? `真AI对撞 · ${collision.provider}` : "离线兜底"}
+                    <span className="truncate">
+                      {collision.is_live_ai ? `真AI · ${collision.provider}` : "离线兜底"}
+                    </span>
                   </span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0066FF] text-[10px] font-semibold truncate">
+                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0066FF] text-[10px] font-semibold shrink-0">
                     {collision.blindspot_tag}
                   </span>
                 </div>

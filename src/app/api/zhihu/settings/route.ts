@@ -3,7 +3,7 @@ import { attachSessionCookie, getOrCreateSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { maskApiKey } from "@/lib/llm-router";
 import { isSafeExternalUrl } from "@/lib/url-guard";
-import { getFilteredZhihuHotList } from "@/lib/zhihu-adapter";
+import { fetchZhihuOfficialQuotas, getFilteredZhihuHotList } from "@/lib/zhihu-adapter";
 
 /**
  * 配置可选的官方 zhihu-cli / 知乎开放平台凭证（留空则自动使用实时公开热榜与站内问答直连）
@@ -40,10 +40,13 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  const probe = await getFilteredZhihuHotList({
-    zhihuConfig: { token: updated.zhihuApiToken, apiBase: updated.zhihuApiBase },
-    forceRefresh: true,
-  });
+  const [probe, quotas] = await Promise.all([
+    getFilteredZhihuHotList({
+      zhihuConfig: { token: updated.zhihuApiToken, apiBase: updated.zhihuApiBase },
+      forceRefresh: true,
+    }),
+    fetchZhihuOfficialQuotas({ token: updated.zhihuApiToken, apiBase: updated.zhihuApiBase }, true),
+  ]);
 
   const effectiveToken = (updated.zhihuApiToken || process.env.ZHIHU_API_TOKEN || "").trim();
   const res = NextResponse.json({
@@ -54,10 +57,14 @@ export async function POST(req: NextRequest) {
       masked_token: maskApiKey(effectiveToken),
       api_base: updated.zhihuApiBase || process.env.ZHIHU_API_BASE || "",
       hot_list_connected: probe.connected,
+      quotas,
     },
-    message: probe.connected
-      ? `知乎实时信源已连通（当前热榜已同步 ${probe.total_fetched} 条）`
-      : "配置已保存，等待知乎接口响应",
+    message:
+      quotas.length > 0
+        ? `知乎官方开放平台已连通（免费配额接口校验通过，热榜已同步 ${probe.total_fetched} 条）`
+        : probe.connected
+        ? `知乎实时信源已连通（当前热榜已同步 ${probe.total_fetched} 条）`
+        : "配置已保存，等待知乎接口响应",
   });
 
   return isNew ? attachSessionCookie(res, user.id) : res;

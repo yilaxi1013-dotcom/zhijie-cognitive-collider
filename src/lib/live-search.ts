@@ -1,5 +1,6 @@
 import Parser from "rss-parser";
 import { isSafeExternalUrl } from "./url-guard";
+import { searchZhihuOfficialGlobalWeb } from "./zhihu-adapter";
 
 export interface LiveWebResult {
   title: string;
@@ -344,6 +345,19 @@ export async function searchLiveWebForTopic(
   const { zhQuery, globalQuery } = buildDualSearchQueries(rawInput);
 
   const tasks: Array<Promise<LiveWebResult[]>> = [
+    // 第 1 优先级：知乎数据开放平台官方「全网实时搜索 API」(developer.zhihu.com/api/v1/content/global_search)
+    searchZhihuOfficialGlobalWeb(scope === "global" ? globalQuery : zhQuery, undefined, 5)
+      .then((items) =>
+        items.map((it) => ({
+          title: it.title,
+          snippet: it.desc,
+          url: it.url,
+          sourceName: it.badge,
+          region: it.region || "domestic",
+          kind: "web" as const,
+        }))
+      )
+      .catch(() => []),
     fetchBochaQuick(zhQuery, 4),
     // 中国大陆零代理直连实时检索（同时捕获国内官方与国际官网！）
     scope === "global"

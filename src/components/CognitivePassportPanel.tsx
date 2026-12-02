@@ -339,7 +339,7 @@ export function CognitivePassportPanel({
             <div className="text-[10px] text-slate-400">知乎数据源</div>
             <div className="font-mono text-[11px] font-semibold text-[#0066FF] truncate">
               {zhihuConfig.mode === "zhihu_cli"
-                ? "zhihu-cli 官方直连"
+                ? "官方开放平台直连"
                 : zhihuConfig.hot_list_connected
                 ? "实时热榜 + 问答直连"
                 : "待同步"}
@@ -347,23 +347,68 @@ export function CognitivePassportPanel({
           </div>
         </div>
 
-        {/* 可选官方 zhihu-cli Token 槽位 */}
+        {/* 知乎开放平台实时配额仪表（0 额度消耗直查 /api/v1/quota） */}
+        {zhihuConfig.quotas && zhihuConfig.quotas.length > 0 && (
+          <div className="rounded-[18px] bg-blue-50/60 border border-blue-200/70 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[10.5px]">
+              <span className="font-semibold text-[#0052CC] inline-flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-[#0066FF]" />
+                知乎开发者平台实时配额
+              </span>
+              <span className="font-mono text-[9.5px] text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-full">
+                已连通
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {zhihuConfig.quotas
+                .filter((q) =>
+                  ["zhihu_search", "global_search", "zhida_openai", "hot_list"].includes(q.api_id)
+                )
+                .map((q) => (
+                  <div
+                    key={q.api_id}
+                    className="rounded-[12px] bg-white/90 border border-blue-100 px-2.5 py-1.5 flex items-center justify-between gap-1.5"
+                  >
+                    <span className="text-[10px] text-slate-600 truncate">{q.api_name}</span>
+                    <span
+                      className={`font-mono text-[10.5px] font-semibold shrink-0 ${
+                        q.remaining > 0 ? "text-[#0066FF]" : "text-amber-600"
+                      }`}
+                    >
+                      {q.remaining}/{q.total}
+                    </span>
+                  </div>
+                ))}
+            </div>
+            <a
+              href="https://www.zhihu.com/hackathon/register?activity_code=zhihu_hackathon_2026_p3"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-between gap-1.5 pt-1 text-[10px] font-semibold text-[#0066FF] hover:underline"
+            >
+              <span>完成实名 & 报名知乎黑客松 S3 解锁 5,000 次/天额度</span>
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          </div>
+        )}
+
+        {/* 可选官方 developer.zhihu.com Token 槽位 */}
         <div className="pt-2 border-t border-slate-900/[0.06] space-y-2">
           <div className="flex items-center justify-between text-[11px]">
             <span className="font-medium text-slate-600 inline-flex items-center gap-1">
               <KeyRound className="w-3 h-3 text-[#0066FF]" />
-              可选：挂载官方 zhihu-cli 开放凭证
+              知乎开放平台 Access Secret
             </span>
             {zhihuConfig.has_token && (
               <span className="font-mono text-[10px] text-emerald-600">
-                已配置 {zhihuConfig.masked_token}
+                已挂载 {zhihuConfig.masked_token}
               </span>
             )}
           </div>
           <input
             value={zhBaseInput}
             onChange={(e) => setZhBaseInput(e.target.value)}
-            placeholder="知乎开放接口 Base URL（留空则默认零配置直连热榜与问答）"
+            placeholder="https://developer.zhihu.com（默认知乎官方开放平台）"
             className="w-full rounded-full bg-slate-100/90 border border-slate-200/80 px-3.5 py-1.5 font-mono text-[11px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
           />
           <div className="flex gap-1.5">
@@ -371,7 +416,11 @@ export function CognitivePassportPanel({
               type="password"
               value={zhTokenInput}
               onChange={(e) => setZhTokenInput(e.target.value)}
-              placeholder="输入知乎黑客松 S3 发放的 Access Token"
+              placeholder={
+                zhihuConfig.has_token
+                  ? "已自动挂载 hackathon-s3 密钥（留空保持不变）"
+                  : "输入 developer.zhihu.com 申请的 Access Secret"
+              }
               className="flex-1 min-w-0 rounded-full bg-slate-100/90 border border-slate-200/80 px-3.5 py-1.5 font-mono text-[11px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
             />
             <button
