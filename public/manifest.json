@@ -1,12 +1,12 @@
 {
-  "name": "黑豹 · PANTHER 私人 AI 情报参谋",
-  "short_name": "黑豹",
-  "description": "沉着冷静、有野心者的私人 AI 情报官与长期战役总参谋",
+  "name": "知界 · 认知对撞机 (ZHIJIE)",
+  "short_name": "知界",
+  "description": "知乎黑客松 S3 · 湾区共创季 — 融合知乎实时热榜目标滤镜、反共识避坑与国际一手信源的三方认知对撞引擎",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F4F6FA",
-  "theme_color": "#F4F6FA",
-  "orientation": "portrait-primary",
+  "theme_color": "#0066FF",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -19,11 +19,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/art/panther_icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ]
 }

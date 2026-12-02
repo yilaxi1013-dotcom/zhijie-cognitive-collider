@@ -8,6 +8,7 @@ import {
 } from "./domain-knowledge";
 import { searchLiveWebForTopic, type LiveWebResult } from "./live-search";
 import { callConfiguredLlmJson, type UserRuntimeLlmOverride } from "./llm-router";
+import { searchZhihuDiscussions, type ZhihuRuntimeConfig } from "./zhihu-adapter";
 import type {
   BlueprintCampaignDraft,
   BlueprintDraft,
@@ -167,7 +168,8 @@ function addDaysIso(days: number): string {
 // ============================================================================
 export async function analyzePlainLanguageBlueprint(
   rawInput: string,
-  llmConfig?: UserRuntimeLlmOverride
+  llmConfig?: UserRuntimeLlmOverride,
+  zhihuConfig?: ZhihuRuntimeConfig
 ): Promise<{
   blueprint: BlueprintDraft;
   inputTokens: number;
@@ -184,14 +186,19 @@ export async function analyzePlainLanguageBlueprint(
     ? "domestic"
     : "dual";
 
-  // 第 1 步：实时联网抓取该主题的「国内 + 国际」真实网页、新闻与百科依据（RAG）
-  const liveSearch = await searchLiveWebForTopic(clean, { scope }).catch(() => ({
-    results: [] as LiveWebResult[],
-    zhQuery: clean.slice(0, 24),
-    globalQuery: clean.slice(0, 24),
-  }));
+  // 第 1 步：并行实时抓取「知乎站内真实问答口碑」+「国内外权威网页与外刊」（双路 RAG！）
+  const [zhihuDiscussions, liveSearch] = await Promise.all([
+    searchZhihuDiscussions(clean, zhihuConfig, 4).catch(() => ({
+      via: "zhihu_site_live" as const,
+      items: [] as DomainResourceLink[],
+    })),
+    searchLiveWebForTopic(clean, { scope }).catch(() => ({
+      results: [] as LiveWebResult[],
+      zhQuery: clean.slice(0, 24),
+      globalQuery: clean.slice(0, 24),
+    })),
+  ]);
 
-  // 组装可核验 URL 池（优先本次联网检索结果 + 若命中已知权威赛道则补充官方报名/样卷域名作为参考底座）
   const verifiedPool: Array<{ title: string; url: string; region: "domestic" | "global" }> = [];
   const seenPool = new Set<string>();
   const addPool = (title: string, url: string, region: "domestic" | "global") => {
@@ -201,6 +208,9 @@ export async function analyzePlainLanguageBlueprint(
     verifiedPool.push({ title, url, region });
   };
 
+  for (const z of zhihuDiscussions.items) {
+    addPool(z.title, z.url, "domestic");
+  }
   for (const r of liveSearch.results) {
     addPool(r.title, r.url, r.region);
   }
@@ -213,16 +223,25 @@ export async function analyzePlainLanguageBlueprint(
     }
   }
 
+  const totalLiveSources = zhihuDiscussions.items.length + liveSearch.results.length;
+
+  const zhihuEvidenceBlock =
+    zhihuDiscussions.items.length > 0
+      ? zhihuDiscussions.items
+          .map((z, i) => `${i + 1}. [知乎问答] ${z.title} (${z.url}) — ${z.desc.slice(0, 95)}`)
+          .join("\n")
+      : "暂无额外知乎片段，请结合一线亲历者常见反共识踩坑经验剖析。";
+
   const liveEvidenceBlock =
     liveSearch.results.length > 0
       ? liveSearch.results
-          .slice(0, 8)
+          .slice(0, 6)
           .map(
             (r, i) =>
-              `${i + 1}. [${r.region === "global" ? "国际" : "国内"}|${r.sourceName}] ${r.title} (${r.url}) — ${r.snippet.slice(0, 90)}`
+              `${i + 1}. [${r.region === "global" ? "国际" : "国内"}|${r.sourceName}] ${r.title} (${r.url}) — ${r.snippet.slice(0, 85)}`
           )
           .join("\n")
-      : "暂无额外实时新闻片段，请基于你掌握的权威事实严谨作答。";
+      : "暂无额外实时新闻片段，请基于权威事实严谨作答。";
 
   const officialHintBlock =
     semanticFallback.domain_track !== "general_pro"
@@ -230,10 +249,10 @@ export async function analyzePlainLanguageBlueprint(
           .slice(0, 4)
           .map((r) => `- ${r.title}: ${r.url} (${r.region === "global" ? "国际" : "国内"})`)
           .join("\n")
-      : "无预设模板（这是用户自定义的全新领域，请完全围绕用户目标实时生成国内外权威官网、真题/标准库与最热门实用软件）";
+      : "无预设模板（全新领域，请完全围绕用户目标实时生成国内外权威官网、真题/标准库与最热门实用软件）";
 
-  const sysPrompt = `你是《黑豹 PANTHER》首席私人战略、备考与成长 AI 参谋。今天是 ${today}。
-请结合下方实时联网检索到的国内外资料，针对用户目标**现场深度分析并严格输出一个合法简体中文 JSON 对象**（不要 markdown 代码块，文字高度凝练、零废话）：
+  const sysPrompt = `你是《知界 · 认知对撞机》（知乎黑客松 S3 知识洞察引擎）的首席探索参谋。今天是 ${today}。
+请结合下方刚刚实时抓回的「知乎站内真实讨论」与「国内外权威资料」，针对用户目标**现场深度分析并严格输出一个合法简体中文 JSON 对象**（不要 markdown 代码块，文字高度凝练、零废话）：
 
 JSON 结构模板（必须完整输出所有键）：
 {
@@ -244,7 +263,12 @@ JSON 结构模板（必须完整输出所有键）：
   "coach_tone": "calm_strategist",
   "push_schedule": "08:00",
   "noise_filters": ["屏蔽词1","屏蔽词2","屏蔽词3","屏蔽词4"],
-  "ai_rationale": "2句解释拆解思路(60字内)",
+  "ai_rationale": "2句解释知乎反共识+国际双轨拆解思路(60字内)",
+  "viewpoint_collision": {
+    "mainstream": "主流备考/行业共识怎么说(35-55字)",
+    "contrarian": "知乎一线亲历者的反共识避坑真话(40-65字)",
+    "global_gap": "国际一手标准或海外实践对照的信息差(35-55字)"
+  },
   "practical_advice": [
     {"tag":"4字标签","title":"16字内实战标题","detail":"35-55字具体动作与避坑法"}
   ],
@@ -255,7 +279,7 @@ JSON 结构模板（必须完整输出所有键）：
     {"name":"主流热门软件名","users_scale":"使用规模如千万级/全球百万","best_for":"15字内适用场景","tip":"25-45字具体实操用法","url":"真实官网URL","region":"domestic或global"}
   ],
   "recommended_resources": [
-    {"title":"权威官网名","badge":"4字标","desc":"18-30字说明","url":"真实官网URL","region":"domestic或global"}
+    {"title":"权威官网或知乎高赞入口","badge":"4字标","desc":"18-30字说明","url":"真实URL","region":"domestic或global"}
   ],
   "weekly_plan": [
     {"phase":"阶段名","focus":"核心重点","weekly_cadence":"匹配用户每日投入时长的周节奏(30字内)","deliverable":"可量化验收标准(25字内)"}
@@ -264,15 +288,18 @@ JSON 结构模板（必须完整输出所有键）：
     {"title":"每日监控雷达名","category":"exam","keywords":["词1","词2","词3"],"why_it_matters":"1句价值(25字内)","target_url":"真实URL"}
   ],
   "campaigns": [
-    {"title":"长期战役名","category":"exam","target_date":"${defaultTargetDate}","goal_summary":"1句目标","current_focus":"当前抓手","milestones":[{"title":"节点1","due_date":"${addDaysIso(14)}","alert_level":"high","note":"提醒"},{"title":"节点2","due_date":"${addDaysIso(40)}","alert_level":"high","note":"提醒"},{"title":"节点3","due_date":"${addDaysIso(68)}","alert_level":"critical","note":"提醒"}]}
+    {"title":"长期认知攻坚名","category":"exam","target_date":"${defaultTargetDate}","goal_summary":"1句目标","current_focus":"当前抓手","milestones":[{"title":"节点1","due_date":"${addDaysIso(14)}","alert_level":"high","note":"提醒"},{"title":"节点2","due_date":"${addDaysIso(40)}","alert_level":"high","note":"提醒"},{"title":"节点3","due_date":"${addDaysIso(68)}","alert_level":"critical","note":"提醒"}]}
   ]
 }
-数量要求：practical_advice 3条、past_papers 3条(含国内外)、popular_apps 4款(按真实热度排序)、recommended_resources 4个(兼顾domestic国内与global国际)、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
+数量要求：practical_advice 3条、past_papers 3条(含国内外)、popular_apps 4款(按真实口碑排序)、recommended_resources 4个(兼顾知乎问答+国内+国际官网)、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
 
   const userPrompt = `【用户大白话目标】
 ${clean}
 
-【实时联网检索到的国内外参考信源（${liveSearch.results.length}条）】
+【实时抓回的知乎站内高赞讨论（${zhihuDiscussions.items.length}条）】
+${zhihuEvidenceBlock}
+
+【实时联网检索到的国内外信源（${liveSearch.results.length}条）】
 ${liveEvidenceBlock}
 
 【已核验权威官网参考（如相关可优先采用）】
@@ -487,9 +514,26 @@ ${officialHintBlock}
           cleanAdvice.length > 0 ? cleanAdvice : semanticFallback.practical_advice,
         weekly_plan:
           cleanWeeklyPlan.length > 0 ? cleanWeeklyPlan : semanticFallback.weekly_plan,
+        viewpoint_collision:
+          d.viewpoint_collision?.mainstream && d.viewpoint_collision?.contrarian
+            ? {
+                mainstream: d.viewpoint_collision.mainstream.trim().slice(0, 140),
+                contrarian: d.viewpoint_collision.contrarian.trim().slice(0, 160),
+                global_gap: (
+                  d.viewpoint_collision.global_gap ||
+                  "对照国际一手标准可见，海外实践更重视可复现方法论与长期复利。"
+                )
+                  .trim()
+                  .slice(0, 140),
+              }
+            : {
+                mainstream: `主流路径多强调按部就班完成「${d.sub_focus || semanticFallback.sub_focus}」常规教材与题海训练。`,
+                contrarian: `知乎一线亲历者普遍指出：盲目刷量最易掉进「伪勤奋」陷阱，必须倒序复盘真题错因与高杠杆核心动作。`,
+                global_gap: `国际一手语料与原版资源往往比二手中文笔记快半拍，双轨对照能显著拉开认知差。`,
+              },
         ai_provider: llm.provider,
         is_live_ai: true,
-        live_sources_count: liveSearch.results.length,
+        live_sources_count: totalLiveSources,
         ai_rationale: (rawRationale || semanticFallback.ai_rationale).trim().slice(0, 260),
       },
       inputTokens: llm.inputTokens,
@@ -501,7 +545,7 @@ ${officialHintBlock}
     blueprint: {
       ...semanticFallback,
       is_live_ai: false,
-      live_sources_count: liveSearch.results.length,
+      live_sources_count: totalLiveSources,
     },
     inputTokens: llm.inputTokens,
     outputTokens: llm.outputTokens,

@@ -1,74 +1,54 @@
 import type { Metadata, Viewport } from "next";
-import {
-  JetBrains_Mono,
-  Noto_Sans_SC,
-  Noto_Serif_SC,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const notoSansSc = Noto_Sans_SC({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const notoSerifSc = Noto_Serif_SC({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-latin",
+  variable: "--font-inter",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "黑豹 · PANTHER",
-  description: "沉着冷静、有野心者的私人 AI 情报官与长期战役总参谋",
+  title: "知界 · 认知对撞机 | ZHIJIE · 知乎黑客松 S3",
+  description:
+    "撕开热议表层，看见认知真相。融合知乎实时热榜目标滤镜、知乎亲历者反共识避坑与国际一手信源的三方认知对撞与深度探索引擎。",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: "黑豹 PANTHER",
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
+    title: "知界",
   },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/art/panther_icon.svg", type: "image/svg+xml" },
     ],
-    apple: "/icons/icon-192.png",
+    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F4F6FA",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
+  themeColor: "#F4F6FA",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html
-      lang="zh-CN"
-      className={`${notoSansSc.variable} ${notoSerifSc.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
-    >
-      <body className="font-sans antialiased text-[#0F172A] selection:bg-blue-500/15 selection:text-[#0F172A]">
+    <html lang="zh-CN" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="font-sans antialiased bg-[#E9EEF5] text-[#0F172A] selection:bg-[#0066FF]/15">
         {children}
       </body>
     </html>

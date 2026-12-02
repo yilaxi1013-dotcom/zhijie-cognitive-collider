@@ -16,18 +16,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const sub = user.subscription;
-  if (sub && sub.tokenUsed >= sub.tokenQuota) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "TOKEN_QUOTA_EXCEEDED",
-        error: "当前周期 Token 电量已耗尽，请前往黑豹通行证续电后继续调用 AI 参谋。",
-      },
-      { status: 402 }
-    );
-  }
-
   const [campaigns, recentMessages] = await Promise.all([
     prisma.campaign.findMany({
       where: { userId: user.id, active: true },
@@ -82,29 +70,19 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  await prisma.$transaction([
-    prisma.tokenUsageLog.create({
-      data: {
-        id: `tk_${crypto.randomBytes(5).toString("hex")}`,
-        userId: user.id,
-        actionType: "ai_advisor",
-        provider: reply.provider,
-        inputTokens: reply.inputTokens,
-        outputTokens: reply.outputTokens,
-        noiseFiltered: 4,
-        minutesSaved: 12,
-        note: `AI 参谋推演：${text.slice(0, 22)}${text.length > 22 ? "…" : ""}`,
-      },
-    }),
-    ...(sub
-      ? [
-          prisma.subscription.update({
-            where: { id: sub.id },
-            data: { tokenUsed: { increment: totalTokens } },
-          }),
-        ]
-      : []),
-  ]);
+  await prisma.tokenUsageLog.create({
+    data: {
+      id: `tk_${crypto.randomBytes(5).toString("hex")}`,
+      userId: user.id,
+      actionType: "ai_advisor",
+      provider: reply.provider,
+      inputTokens: reply.inputTokens,
+      outputTokens: reply.outputTokens,
+      noiseFiltered: 4,
+      minutesSaved: 12,
+      note: `知界 AI 参谋：${text.slice(0, 22)}${text.length > 22 ? "…" : ""}`,
+    },
+  });
 
   const res = NextResponse.json({
     ok: true,

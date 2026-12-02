@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { attachSessionCookie, getOrCreateSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { getPlanDef } from "@/lib/plans";
 import { isSafeExternalUrl } from "@/lib/url-guard";
 
 export async function POST(req: NextRequest) {
@@ -17,25 +16,10 @@ export async function POST(req: NextRequest) {
     target_url?: string;
   };
 
-  const plan = getPlanDef(user.subscription?.status === "ACTIVE" ? user.subscription.planCode : "free");
-
   if (body.action === "toggle" && body.radar_id) {
     const r = await prisma.radar.findFirst({ where: { id: body.radar_id, userId: user.id } });
     if (!r) return NextResponse.json({ ok: false, error: "雷达不存在" }, { status: 404 });
     const nextEnabled = body.enabled ?? !r.enabled;
-    if (nextEnabled && !r.enabled) {
-      const activeCount = await prisma.radar.count({ where: { userId: user.id, enabled: true } });
-      if (activeCount >= plan.max_radars) {
-        return NextResponse.json(
-          {
-            ok: false,
-            code: "RADAR_LIMIT_REACHED",
-            error: `当前「${plan.name}」最多开启 ${plan.max_radars} 条活跃雷达，升级黑豹通行证即可扩容！`,
-          },
-          { status: 402 }
-        );
-      }
-    }
     const updated = await prisma.radar.update({
       where: { id: r.id },
       data: { enabled: nextEnabled },
@@ -63,14 +47,10 @@ export async function POST(req: NextRequest) {
   }
 
   const existing = await prisma.radar.count({ where: { userId: user.id, enabled: true } });
-  if (existing >= plan.max_radars) {
+  if (existing >= 10) {
     return NextResponse.json(
-      {
-        ok: false,
-        code: "RADAR_LIMIT_REACHED",
-        error: `当前「${plan.name}」最多开启 ${plan.max_radars} 条活跃雷达，升级支付宝 Token Pay 连续订阅即可扩容！`,
-      },
-      { status: 402 }
+      { ok: false, error: "最多同时开启 10 条追踪雷达，可先关闭不再关注的雷达。" },
+      { status: 400 }
     );
   }
 

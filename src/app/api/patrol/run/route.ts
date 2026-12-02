@@ -19,18 +19,7 @@ export async function POST(req: NextRequest) {
       push_result: result.pushResult,
     });
     return isNew ? attachSessionCookie(res, user.id) : res;
-  } catch (err) {
-    const code = err instanceof Error ? err.message : "PATROL_FAILED";
-    if (code === "TOKEN_QUOTA_EXCEEDED") {
-      return NextResponse.json(
-        {
-          ok: false,
-          code,
-          error: "本期 AI 巡检 Token 电量已耗尽，开通支付宝 Token Pay 连续周卡（¥0.99/周）即可立刻满电扩容！",
-        },
-        { status: 402 }
-      );
-    }
-    return NextResponse.json({ ok: false, error: "巡检执行失败，请稍后重试" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ ok: false, error: "实时洞察巡检失败，请稍后重试" }, { status: 500 });
   }
 }

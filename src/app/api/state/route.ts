@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { attachSessionCookie, getOrCreateSessionUser } from "@/lib/auth";
 import { computeCampaignStage } from "@/lib/ai-engine";
-import { getAlipayMode } from "@/lib/alipay/token-pay";
 import { prisma } from "@/lib/db";
 import { getDomainEnrichment } from "@/lib/domain-enrichments";
 import {
   resolveCampaignKnowledge,
   resolveUserAuthoritativeResources,
 } from "@/lib/domain-knowledge";
-import { AI_PROVIDER_PRESETS, toAiModelConfigDTOAsync } from "@/lib/llm-router";
-import { SUBSCRIPTION_PLANS, getPlanDef } from "@/lib/plans";
+import { AI_PROVIDER_PRESETS, maskApiKey, toAiModelConfigDTOAsync } from "@/lib/llm-router";
 import { selectHabitAwareQuote } from "@/lib/quotes-engine";
 import type {
   DailyQuoteView,
@@ -18,6 +16,7 @@ import type {
   PopularAppRec,
   StudyPlanPhase,
 } from "@/lib/types";
+import { getFilteredZhihuHotList } from "@/lib/zhihu-adapter";
 
 interface PersistedBlueprintDossier {
   recommended_resources?: DomainResourceLink[];
@@ -25,6 +24,11 @@ interface PersistedBlueprintDossier {
   popular_apps?: PopularAppRec[];
   practical_advice?: DomainAdviceItem[];
   weekly_plan?: StudyPlanPhase[];
+  viewpoint_collision?: {
+    mainstream: string;
+    contrarian: string;
+    global_gap: string;
+  };
   ai_provider?: string;
   is_live_ai?: boolean;
   live_sources_count?: number;
@@ -47,9 +51,8 @@ export async function GET() {
         orderBy: { targetDate: "asc" },
       },
       briefings: { orderBy: { createdAt: "desc" }, take: 30 },
+      collisions: { orderBy: { createdAt: "desc" }, take: 15 },
       aiMessages: { orderBy: { createdAt: "desc" }, take: 16 },
-      subscription: true,
-      billingCycles: { orderBy: { createdAt: "desc" }, take: 20 },
       tokenLogs: { orderBy: { createdAt: "desc" }, take: 25 },
     },
   });
@@ -58,11 +61,12 @@ export async function GET() {
     return NextResponse.json({ ok: false, error: "USER_NOT_FOUND" }, { status: 404 });
   }
 
-  const sub = full.subscription;
-  const effectivePlan = getPlanDef(sub?.status === "ACTIVE" ? sub.planCode : "free");
   const totalMinutesSaved = full.tokenLogs.reduce((s, l) => s + l.minutesSaved, 0);
   const totalNoiseFiltered = full.tokenLogs.reduce((s, l) => s + l.noiseFiltered, 0);
-  const actionsCompleted = full.briefings.filter((b) => b.actionDone).length;
+  const totalTokensUsed = full.tokenLogs.reduce((s, l) => s + l.inputTokens + l.outputTokens, 0);
+  const actionsCompleted =
+    full.briefings.filter((b) => b.actionDone).length +
+    full.collisions.filter((c) => c.actionDone).length;
 
   const userKnowledge = resolveUserAuthoritativeResources({
     domainTrack: full.domainTrack,
@@ -71,10 +75,8 @@ export async function GET() {
     campaignTitles: full.campaigns.map((c) => c.title),
     radarTitles: full.radars.map((r) => r.title),
   });
-
   const userEnrichment = getDomainEnrichment(userKnowledge.primaryTrack);
 
-  // 优先读取持久化在 SQLite 中的「真实 AI 实时生成的全维定制档案」，仅当为空时回退内置领域库
   let persistedDossier: PersistedBlueprintDossier | null = null;
   if (full.blueprintDossierJson) {
     try {
@@ -91,7 +93,7 @@ export async function GET() {
           ...r,
           region:
             r.region ||
-            (/\.cn(?:\/|$)|chsi|neea|cskaoyan|icourse163|runchina|athletics|nowcoder|cifnews|gov\.cn|people\.com\.cn|alipay|cnki|coros/i.test(
+            (/\.cn(?:\/|$)|chsi|neea|cskaoyan|icourse163|runchina|athletics|nowcoder|cifnews|gov\.cn|people\.com\.cn|zhihu|cnki|coros/i.test(
               r.url
             )
               ? ("domestic" as const)
@@ -129,7 +131,6 @@ export async function GET() {
     (c.journals[0]?.blockerTag || "").startsWith("攻坚")
   );
 
-  // 优先读取当日实时 AI 生成并缓存的名人名言，保证首页秒开且展示真实 AI 激励
   let dailyQuote: DailyQuoteView | null = null;
   if (full.dailyQuoteJson) {
     try {
@@ -153,7 +154,29 @@ export async function GET() {
     });
   }
 
-  const aiConfig = await toAiModelConfigDTOAsync(full);
+  const radarKeywords = full.radars.flatMap((r) => {
+    try {
+      return JSON.parse(r.keywordsJson || "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
+
+  // 并行加载：AI 模型探测 + 实时知乎热榜目标滤镜（5 分钟内存缓存，秒开！）
+  const [aiConfig, zhihuHot] = await Promise.all([
+    toAiModelConfigDTOAsync(full),
+    getFilteredZhihuHotList({
+      profession: full.profession,
+      subFocus: full.subFocus,
+      rawInput: full.rawInput,
+      radarKeywords,
+      noiseFilters: JSON.parse(full.noiseFiltersJson || "[]"),
+      likedTopics: JSON.parse(full.likedTopicsJson || "[]"),
+      zhihuConfig: { token: full.zhihuApiToken, apiBase: full.zhihuApiBase },
+    }),
+  ]);
+
+  const effectiveZhihuToken = (full.zhihuApiToken || process.env.ZHIHU_API_TOKEN || "").trim();
 
   const res = NextResponse.json({
     ok: true,
@@ -176,6 +199,34 @@ export async function GET() {
     },
     ai_config: aiConfig,
     ai_presets: AI_PROVIDER_PRESETS,
+    zhihu_config: {
+      mode: effectiveZhihuToken ? "zhihu_cli" : "live_public",
+      has_token: Boolean(effectiveZhihuToken),
+      masked_token: maskApiKey(effectiveZhihuToken),
+      api_base: full.zhihuApiBase || process.env.ZHIHU_API_BASE || "",
+      hot_list_connected: zhihuHot.connected,
+    },
+    zhihu_hot: zhihuHot,
+    collisions: full.collisions.map((c) => ({
+      id: c.id,
+      topic: c.topic,
+      source_type: c.sourceType,
+      consensus_pct: c.consensusPct,
+      contrarian_pct: c.contrarianPct,
+      split_label: c.splitLabel,
+      mainstream_view: c.mainstreamView,
+      contrarian_view: c.contrarianView,
+      global_gap_view: c.globalGapView,
+      insight_quote: c.insightQuote,
+      action_item: c.actionItem,
+      action_done: c.actionDone,
+      blindspot_tag: c.blindspotTag,
+      sources: JSON.parse(c.sourcesJson || "[]"),
+      zhihu_share_md: c.zhihuShareMd,
+      provider: c.provider,
+      is_live_ai: c.isLiveAi,
+      created_at: c.createdAt.toISOString(),
+    })),
     ai_messages: full.aiMessages.reverse().map((m) => ({
       id: m.id,
       role: m.role as "user" | "assistant",
@@ -190,6 +241,7 @@ export async function GET() {
     past_papers: pastPapers,
     popular_apps: popularApps,
     practical_advice: practicalAdvice,
+    viewpoint_collision: persistedDossier?.viewpoint_collision || null,
     dossier_meta: persistedDossier
       ? {
           ai_provider: persistedDossier.ai_provider || aiConfig.effective_provider || "",
@@ -269,40 +321,6 @@ export async function GET() {
       feedback: b.feedback,
       created_at: b.createdAt.toISOString(),
     })),
-    subscription: sub
-      ? {
-          id: sub.id,
-          plan_code: sub.planCode,
-          plan_name: getPlanDef(sub.planCode).name,
-          effective_plan: effectivePlan,
-          status: sub.status,
-          agreement_no: sub.agreementNo,
-          external_agreement_no: sub.externalAgreementNo,
-          alipay_mode: getAlipayMode(),
-          amount_fen: sub.amountFen,
-          period_days: sub.periodDays,
-          token_quota: sub.tokenQuota,
-          token_used: sub.tokenUsed,
-          patrol_count_cycle: sub.patrolCountCycle,
-          noise_filtered_cycle: sub.noiseFilteredCycle,
-          signed_at: sub.signedAt?.toISOString() ?? null,
-          next_deduct_at: sub.nextDeductAt?.toISOString() ?? null,
-          cancelled_at: sub.cancelledAt?.toISOString() ?? null,
-        }
-      : null,
-    billing_cycles: full.billingCycles.map((bc) => ({
-      id: bc.id,
-      out_trade_no: bc.outTradeNo,
-      plan_code: bc.planCode,
-      plan_name: bc.planName,
-      amount_fen: bc.amountFen,
-      status: bc.status,
-      alipay_trade_no: bc.alipayTradeNo,
-      alipay_mode: bc.alipayMode,
-      period_label: bc.periodLabel,
-      paid_at: bc.paidAt?.toISOString() ?? null,
-      created_at: bc.createdAt.toISOString(),
-    })),
     token_logs: full.tokenLogs.map((l) => ({
       id: l.id,
       action_type: l.actionType,
@@ -315,14 +333,14 @@ export async function GET() {
       created_at: l.createdAt.toISOString(),
     })),
     stats: {
-      total_minutes_saved: totalMinutesSaved,
-      total_noise_filtered: totalNoiseFiltered,
+      total_minutes_saved: totalMinutesSaved + zhihuHot.noise_filtered_count * 2,
+      total_noise_filtered: totalNoiseFiltered + zhihuHot.noise_filtered_count,
+      total_tokens_used: totalTokensUsed,
+      collisions_count: full.collisions.length,
       actions_completed: actionsCompleted,
       bocha_configured: Boolean((process.env.BOCHA_API_KEY || "").trim()),
       cloud_llm_configured: Boolean(aiConfig.is_real_llm),
-      alipay_mode: getAlipayMode(),
     },
-    plans: Object.values(SUBSCRIPTION_PLANS),
   });
 
   return isNew ? attachSessionCookie(res, user.id) : res;

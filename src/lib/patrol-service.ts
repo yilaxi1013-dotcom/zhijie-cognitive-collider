@@ -1,17 +1,13 @@
 import crypto from "node:crypto";
 import { prisma } from "./db";
-import {
-  synthesizeBriefingsFromHits,
-  type RawSearchHit,
-} from "./ai-engine";
+import { synthesizeBriefingsFromHits, type RawSearchHit } from "./ai-engine";
 import { fetchCuratedLiveRssHits } from "./live-feeds";
 import { searchLiveWebForTopic } from "./live-search";
-import { getPlanDef } from "./plans";
 import { generateHabitAwareQuoteWithAi, selectHabitAwareQuote } from "./quotes-engine";
 import type { CoachTone } from "./types";
 import { isSafeExternalUrl } from "./url-guard";
+import { searchZhihuDiscussions } from "./zhihu-adapter";
 
-// 博查 AI 全网实时搜索（直连 PAYATHON 2026 /me/benefits 免费 20,000 次搜索权益）
 async function searchBochaWeb(query: string, count = 4): Promise<
   Array<{ title: string; snippet: string; url: string; siteName: string }>
 > {
@@ -49,8 +45,7 @@ async function searchBochaWeb(query: string, count = 4): Promise<
         };
       };
     };
-    const pages = data.data?.webPages?.value ?? [];
-    return pages
+    return (data.data?.webPages?.value ?? [])
       .filter((p) => p.name && p.url)
       .map((p) => ({
         title: p.name || "",
@@ -63,14 +58,20 @@ async function searchBochaWeb(query: string, count = 4): Promise<
   }
 }
 
-// 真实多渠道主动推送（借鉴 TrendRadar：支持飞书 / 企业微信 / 钉钉 / 自定义 Webhook）
 export async function dispatchWebhookDigest(params: {
   webhookUrl: string;
   webhookType: string;
   nickname: string;
   profession: string;
   quoteLine?: string;
-  items: Array<{ urgency: string; title: string; factSummary: string; whyForYou: string; actionItem: string; sourceUrl?: string }>;
+  items: Array<{
+    urgency: string;
+    title: string;
+    factSummary: string;
+    whyForYou: string;
+    actionItem: string;
+    sourceUrl?: string;
+  }>;
 }): Promise<{ sent: boolean; message: string }> {
   const safeCheck = isSafeExternalUrl(params.webhookUrl);
   if (!safeCheck.ok || !safeCheck.normalized) {
@@ -79,11 +80,15 @@ export async function dispatchWebhookDigest(params: {
   const url = safeCheck.normalized;
 
   const lines = params.items.map((it, i) => {
-    const icon = it.urgency === "red_alert" ? "🔴" : it.urgency === "high" ? "🟡" : "🔵";
-    return `${i + 1}. ${icon} **${it.title}**\n   · 事实：${it.factSummary}\n   · 关系：${it.whyForYou}\n   · 行动：${it.actionItem}${it.sourceUrl ? `\n   · 原文：${it.sourceUrl}` : ""}`;
+    const icon = it.urgency === "red_alert" ? "🔴" : it.urgency === "high" ? "🔵" : "🟢";
+    return `${i + 1}. ${icon} **${it.title}**\n   · 事实：${it.factSummary}\n   · 洞察：${it.whyForYou}\n   · 行动：${it.actionItem}${
+      it.sourceUrl ? `\n   · 原文：${it.sourceUrl}` : ""
+    }`;
   });
   const quoteBlock = params.quoteLine ? `\n\n💬 ${params.quoteLine}` : "";
-  const mdText = `【黑豹 PANTHER · 每日情报简报】\n致 ${params.nickname}（${params.profession}）\n\n${lines.join("\n\n")}${quoteBlock}`;
+  const mdText = `【知界 ZHIJIE · 每日认知洞察简报】\n致 ${params.nickname}（${params.profession}）\n\n${lines.join(
+    "\n\n"
+  )}${quoteBlock}`;
 
   let payload: unknown;
   if (params.webhookType === "feishu") {
@@ -91,9 +96,9 @@ export async function dispatchWebhookDigest(params: {
   } else if (params.webhookType === "wecom") {
     payload = { msgtype: "markdown", markdown: { content: mdText } };
   } else if (params.webhookType === "dingtalk") {
-    payload = { msgtype: "markdown", markdown: { title: "黑豹今日情报简报", text: mdText } };
+    payload = { msgtype: "markdown", markdown: { title: "知界今日认知洞察", text: mdText } };
   } else {
-    payload = { title: "黑豹今日情报简报", text: mdText, items: params.items };
+    payload = { title: "知界今日认知洞察", text: mdText, items: params.items };
   }
 
   try {
@@ -106,16 +111,16 @@ export async function dispatchWebhookDigest(params: {
       signal: ctrl.signal,
     });
     clearTimeout(timer);
-    if (!res.ok) {
-      return { sent: false, message: `Webhook 返回 HTTP ${res.status}` };
-    }
-    return { sent: true, message: "已真实推送到你的消息通道！" };
+    if (!res.ok) return { sent: false, message: `Webhook 返回 HTTP ${res.status}` };
+    return { sent: true, message: "已推送至你的消息通道！" };
   } catch (err) {
     return { sent: false, message: err instanceof Error ? err.message : "推送请求超时" };
   }
 }
 
-// 执行一次完整的「全网巡检 -> 去重去水 -> 生成 3 栏参谋简报 -> 扣减 Token 账本 -> 可选主动推送」
+/**
+ * 执行一次完整的「知乎站内问答 + 国内外一手实时检索 -> 真 AI 降噪研判 -> 写入认知简报」
+ */
 export async function runPatrolForUser(userId: string, opts?: { triggerPush?: boolean }) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -129,26 +134,14 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
         },
         orderBy: { targetDate: "asc" },
       },
-      subscription: true,
     },
   });
 
   if (!user) throw new Error("USER_NOT_FOUND");
 
-  const sub = user.subscription;
-  const effectivePlanCode =
-    sub && sub.status === "ACTIVE" ? sub.planCode : "free";
-  const planDef = getPlanDef(effectivePlanCode);
+  const activeRadars = user.radars.slice(0, 8);
+  const activeCampaigns = user.campaigns.slice(0, 4);
 
-  // 检查 Token 电量是否耗尽
-  if (sub && sub.tokenUsed >= sub.tokenQuota) {
-    throw new Error("TOKEN_QUOTA_EXCEEDED");
-  }
-
-  const activeRadars = user.radars.slice(0, planDef.max_radars);
-  const activeCampaigns = user.campaigns.slice(0, planDef.max_campaigns);
-
-  // 读取近 40 条历史指纹，严防重复推送昨天看过的新闻
   const recentBriefings = await prisma.briefingItem.findMany({
     where: { userId },
     orderBy: { createdAt: "desc" },
@@ -157,7 +150,6 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
   });
   const existingFingerprints = new Set(recentBriefings.map((b) => b.fingerprint));
 
-  // 第 1 层：优先博查实时全网搜索（若已配 BOCHA_API_KEY）
   const liveHits: RawSearchHit[] = [];
   if ((process.env.BOCHA_API_KEY || "").trim()) {
     const searchPromises = activeRadars.slice(0, 3).map(async (r) => {
@@ -178,7 +170,6 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
     for (const group of all) liveHits.push(...group);
   }
 
-  // 第 2 层：零 Key 实时「国内 + 国际」全网搜索（Google News 双轨 + DuckDuckGo + 维基）+ 官网盯梢/精选 RSS
   const noiseFilters = JSON.parse(user.noiseFiltersJson || "[]") as string[];
   const likedTopics = JSON.parse(user.likedTopicsJson || "[]") as string[];
   const mutedTopics = JSON.parse(user.mutedTopicsJson || "[]") as string[];
@@ -193,7 +184,14 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
     .filter(Boolean)
     .join(" ");
 
-  const [dualWebSearch, rssAndWebHits] = await Promise.all([
+  const [zhihuLive, dualWebSearch, rssAndWebHits] = await Promise.all([
+    radarQueryTopic
+      ? searchZhihuDiscussions(
+          radarQueryTopic,
+          { token: user.zhihuApiToken, apiBase: user.zhihuApiBase },
+          3
+        ).catch(() => ({ via: "zhihu_site_live" as const, items: [] }))
+      : Promise.resolve({ via: "zhihu_site_live" as const, items: [] }),
     radarQueryTopic
       ? searchLiveWebForTopic(radarQueryTopic, { scope: "dual" }).catch(() => ({
           results: [],
@@ -215,7 +213,20 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
   ]);
 
   const primaryRadar = activeRadars[0];
-  for (const hit of dualWebSearch.results.slice(0, 6)) {
+  // 优先注入真实知乎站内亲历者高赞讨论
+  for (const zh of zhihuLive.items) {
+    liveHits.push({
+      title: zh.title,
+      snippet: zh.desc,
+      url: zh.url,
+      sourceName: `${zh.badge} · 知乎实证`,
+      radarId: primaryRadar?.id || "zhihu_live",
+      radarTitle: primaryRadar?.title || (user.subFocus || "知乎高赞实操"),
+      category: primaryRadar?.category || "custom",
+      region: "domestic",
+    });
+  }
+  for (const hit of dualWebSearch.results.slice(0, 5)) {
     liveHits.push({
       title: hit.title,
       snippet: hit.snippet,
@@ -247,7 +258,12 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
         currentFocus: c.currentFocus,
         latestBlocker: c.journals[0]?.blockerTag || undefined,
         nextMilestone: nextMs
-          ? { title: nextMs.title, dueDate: nextMs.dueDate, alertLevel: nextMs.alertLevel, note: nextMs.note }
+          ? {
+              title: nextMs.title,
+              dueDate: nextMs.dueDate,
+              alertLevel: nextMs.alertLevel,
+              note: nextMs.note,
+            }
           : undefined,
       };
     }),
@@ -269,7 +285,6 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
     },
   });
 
-  // 倒序插入并错开 10ms 时间戳，保证最高优先级（items[0] 红灯/领域核心情报）在首页 desc 排序中稳居第 1 张黑曜主卡！
   const createdItems = [];
   const baseTs = Date.now();
   const totalCount = synth.items.length;
@@ -315,25 +330,13 @@ export async function runPatrolForUser(userId: string, opts?: { triggerPush?: bo
         outputTokens: synth.outputTokens,
         noiseFiltered: synth.noiseFiltered,
         minutesSaved,
-        note: `巡检 ${activeRadars.length} 条雷达 + ${activeCampaigns.length} 个战役，拦截 ${synth.noiseFiltered} 条水文，输出 ${createdItems.length} 条高精简报`,
+        note: `巡检知乎高赞 + ${activeRadars.length} 条雷达，拦截 ${synth.noiseFiltered} 条噪音，产出 ${createdItems.length} 条洞察`,
       },
     }),
-    ...(sub
-      ? [
-          prisma.subscription.update({
-            where: { id: sub.id },
-            data: {
-              tokenUsed: { increment: totalTokens },
-              patrolCountCycle: { increment: 1 },
-              noiseFilteredCycle: { increment: synth.noiseFiltered },
-            },
-          }),
-        ]
-      : []),
   ]);
 
   let pushResult: { sent: boolean; message: string } | null = null;
-  if (opts?.triggerPush && user.webhookUrl && planDef.allow_webhook && createdItems.length > 0) {
+  if (opts?.triggerPush && user.webhookUrl && createdItems.length > 0) {
     const q = await generateHabitAwareQuoteWithAi({
       domainTrack: user.domainTrack || "",
       profession: user.profession || "",

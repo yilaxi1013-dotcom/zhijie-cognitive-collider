@@ -62,17 +62,9 @@ export async function POST(
         outputTokens: reply.outputTokens,
         noiseFiltered: 0,
         minutesSaved: 10,
-        note: `战役「${campaign.title}」每日复盘纠偏与明日定向记忆更新`,
+        note: `认知攻坚「${campaign.title}」每日复盘纠偏与明日定向记忆更新`,
       },
     }),
-    ...(user.subscription
-      ? [
-          prisma.subscription.update({
-            where: { id: user.subscription.id },
-            data: { tokenUsed: { increment: reply.inputTokens + reply.outputTokens } },
-          }),
-        ]
-      : []),
   ]);
 
   return NextResponse.json({

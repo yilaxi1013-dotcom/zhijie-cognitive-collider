@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getOrCreateSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { buildDomainPack, detectDomainTrack } from "@/lib/domain-knowledge";
-import { getPlanDef } from "@/lib/plans";
 
 export async function POST(req: NextRequest) {
   const { user } = await getOrCreateSessionUser();
@@ -23,17 +22,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const sub = user.subscription;
-  const plan = getPlanDef(sub?.status === "ACTIVE" ? sub.planCode : "free");
   const currentCount = await prisma.campaign.count({ where: { userId: user.id, active: true } });
-  if (currentCount >= plan.max_campaigns) {
+  if (currentCount >= 6) {
     return NextResponse.json(
-      {
-        ok: false,
-        code: "CAMPAIGN_LIMIT_REACHED",
-        error: `当前「${plan.name}」最多并行 ${plan.max_campaigns} 个长期战役，升级支付宝 Token Pay 连续周卡/月卡即可并行多场战役！`,
-      },
-      { status: 402 }
+      { ok: false, error: "当前最多并行 6 个长期认知攻坚计划，可先归档已完成项目。" },
+      { status: 400 }
     );
   }
 

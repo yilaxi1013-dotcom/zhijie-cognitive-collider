@@ -9,56 +9,59 @@ import {
   Compass,
   Cpu,
   ExternalLink,
+  Flame,
   Globe,
   Lightbulb,
   Plus,
+  Scale,
   Smartphone,
   Sparkles,
   X,
+  Zap,
 } from "lucide-react";
 import type { BlueprintDraft, CoachTone } from "@/lib/types";
 import { ObservatoryRadarArt } from "./Instruments";
 
 const PERSONA_PRESETS = [
   {
-    tag: "考研 408",
-    dot: "bg-blue-500",
-    text: "我是计算机大三学生，准备考计算机 408 考研，怕错过研招网简章变动、院校改考与历年真题风向，希望你提供研招网/王道/MIT 公开课等国内外权威资料、往年真题、热门复习软件排行与分阶段计划。",
+    tag: "大湾区 AI 开发",
+    dot: "bg-[#0066FF]",
+    text: "我是粤港澳大湾区独立开发者，正在打造 AI Agent 产品并参加知乎黑客松 S3，请结合知乎高赞实战经验与海外 Hacker News / GitHub 一手动态，给我避坑建议、热门开发工具排行和每周推进计划。",
   },
   {
-    tag: "英语四六级",
+    tag: "英语六级 550+",
     dot: "bg-sky-500",
-    text: "我要冲刺今年英语六级 CET-6 考到 550+，帮我提供英语学习提分建议、近 5 年真题与官方样卷、大学生使用人数最多的背词和听力软件排行，以及国内考务+BBC/China Daily 双轨资讯。",
+    text: "我要冲刺今年英语六级 CET-6 考到 550+，请帮我穿透知乎高赞避坑经验，提供实用提分建议、近 5 年官方样卷与真题入口、大学生使用人数最多的背词和听力软件排行，以及国内+国际双轨资讯。",
+  },
+  {
+    tag: "法语 DELF B2",
+    dot: "bg-violet-500",
+    text: "我准备冲刺法语 DELF B2 考试，每天投入 1-2 小时，请结合知乎法语高赞亲历者经验与法国官方一手资料，给我提分避坑建议、历年真题入口、最热门法语学习软件排行和分阶段计划。",
+  },
+  {
+    tag: "考研 408",
+    dot: "bg-blue-600",
+    text: "我是计算机大三学生，准备考 408 考研，请帮我对照知乎高赞上岸复盘与研招网/MIT 公开课等国内外权威资料，给出反共识避坑建议、往年真题、热门复习软件排行与分阶段计划。",
   },
   {
     tag: "雅思 7.5",
     dot: "bg-indigo-500",
-    text: "我在备考雅思 A 类学术目标 7.5 分，帮我避开口语换题首周，给出剑桥官方真题样卷、雅思备考热门软件排行、British Council/教育部国内外权威官网和 10 周听说读写计划。",
+    text: "我在备考雅思 A 类学术目标 7.5 分，请结合知乎高分亲历者避坑经验与剑桥/British Council 国际官网，给出官方样题、热门备考软件排行和听说读写周计划。",
   },
   {
-    tag: "跑步 · 短跑 100m",
+    tag: "10K 精英赛 PB",
     dot: "bg-emerald-500",
-    text: "我主练短跑 100 米和 200 米爆发力，请彻底区分长跑和短跑！给我推全国大众田径健身达标赛、世界田联钻石联赛短跑国内外资讯、起跑极速课表、主流计时软件与防腘绳肌拉伤方案。",
+    text: "我热爱中长跑竞速，准备冲击 10 公里精英赛刷新 PB，请彻底区分短跑与全马！结合知乎跑圈实测与海外配速科学，给我推 10K 赛事日历、主流跑步软件对比与乳酸阈值间歇计划。",
   },
   {
-    tag: "跑步 · 10K 精英赛",
+    tag: "短跑 100m 爆发",
     dot: "bg-teal-500",
-    text: "我热爱中长跑竞速，准备冲击 10 公里精英赛刷新 PB，请区分短跑与全马，给我推送国内外 10 公里精英赛日历、VDOT 配速工具、跑圈主流训练软件与乳酸阈值间歇跑计划。",
+    text: "我主练短跑 100 米和 200 米爆发力，请彻底区分长跑和短跑！结合知乎田径专业答主与世界田联钻石联赛资讯，给我起跑极速课表、计时工具与防腘绳肌拉伤建议。",
   },
   {
-    tag: "跑步 · 马拉松长跑",
+    tag: "马拉松防撞墙",
     dot: "bg-amber-500",
-    text: "我在备战半程/全程马拉松长跑，需要盯紧国内外金标马拉松（北马/上马/世界六大满贯）报名抽签窗口，给我主流跑步软件推荐、12 周有氧 LSD 计划与 30 公里防撞墙补给建议。",
-  },
-  {
-    tag: "省考 + 申论",
-    dot: "bg-rose-500",
-    text: "我在全职备考省考公务员，怕错过招录公告和缴费节点，希望每天推可直接写进申论大作文的人民网时政论据、历年行测申论真题库与高口碑刷题软件对比。",
-  },
-  {
-    tag: "AI 黑客松",
-    dot: "bg-slate-800",
-    text: "我是全栈 AI 独立开发者，正在冲刺 PAYATHON 2026 黑客松，帮我每天抓 GitHub/Hugging Face 国际前沿与国内大厂开源神器、主流开发工具栈与赛道截止提醒。",
+    text: "我在备战半程/全程马拉松长跑，需要盯紧国内外金标马拉松报名窗口，结合知乎老马避坑贴与海外补给研究，给我主流跑步软件推荐、12 周有氧 LSD 计划与 30 公里防撞墙策略。",
   },
 ];
 
@@ -186,7 +189,7 @@ export function BlueprintWizard({
         onToast(data.error || "保存方案失败");
         return;
       }
-      onToast(`黑豹已上岗：拦截 ${data.noise_filtered} 条噪音`);
+      onToast(`知界引擎已上岗：拦截 ${data.noise_filtered} 条噪音并沉淀首张认知对撞卡`);
       await onConfirmed();
     } catch {
       onToast("确认失败，请重试");
@@ -228,10 +231,10 @@ export function BlueprintWizard({
             )}
           </div>
           <h1 className="text-[19.5px] font-semibold leading-tight tracking-[-0.02em] text-[#0F172A]">
-            {onboardingDone ? "重新校准你的黑豹" : "告诉黑豹你的目标"}
+            {onboardingDone ? "重新校准你的知界雷达" : "告诉知界你在探索什么"}
           </h1>
           <p className="text-[11.5px] leading-[1.55] text-slate-500">
-            配齐国内外权威官网、往年真题、热门软件排行、避坑建议与周计划。
+            融合知乎亲历者反共识避坑 × 国际一手信源，实时配齐真题、软件与周计划。
           </p>
         </div>
         <div className="w-16 h-16 shrink-0">
@@ -367,8 +370,8 @@ export function BlueprintWizard({
                 </span>
                 {typeof blueprint.live_sources_count === "number" &&
                   blueprint.live_sources_count > 0 && (
-                    <span className="text-[9.5px] font-mono text-sky-300/90 truncate">
-                      联网 {blueprint.live_sources_count} 源
+                    <span className="text-[9.5px] font-mono text-sky-300 whitespace-nowrap shrink-0">
+                      联网{blueprint.live_sources_count}源
                     </span>
                   )}
               </div>
@@ -376,7 +379,7 @@ export function BlueprintWizard({
                 value={blueprint.nickname}
                 onChange={(e) => setBlueprint({ ...blueprint, nickname: e.target.value })}
                 aria-label="专属呼号"
-                className="w-24 text-right bg-white/10 border border-white/15 rounded-full px-2.5 py-0.5 text-[11px] text-white focus:outline-none shrink-0"
+                className="w-20 text-right bg-white/10 border border-white/15 rounded-full px-2 py-0.5 text-[10.5px] text-white focus:outline-none shrink-0"
               />
             </div>
             <div className="space-y-0.5">
@@ -440,9 +443,50 @@ export function BlueprintWizard({
             ))}
           </div>
 
-          {/* ================= 子页 1：实战建议 + 往年真题 + 主流高口碑软件排行 ================= */}
+          {/* ================= 子页 1：观点对撞 + 实战建议 + 往年真题 + 主流高口碑软件排行 ================= */}
           {dossierTab === "guide" && (
             <div className="space-y-4 app-sheet">
+              {/* 0. 知乎反共识 × 国际信息差 观点对撞速览 */}
+              {blueprint.viewpoint_collision && (
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[13.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-[#0066FF]" />
+                      三方认知对撞 · 避坑先看
+                    </h2>
+                    <span className="text-[10px] font-medium text-[#0066FF]">
+                      知乎实证 × 国际对照
+                    </span>
+                  </div>
+                  <div className="crystal-card rounded-[20px] p-3.5 space-y-2.5">
+                    <div className="rounded-[14px] bg-blue-50/75 border border-blue-100 px-3 py-2 space-y-0.5">
+                      <div className="text-[10px] font-semibold text-[#0066FF] inline-flex items-center gap-1">
+                        <Scale className="w-3 h-3" /> 主流共识
+                      </div>
+                      <p className="text-[11px] leading-[1.6] text-slate-700">
+                        {blueprint.viewpoint_collision.mainstream}
+                      </p>
+                    </div>
+                    <div className="rounded-[14px] bg-amber-50/85 border border-amber-200/70 px-3 py-2 space-y-0.5">
+                      <div className="text-[10px] font-semibold text-amber-700 inline-flex items-center gap-1">
+                        <Flame className="w-3 h-3" /> 知乎亲历者反共识避坑
+                      </div>
+                      <p className="text-[11px] leading-[1.6] text-slate-800">
+                        {blueprint.viewpoint_collision.contrarian}
+                      </p>
+                    </div>
+                    <div className="rounded-[14px] bg-emerald-50/75 border border-emerald-200/70 px-3 py-2 space-y-0.5">
+                      <div className="text-[10px] font-semibold text-emerald-700 inline-flex items-center gap-1">
+                        <Globe className="w-3 h-3" /> 国际一手信息差
+                      </div>
+                      <p className="text-[11px] leading-[1.6] text-slate-700">
+                        {blueprint.viewpoint_collision.global_gap}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
+
               {/* 1. 实战方法论与避坑建议 */}
               {blueprint.practical_advice && blueprint.practical_advice.length > 0 && (
                 <section className="space-y-2">
@@ -877,7 +921,7 @@ export function BlueprintWizard({
             className="w-full py-3 rounded-full apple-white-cta font-semibold text-[13.5px] tactile-press flex items-center justify-center gap-1.5 disabled:opacity-50"
           >
             <Check className="w-4 h-4 text-emerald-400" />
-            <span>{confirming ? "正在初始化..." : "确认方案，派黑豹上岗"}</span>
+            <span>{confirming ? "正在初始化知界雷达..." : "确认方案，启动知界对撞引擎"}</span>
             {!confirming && <ArrowRight className="w-3.5 h-3.5" />}
           </button>
         </div>

@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { attachSessionCookie, getOrCreateSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { dispatchWebhookDigest } from "@/lib/patrol-service";
-import { getPlanDef } from "@/lib/plans";
 import { isSafeExternalUrl } from "@/lib/url-guard";
 
 export async function POST(req: NextRequest) {
@@ -34,17 +33,6 @@ export async function POST(req: NextRequest) {
   });
 
   if (body.test_send) {
-    const plan = getPlanDef(user.subscription?.status === "ACTIVE" ? user.subscription.planCode : "free");
-    if (!plan.allow_webhook) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "UPGRADE_REQUIRED",
-          error: "飞书 / 企微 / 钉钉主动推送属于连续订阅特权，开通 ¥0.99/周「轻骑兵周卡」即可立享每日准点送达！",
-        },
-        { status: 402 }
-      );
-    }
     const latest = await prisma.briefingItem.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -54,16 +42,16 @@ export async function POST(req: NextRequest) {
       webhookUrl: url,
       webhookType: wType,
       nickname: user.nickname,
-      profession: user.profession || "指挥官",
+      profession: user.profession || "知界探索者",
       items:
         latest.length > 0
           ? latest
           : [
               {
                 urgency: "high",
-                title: "《黑豹》推送通道测试成功！",
-                factSummary: "你的飞书/企微/钉钉机器人已与《黑豹 PANTHER》成功对接。",
-                whyForYou: `每日 ${schedule} 黑豹会自动推送为你去水精炼的专属情报与战役节点提醒。`,
+                title: "《知界 · 认知对撞机》推送通道测试成功！",
+                factSummary: "你的飞书/企微/钉钉机器人已与《知界 ZHIJIE》成功对接。",
+                whyForYou: `每日 ${schedule} 知界会自动推送为你去水精炼的知乎热榜降噪与认知对撞简报。`,
                 actionItem: "无需回复，静待明天早报准点送达。",
               },
             ],

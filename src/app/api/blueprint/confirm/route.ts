@@ -14,17 +14,17 @@ export async function POST(req: NextRequest) {
   };
   const bp = body.blueprint;
   if (!bp || !Array.isArray(bp.radars)) {
-    return NextResponse.json({ ok: false, error: "缺少已确认的蓝图数据" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "缺少已确认的定制方案数据" }, { status: 400 });
   }
 
-  // 完整持久化真实 AI 实时生成的全维定制档案（确保任意新赛道在首页与宝典抽屉 100% 保留真 AI 分析结果！）
   const dossierPayload = {
     recommended_resources: (bp.recommended_resources || []).slice(0, 6),
     past_papers: (bp.past_papers || []).slice(0, 4),
     popular_apps: (bp.popular_apps || []).slice(0, 5),
     practical_advice: (bp.practical_advice || []).slice(0, 4),
     weekly_plan: (bp.weekly_plan || []).slice(0, 4),
-    ai_provider: bp.ai_provider || "Panther-Offline-Fallback",
+    viewpoint_collision: bp.viewpoint_collision || null,
+    ai_provider: bp.ai_provider || "ZhiJie-Offline-Fallback",
     is_live_ai: Boolean(bp.is_live_ai),
     live_sources_count: bp.live_sources_count ?? 0,
     generated_at: new Date().toISOString(),
@@ -34,8 +34,8 @@ export async function POST(req: NextRequest) {
     await tx.user.update({
       where: { id: user.id },
       data: {
-        nickname: (bp.nickname || "指挥官").slice(0, 20),
-        profession: (bp.profession || "专属情报官用户").slice(0, 40),
+        nickname: (bp.nickname || "知界探索者").slice(0, 20),
+        profession: (bp.profession || "知识探索者").slice(0, 40),
         domainTrack: (bp.domain_track || "").slice(0, 40),
         subFocus: (bp.sub_focus || "").slice(0, 60),
         rawInput: (body.raw_input || "").slice(0, 800),
@@ -99,16 +99,51 @@ export async function POST(req: NextRequest) {
         });
       }
     }
+
+    // 若定制方案自带观点对撞预览，自动沉淀为用户的首张「认知对撞卡」
+    if (bp.viewpoint_collision?.mainstream && bp.viewpoint_collision?.contrarian) {
+      const topic = `${bp.sub_focus || bp.profession}：主流方法 vs 知乎亲历者反共识避坑`;
+      const shareMd = [
+        `# 【知界 · 认知对撞】${topic}`,
+        ``,
+        `- **主流共识**：${bp.viewpoint_collision.mainstream}`,
+        `- **知乎反共识避坑**：${bp.viewpoint_collision.contrarian}`,
+        `- **国际一手对照**：${bp.viewpoint_collision.global_gap}`,
+        ``,
+        `*由「知界 · 认知对撞机」（知乎黑客松 S3）实时生成*`,
+      ].join("\n");
+
+      await tx.collisionCard.create({
+        data: {
+          id: `col_${crypto.randomBytes(5).toString("hex")}`,
+          userId: user.id,
+          topic: topic.slice(0, 80),
+          sourceType: "blueprint",
+          consensusPct: 54,
+          contrarianPct: 46,
+          splitLabel: "实操避坑 · 拆穿盲区",
+          mainstreamView: bp.viewpoint_collision.mainstream,
+          contrarianView: bp.viewpoint_collision.contrarian,
+          globalGapView: bp.viewpoint_collision.global_gap,
+          insightQuote: bp.practical_advice?.[0]?.title || "把主流方案与一线踩坑记录对照看，少走半年弯路。",
+          actionItem: bp.weekly_plan?.[0]?.deliverable || "打开宝典核对首周核心动作并完成今日 1 次打卡。",
+          blindspotTag: bp.practical_advice?.[0]?.tag || "认知破局",
+          sourcesJson: JSON.stringify((bp.recommended_resources || []).slice(0, 4)),
+          zhihuShareMd: shareMd,
+          provider: bp.ai_provider || "ollama:qwen3.5:4b",
+          isLiveAi: Boolean(bp.is_live_ai),
+        },
+      });
+    }
   });
 
-  // 确认蓝图后并行执行：第 1 轮实时联网+AI 巡检 + 首条 AI 习惯感知名人名言生成
   const [firstPatrol, freshQuote] = await Promise.all([
     runPatrolForUser(user.id, { triggerPush: false }).catch(() => null),
     generateHabitAwareQuoteWithAi({
       domainTrack: bp.domain_track || "",
       profession: bp.profession || "",
       subFocus: bp.sub_focus || "",
-      nickname: bp.nickname || "指挥官",
+      nickname: bp.nickname || "知界探索者",
       coachTone: bp.coach_tone || "calm_strategist",
       llmConfig: {
         provider: user.aiProvider,

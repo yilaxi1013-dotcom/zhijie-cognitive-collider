@@ -1,14 +1,13 @@
 export type CoachTone = "calm_strategist" | "sharp_coach" | "warm_ally";
-export type PlanCode = "free" | "scout_weekly" | "chief_monthly";
 export type CampaignStage = "build_up" | "sprint" | "final_push" | "ended";
 
 export type AiProviderId =
   | "panther_builtin"
+  | "ollama"
   | "deepseek"
   | "qwen"
   | "gemini"
-  | "openai"
-  | "ollama";
+  | "openai";
 
 export interface AiModelConfig {
   provider: AiProviderId;
@@ -16,9 +15,17 @@ export interface AiModelConfig {
   base_url: string;
   has_api_key: boolean;
   masked_api_key: string;
-  effective_provider?: string; // 实际运行中的真 AI 引擎（如 ollama:qwen3.5:4b / deepseek:deepseek-chat）
+  effective_provider?: string;
   is_real_llm?: boolean;
   detected_local_models?: string[];
+}
+
+export interface ZhihuIntegrationConfig {
+  mode: "live_public" | "zhihu_cli";
+  has_token: boolean;
+  masked_token: string;
+  api_base: string;
+  hot_list_connected: boolean;
 }
 
 export interface DomainResourceLink {
@@ -26,13 +33,14 @@ export interface DomainResourceLink {
   url: string;
   badge: string;
   desc: string;
-  region?: "domestic" | "global"; // 国内 | 国际
+  region?: "domestic" | "global";
+  source_kind?: "zhihu" | "official" | "global";
   track?: string;
 }
 
 export interface PopularAppRec {
   name: string;
-  users_scale: string; // e.g. "千万级考生主力" / "全球亿级跑者"
+  users_scale: string;
   best_for: string;
   tip: string;
   url: string;
@@ -42,7 +50,7 @@ export interface PopularAppRec {
 export interface DomainAdviceItem {
   title: string;
   detail: string;
-  tag: string; // e.g. "提分核心" | "避坑指南" | "真题刷法" | "科学配速"
+  tag: string;
 }
 
 export interface StudyPlanPhase {
@@ -57,10 +65,45 @@ export interface DailyQuoteView {
   quote: string;
   author: string;
   author_role: string;
-  habit_context: string; // e.g. "夜战冲刺 · 致 10K 破风者"
+  habit_context: string;
   tag: string;
   provider?: string;
   is_live_ai?: boolean;
+}
+
+export interface ZhihuHotItem {
+  id: string;
+  rank: number;
+  title: string;
+  excerpt: string;
+  heat_text: string;
+  answer_count: number;
+  url: string;
+  relevance_score: number;
+  relevance_reason: string;
+  is_noise: boolean;
+  category_tag: string;
+}
+
+export interface CognitiveCollisionView {
+  id: string;
+  topic: string;
+  source_type: "zhihu_hot" | "custom_query" | "blueprint";
+  consensus_pct: number;
+  contrarian_pct: number;
+  split_label: string;
+  mainstream_view: string;
+  contrarian_view: string;
+  global_gap_view: string;
+  insight_quote: string;
+  action_item: string;
+  action_done: boolean;
+  blindspot_tag: string;
+  sources: DomainResourceLink[];
+  zhihu_share_md: string;
+  provider: string;
+  is_live_ai: boolean;
+  created_at: string;
 }
 
 export interface BlueprintRadarDraft {
@@ -76,7 +119,7 @@ export interface BlueprintRadarDraft {
 
 export interface BlueprintMilestoneDraft {
   title: string;
-  due_date: string; // YYYY-MM-DD
+  due_date: string;
   alert_level: "critical" | "high" | "normal";
   note: string;
 }
@@ -84,7 +127,7 @@ export interface BlueprintMilestoneDraft {
 export interface BlueprintCampaignDraft {
   title: string;
   category: "exam" | "competition" | "job" | "project";
-  target_date: string; // YYYY-MM-DD
+  target_date: string;
   goal_summary: string;
   current_focus: string;
   milestones: BlueprintMilestoneDraft[];
@@ -106,6 +149,11 @@ export interface BlueprintDraft {
   popular_apps?: PopularAppRec[];
   practical_advice?: DomainAdviceItem[];
   weekly_plan?: StudyPlanPhase[];
+  viewpoint_collision?: {
+    mainstream: string;
+    contrarian: string;
+    global_gap: string;
+  };
   ai_provider: string;
   is_live_ai?: boolean;
   live_sources_count?: number;
@@ -126,20 +174,4 @@ export interface AiMessageView {
   provider: string;
   tokens_used: number;
   created_at: string;
-}
-
-export interface SubscriptionPlanDef {
-  code: PlanCode;
-  name: string;
-  badge: string;
-  price_fen: number;
-  price_label: string;
-  period_label: string;
-  period_days: number;
-  max_radars: number;
-  max_campaigns: number;
-  token_quota: number;
-  allow_webhook: boolean;
-  allow_hourly: boolean;
-  highlights: string[];
 }

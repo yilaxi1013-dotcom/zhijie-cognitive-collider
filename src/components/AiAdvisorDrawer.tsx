@@ -191,8 +191,8 @@ export function AiAdvisorDrawer({
           <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-slate-200/70">
             <div>
               <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#0F172A] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>黑豹 AI 参谋室</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#0066FF]" />
+                <span>知界 AI 参谋室</span>
               </Drawer.Title>
               <Drawer.Description className="text-[10.5px] font-mono text-slate-400 truncate max-w-[180px] flex items-center gap-1">
                 <span
