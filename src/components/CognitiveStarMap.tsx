@@ -46,7 +46,7 @@ export function CognitiveStarMap({
     const list: GraphNode[] = [
       {
         id: "core",
-        label: (coreTitle || "知界核心").slice(0, 8),
+        label: (coreTitle || "知界星核").slice(0, 4),
         fullTitle: coreTitle || "我的知界认知核心",
         subtitle: "融合知乎亲历者反共识 × 国际一手信源的个人知识星核",
         kind: "core",

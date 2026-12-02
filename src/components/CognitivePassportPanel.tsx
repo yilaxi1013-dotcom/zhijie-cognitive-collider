@@ -418,8 +418,8 @@ export function CognitivePassportPanel({
               onChange={(e) => setZhTokenInput(e.target.value)}
               placeholder={
                 zhihuConfig.has_token
-                  ? "已自动挂载 hackathon-s3 密钥（留空保持不变）"
-                  : "输入 developer.zhihu.com 申请的 Access Secret"
+                  ? "已挂载 hackathon-s3（留空不变）"
+                  : "输入 Access Secret"
               }
               className="flex-1 min-w-0 rounded-full bg-slate-100/90 border border-slate-200/80 px-3.5 py-1.5 font-mono text-[11px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
             />

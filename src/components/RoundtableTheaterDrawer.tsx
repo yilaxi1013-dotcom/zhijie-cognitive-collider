@@ -309,7 +309,7 @@ export function RoundtableTheaterDrawer({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[88dvh] rounded-[30px] bg-white/95 backdrop-blur-3xl border border-white shadow-[0_24px_64px_rgba(15,23,42,0.28)] outline-none flex flex-col overflow-hidden text-[#0F172A]">
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-[30px] bg-white/95 backdrop-blur-3xl border border-white shadow-[0_24px_64px_rgba(15,23,42,0.28)] outline-none flex flex-col overflow-hidden text-[#0F172A]">
           <div className="pt-3 pb-2 shrink-0 flex justify-center">
             <div className="w-9 h-1 rounded-full bg-slate-300" />
           </div>
@@ -358,7 +358,7 @@ export function RoundtableTheaterDrawer({
           </div>
 
           {/* 剧场主体滚动区 */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-3.5 space-y-4 no-scrollbar">
+          <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-3.5 space-y-4 no-scrollbar">
             {/* 阶段 1：AI Agent 实时检索链路可视化 */}
             {liveSteps.length > 0 && (
               <div className="rounded-[18px] bg-slate-950 text-white p-3 space-y-2">
