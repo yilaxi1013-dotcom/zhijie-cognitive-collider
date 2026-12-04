@@ -206,7 +206,7 @@ export function CognitivePassportPanel({
 
             <div className="relative flex items-end justify-between gap-2">
               <div>
-                <div className="text-[10px] text-white/55">当前认知信噪指数</div>
+                <div className="text-[10px] text-white/55">防信息茧房指数</div>
                 <div className="flex items-baseline gap-1">
                   <span className="font-mono text-[34px] font-semibold leading-none tracking-[-0.03em] text-white">
                     {purityScore}
@@ -242,7 +242,7 @@ export function CognitivePassportPanel({
         <div className="flex items-center justify-between">
           <h2 className="text-[13.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
             <Zap className="w-3.5 h-3.5 text-[#0066FF]" />
-            我的认知对撞卡包（可发知乎）
+            我的洞察卡包（可存海报 / 发知乎）
           </h2>
           <span className="font-mono text-[10.5px] text-slate-400">{collisions.length} 张</span>
         </div>
@@ -362,7 +362,7 @@ export function CognitivePassportPanel({
             <div className="grid grid-cols-2 gap-1.5">
               {zhihuConfig.quotas
                 .filter((q) =>
-                  ["zhihu_search", "global_search", "zhida_openai", "hot_list"].includes(q.api_id)
+                  ["zhihu_search", "global_search", "zhida_openai", "question_discovery"].includes(q.api_id)
                 )
                 .map((q) => (
                   <div

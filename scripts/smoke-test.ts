@@ -24,20 +24,25 @@ async function run() {
     return { status: res.status, json };
   };
 
-  // 1. 初始化会话 + 校验实时知乎热榜直连与知乎开放平台免费配额监控
+  // 1. 初始化会话 + 校验零冷启动示范卡、知乎热榜、蓝海好问与官方免费配额监控
   const s0 = await api("/api/state");
   assert.equal(s0.status, 200);
   assert.equal(s0.json.ok, true);
   assert.ok(s0.json.zhihu_hot.connected, "必须实时连通知乎热榜接口");
   assert.ok(s0.json.zhihu_hot.total_fetched >= 5, "应抓回至少 5 条真实知乎热榜");
   assert.ok(s0.json.zhihu_hot.signal_items.length >= 3, "应筛出高价值信号热榜");
+  assert.ok(s0.json.collisions.length >= 1, "首次访问应预置 1 张示范对撞卡实现零冷启动");
   assert.equal(s0.json.zhihu_config.has_token, true, "应已自动挂载 hackathon-s3 官方凭证");
   assert.ok(
     Array.isArray(s0.json.zhihu_config.quotas) && s0.json.zhihu_config.quotas.length >= 4,
     "应通过官方 /api/v1/quota 免费拉取配额清单"
   );
+  const discRes = await api("/api/zhihu/discover");
+  assert.equal(discRes.status, 200);
+  assert.equal(discRes.json.ok, true);
+  assert.ok(discRes.json.items.length >= 3, "蓝海好问题发现应返回至少 3 个高潜问题");
   console.log(
-    `[PASS] 1. 初始化知界会话 & 知乎实时热榜 + 官方配额校验通过: uid=${s0.json.user.id}, AI=${s0.json.ai_config.effective_provider}, 热榜=${s0.json.zhihu_hot.total_fetched}条, 官方配额项=${s0.json.zhihu_config.quotas.length}个`
+    `[PASS] 1. 零冷启动、热榜(${s0.json.zhihu_hot.total_fetched}条)、蓝海好问(${discRes.json.items.length}条, ${discRes.json.via})与官方配额(${s0.json.zhihu_config.quotas.length}项)校验通过`
   );
 
   // 2. 真 AI 语义筛榜（/api/zhihu/hot-ai-rank）
@@ -104,22 +109,28 @@ async function run() {
     `[PASS] 3. SSE 多智能体检索 × 三方专家圆桌直播通过: 「${topHot.title.slice(0, 20)}…」 共识${col.consensus_pct}%/反共识${col.contrarian_pct}% (${col.provider}, 步骤=${stepEvents.length}, 专家=${turnEvents.length}, 信源=${col.sources.length}条)`
   );
 
-  // 4. 用户亲自下场「质问/追问圆桌反方专家」+ 勾选微行动持久化
+  // 4. 用户亲自下场「质问/追问圆桌反方专家」+ 追问记录真持久化 + 勾选微行动
   const chRes = await api("/api/zhihu/debate-challenge", {
+    collision_id: col.id,
     topic: topHot.title,
     target_role: "contrarian",
-    challenge: "请举一个最容易踩坑的一线真实细节和判断红线",
+    challenge: "请举一个普通人最容易踩坑的可验证判断红线",
     history: turnEvents.map((t) => t.data),
   });
   assert.equal(chRes.status, 200);
   assert.equal(chRes.json.ok, true);
   assert.equal(chRes.json.is_live_ai, true);
+  assert.equal(chRes.json.persisted, true, "圆桌追问记录必须持久化落盘至 CollisionCard");
   assert.ok(chRes.json.turn.speech.length >= 20);
   const patchCol = await api("/api/zhihu/collide", { id: col.id, action_done: true }, "PATCH");
   assert.equal(patchCol.status, 200);
   assert.equal(patchCol.json.action_done, true);
+  const sAfterChallenge = await api("/api/state");
+  const savedCol = sAfterChallenge.json.collisions.find((x: { id: string }) => x.id === col.id);
+  assert.ok(savedCol && Array.isArray(savedCol.roundtable) && savedCol.roundtable.length >= 5, "重新读取 /api/state 应保留全部 3 专家 + 追问对话");
+  assert.ok(savedCol.radar_scores && savedCol.radar_scores.long_term_value > 0, "重新读取 /api/state 应保留 5 维雷达分数");
   console.log(
-    `[PASS] 4. 用户下场「质问反方专家」真 AI 追答 (${chRes.json.provider}) + 微行动勾选持久化通过`
+    `[PASS] 4. 用户下场「质问反方专家」真 AI 追答 (${chRes.json.provider}) + 追问永久持久化(共${savedCol.roundtable.length}轮)通过`
   );
 
   // 5. 实时深度探索定制（非预设全新主题：法语 DELF B2 + 知乎口碑对照 + 真题/软件）

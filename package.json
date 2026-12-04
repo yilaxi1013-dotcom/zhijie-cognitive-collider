@@ -1,11 +1,11 @@
 {
-  "name": "watchowl-xiaotan",
-  "version": "1.0.0",
+  "name": "zhijie-cognitive-collider",
+  "version": "3.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3005",
+    "dev": "next dev -p 3006",
     "build": "prisma generate && next build",
-    "start": "next start -H 127.0.0.1 -p 3005",
+    "start": "next start -H 127.0.0.1 -p 3006",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:setup": "prisma generate && prisma db push",

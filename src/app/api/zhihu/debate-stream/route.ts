@@ -177,31 +177,38 @@ export async function POST(req: NextRequest) {
         const evidenceText = [
           body.hot_excerpt ? `【热榜背景】${body.hot_excerpt}` : "",
           zhihuRes.directAnswer ? `【知乎直答】${zhihuRes.directAnswer.slice(0, 220)}` : "",
-          ...sources
-            .slice(0, 6)
-            .map(
-              (s, i) =>
-                `[${i + 1}] (${s.badge}|${s.region === "global" ? "国际" : "国内"}) ${s.title} — ${s.desc.slice(0, 90)}`
-            ),
+          ...sources.slice(0, 6).map((s, i) => {
+            const authorMeta = s.author_name
+              ? ` · 答主@${s.author_name}${s.vote_up_count ? `(${s.vote_up_count}赞)` : ""}`
+              : "";
+            return `[${i + 1}] (${s.badge}|${s.region === "global" ? "国际" : "国内"}${authorMeta}) ${s.title} — ${s.desc.slice(0, 105)}`;
+          }),
         ]
           .filter(Boolean)
           .join("\n");
 
         const sysPrompt = `你是《知界 · AI 圆桌对撞剧场》（知乎黑客松 S3 知识洞察引擎）的总导演。
-请组织 3 位立场鲜明、绝不和稀泥的 AI 专家，针对议题展开第一人称圆桌辩论（必须直接互相点名反驳！），并给出 5 维认知雷达评分（0-100 整数）：
-- mainstream_speech: 【产业主流派】第一人称发言（55-90字），阐述主流共识红利与合理性，可引用信源 [1]
-- contrarian_speech: 【知乎十年亲历者·毒舌避坑派】第一人称发言（65-100字），必须直接反驳主流派（如「主流派只算了明账，没算一线踩坑的隐性成本…」），揭穿反共识真相！
-- global_speech: 【国际前沿观察员】第一人称发言（55-90字），跳出国内情绪圈，抛出海外一手做法/数据/信息差做降维对照！
+请组织 3 位立场鲜明、绝不和稀泥的 AI 专家，用通俗易懂的大白话展开第一人称圆桌辩论（必须互相点名反驳！），并给出 5 维认知雷达评分（0-100 整数）：
+
+【严格防幻觉与溯源铁律（必须遵守）】
+1. 每位专家发言中凡引用下方实搜材料，必须标注行内编号（如 [1]、[2]）或真实答主名（仅限下方材料中实际出现的 @答主）。
+2. 严禁凭空编造虚构的公司名、人物经历、具体金额或未出现在信源里的新闻事件！如果材料中没有现成案例，必须用逻辑拆解或写明「推演提醒：...」。
+3. 语言要像知乎高赞好懂的长文一样说人话，少用晦涩黑话！
+
+字段要求：
+- mainstream_speech: 【产业主流派】第一人称发言（55-95字），讲清主流看好的机会与依据，带实证编号如 [1]
+- contrarian_speech: 【知乎十年亲历者·避坑派】第一人称发言（65-105字），直接反驳主流派（如「主流派只算了明账，没算一线隐性成本…」），基于实搜答主观点或可验证逻辑戳破坑点，绝不编造虚假新闻！
+- global_speech: 【国际前沿观察员】第一人称发言（55-95字），对比海外主流做法或英文一手视角，点出国内外真正的信息差
 - consensus_pct: 整数 25-78（主流共识占比）
-- split_label: 6-12字分歧定性（如「实操派强拆主流泡沫」）
-- insight_quote: 1句极锋利、可直接发知乎想法的裁决金句（20-45字，不带引号）
-- action_item: 给用户的今日 5 分钟可验证微行动（20-45字）
+- split_label: 6-12字大白话分歧定性（如「一线亲历者泼冷水」）
+- insight_quote: 1句极锋利、好懂、可直接发知乎想法的裁决金句（20-45字，不带引号）
+- action_item: 给普通人的今日 5 分钟可验证小动作（20-45字）
 - blindspot_tag: 4-8字击穿盲区标签
-- hype_bubble: 情绪泡沫度(0-100)
-- actionability: 普通人可落地度(0-100)
-- long_term_value: 长期认知复利(0-100)
+- hype_bubble: 情绪炒作泡沫度(0-100)
+- actionability: 普通人今天能上手度(0-100)
+- long_term_value: 值不值得长期投入(0-100)
 - info_gap: 国内外信息差(0-100)
-- risk_level: 盲目跟风风险(0-100)`;
+- risk_level: 盲目跟风踩坑风险(0-100)`;
 
         const userPrompt = `【辩论议题】${topic}
 【提问者背景】${user.profession || "高成长知识探索者"}${user.subFocus ? ` · ${user.subFocus}` : ""}
@@ -380,6 +387,8 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
               actionDone: false,
               blindspotTag: collision.blindspot_tag,
               sourcesJson: JSON.stringify(collision.sources),
+              radarJson: JSON.stringify(radarScores),
+              roundtableJson: JSON.stringify(roundtable),
               zhihuShareMd: collision.zhihu_share_md,
               provider: collision.provider,
               isLiveAi: collision.is_live_ai,

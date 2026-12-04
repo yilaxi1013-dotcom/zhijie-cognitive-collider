@@ -11,6 +11,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Compass,
   Cpu,
   ExternalLink,
   Filter,
@@ -43,6 +44,7 @@ import type {
   DomainResourceLink,
   PopularAppRec,
   StudyPlanPhase,
+  ZhihuDiscoverQuestion,
   ZhihuHotItem,
   ZhihuIntegrationConfig,
 } from "@/lib/types";
@@ -241,7 +243,10 @@ export function WatchOwlApp() {
   const [topicQuery, setTopicQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<"all" | "domestic" | "global">("all");
   const [dialMode, setDialMode] = useState<"purity" | "split">("purity");
-  const [homeViewMode, setHomeViewMode] = useState<"hot" | "starmap">("hot");
+  const [homeViewMode, setHomeViewMode] = useState<"hot" | "discover" | "starmap">("hot");
+  const [discoverItems, setDiscoverItems] = useState<ZhihuDiscoverQuestion[]>([]);
+  const [discoverVia, setDiscoverVia] = useState<string>("");
+  const [loadingDiscover, setLoadingDiscover] = useState(false);
   const [patrolling, setPatrolling] = useState(false);
   const [refreshingHot, setRefreshingHot] = useState(false);
   const [aiRankingHot, setAiRankingHot] = useState(false);
@@ -470,6 +475,27 @@ export function WatchOwlApp() {
     }
   };
 
+  const loadDiscoverQuestions = useCallback(async (forceRefresh = false) => {
+    setLoadingDiscover(true);
+    try {
+      const res = await fetch(`/api/zhihu/discover${forceRefresh ? "?refresh=1" : ""}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setDiscoverItems((data.items as ZhihuDiscoverQuestion[]) || []);
+        setDiscoverVia(String(data.via || ""));
+        if (forceRefresh) {
+          showToast(`已刷新 ${data.items?.length || 0} 个知乎蓝海好问题`);
+        }
+      }
+    } catch {
+      showToast("拉取知乎蓝海好问题失败，请重试");
+    } finally {
+      setLoadingDiscover(false);
+    }
+  }, [showToast]);
+
   const handleToggleCollisionAction = async (id: string, done: boolean) => {
     const res = await fetch("/api/zhihu/collide", {
       method: "PATCH",
@@ -646,8 +672,11 @@ export function WatchOwlApp() {
   const activeBriefing = state?.briefings.find((b) => b.id === activeBriefingId) ?? null;
 
   const doneActionCount = (state?.briefings ?? []).filter((b) => b.action_done).length;
-  const noiseFiltered = state?.stats.total_noise_filtered ?? 0;
-  const hotPurityPct = state?.zhihu_hot?.purity_pct ?? 92;
+  const totalHotFetched = state?.zhihu_hot?.total_fetched ?? 0;
+  const hotNoiseCount = state?.zhihu_hot?.noise_filtered_count ?? 0;
+  const hotSignalCount = state?.zhihu_hot?.signal_items?.length ?? 0;
+  const filteredHotPct =
+    totalHotFetched > 0 ? Math.round((hotNoiseCount / totalHotFetched) * 100) : 0;
   const showSplitOnDial = dialMode === "split" && Boolean(latestCollision);
   const darkStatusBar = tab === "briefing";
 
@@ -765,21 +794,35 @@ export function WatchOwlApp() {
                         <SilkWavePattern />
                         <div className="pointer-events-none absolute -right-12 -top-10 w-40 h-40 rounded-full bg-[#0066FF]/20 blur-3xl" />
                         <div className="relative z-10 flex items-center justify-between gap-2.5">
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex items-center gap-1.5 text-[10.5px] text-white/65 truncate">
-                              <span>
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 text-[10px] text-white/65">
+                              <span className="shrink-0">
                                 {greetingText}，{state.user.nickname}
                               </span>
-                              <span>·</span>
-                              <span className="font-mono text-sky-300 truncate">
-                                {state.ai_config.is_real_llm
-                                  ? `真AI ${state.ai_config.effective_provider}`
-                                  : todayDateLabel}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => openAiDrawer("model")}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 font-mono text-[9.5px] text-sky-300 truncate max-w-[168px] tactile-press"
+                                title="点击切换云端 / 本地大模型"
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                    state.ai_config.is_real_llm ? "bg-emerald-400" : "bg-amber-400"
+                                  }`}
+                                />
+                                <span className="truncate">
+                                  {state.ai_config.is_real_llm
+                                    ? state.ai_config.effective_provider
+                                    : todayDateLabel}
+                                </span>
+                              </button>
                             </div>
-                            <h1 className="text-[18px] font-semibold leading-[1.3] tracking-[-0.02em] text-white">
+                            <h1 className="text-[17.5px] font-semibold leading-[1.28] tracking-[-0.02em] text-white">
                               撕开热议表层，看见认知真相
                             </h1>
+                            <p className="text-[10.5px] text-white/55 truncate">
+                              主流机会 · 亲历者避坑 · 海外对照，30 秒看清知乎热议
+                            </p>
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -819,7 +862,7 @@ export function WatchOwlApp() {
                                 });
                               }
                             }}
-                            placeholder="输入任意热议话题，一键三方认知对撞..."
+                            placeholder="输入任何想弄懂的问题，让 3 位 AI 专家现场对撞..."
                             className="flex-1 min-w-0 bg-transparent text-[12px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
                           />
                           {topicQuery.trim().length >= 2 ? (
@@ -924,45 +967,126 @@ export function WatchOwlApp() {
                       </div>
                     )}
 
-                    {/* 2. 标志性亮白釉面 45 刻度瑞士半圆双模表盘（热榜降噪纯度 ↔ 认知对撞分裂度） */}
-                    <section className="pt-0.5">
+                    {/* 2. 一眼秒懂的 45 刻度瑞士半圆仪表卡（彻底告别看不懂的黑话！） */}
+                    <section className="crystal-card rounded-[24px] px-4 pt-3 pb-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11.5px] font-semibold text-[#0F172A] truncate">
+                          {showSplitOnDial && latestCollision
+                            ? "最近话题 · 观点分裂度"
+                            : "今日热榜 · 吃瓜去水率"}
+                        </span>
+                        <div className="crystal-track rounded-full p-0.5 inline-flex items-center text-[10px] shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setDialMode("purity")}
+                            className={`px-2 py-0.5 rounded-full transition ${
+                              !showSplitOnDial
+                                ? "crystal-pill-active text-[#0F172A] font-semibold"
+                                : "text-slate-500 hover:text-[#0F172A]"
+                            }`}
+                          >
+                            热榜去水
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!latestCollision}
+                            onClick={() => setDialMode("split")}
+                            className={`px-2 py-0.5 rounded-full transition disabled:opacity-40 ${
+                              showSplitOnDial
+                                ? "crystal-pill-active text-[#0F172A] font-semibold"
+                                : "text-slate-500 hover:text-[#0F172A]"
+                            }`}
+                          >
+                            观点分歧
+                          </button>
+                        </div>
+                      </div>
+
                       <PantherHorizonDial
                         compact
                         variant="light"
-                        percent={showSplitOnDial && latestCollision ? latestCollision.contrarian_pct : hotPurityPct}
+                        percent={
+                          showSplitOnDial && latestCollision
+                            ? latestCollision.contrarian_pct
+                            : filteredHotPct
+                        }
                         valueText={
                           showSplitOnDial && latestCollision
                             ? String(latestCollision.contrarian_pct)
-                            : String(hotPurityPct)
+                            : String(filteredHotPct)
                         }
                         unitText="%"
                         subtitle={
                           showSplitOnDial && latestCollision
-                            ? `反共识烈度 · ${latestCollision.blindspot_tag}`
-                            : "热榜降噪纯度 · 轻点切分歧"
+                            ? "亲历者提出反面提醒"
+                            : "已替你拦掉吃瓜水文"
                         }
-                        leftFoot={`滤除 ${noiseFiltered} 噪`}
-                        rightFoot={`省时 ${state.stats.total_minutes_saved}m`}
                         onClick={() => {
-                          if (latestCollision) {
-                            setDialMode((m) => (m === "purity" ? "split" : "purity"));
-                          } else {
-                            setTab("blueprint");
+                          if (showSplitOnDial && latestCollision) {
+                            handleOpenSavedCollision(latestCollision);
+                          } else if (latestCollision) {
+                            setDialMode("split");
                           }
                         }}
                       />
+
+                      {showSplitOnDial && latestCollision ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSavedCollision(latestCollision)}
+                          className="w-full rounded-[14px] bg-slate-50 hover:bg-blue-50/70 border border-slate-200/70 px-3 py-2 flex items-center justify-between gap-2 text-left transition tactile-press"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-semibold text-[#0F172A] truncate">
+                              「{latestCollision.topic}」
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              <span className="text-[#0066FF] font-semibold">
+                                {latestCollision.consensus_pct}% 叫好
+                              </span>{" "}
+                              vs{" "}
+                              <span className="text-amber-600 font-semibold">
+                                {latestCollision.contrarian_pct}% 提醒避坑
+                              </span>
+                            </div>
+                          </div>
+                          <span className="text-[10.5px] font-semibold text-[#0066FF] shrink-0">
+                            看圆桌 ›
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-1.5 text-center">
+                          <div className="rounded-[12px] bg-slate-50 border border-slate-200/70 py-1.5 px-1">
+                            <div className="font-mono text-[13px] font-semibold text-[#0F172A]">
+                              {totalHotFetched}
+                            </div>
+                            <div className="text-[9.5px] text-slate-500">扫过热榜</div>
+                          </div>
+                          <div className="rounded-[12px] bg-amber-50/80 border border-amber-200/60 py-1.5 px-1">
+                            <div className="font-mono text-[13px] font-semibold text-amber-700">
+                              -{hotNoiseCount}
+                            </div>
+                            <div className="text-[9.5px] text-amber-700/80">拦掉吃瓜</div>
+                          </div>
+                          <div className="rounded-[12px] bg-blue-50/80 border border-blue-200/60 py-1.5 px-1">
+                            <div className="font-mono text-[13px] font-semibold text-[#0066FF]">
+                              {hotSignalCount}
+                            </div>
+                            <div className="text-[9.5px] text-[#0052CC]">精选干货</div>
+                          </div>
+                        </div>
+                      )}
                     </section>
 
-                    {/* 3. 核心王炸 A：知乎实时热榜 AI 筛榜 ↔ 交互式 2D 认知星图 */}
+                    {/* 3. 核心王炸 A：知乎干货热榜 | 蓝海好问题 | 话题关系星图 */}
                     {state.zhihu_hot && state.zhihu_hot.connected && (
                       <section className="space-y-2.5">
-                        {/* 非传统双视角切换：热榜滤镜 ↔ 认知星图 */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="crystal-track rounded-full p-0.5 inline-flex items-center text-[10.5px] shrink-0">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <div className="crystal-track rounded-full p-0.5 inline-flex items-center text-[10px] shrink-0">
                             <button
                               type="button"
                               onClick={() => setHomeViewMode("hot")}
-                              className={`px-2.5 py-1 rounded-full transition inline-flex items-center gap-1 ${
+                              className={`px-2 py-1 rounded-full transition inline-flex items-center gap-1 ${
                                 homeViewMode === "hot"
                                   ? "crystal-pill-active text-[#0F172A] font-semibold"
                                   : "text-slate-500 hover:text-[#0F172A]"
@@ -973,39 +1097,64 @@ export function WatchOwlApp() {
                             </button>
                             <button
                               type="button"
+                              onClick={() => {
+                                setHomeViewMode("discover");
+                                if (discoverItems.length === 0 && !loadingDiscover) {
+                                  void loadDiscoverQuestions(false);
+                                }
+                              }}
+                              className={`px-2 py-1 rounded-full transition inline-flex items-center gap-1 ${
+                                homeViewMode === "discover"
+                                  ? "crystal-pill-active text-[#0F172A] font-semibold"
+                                  : "text-slate-500 hover:text-[#0F172A]"
+                              }`}
+                            >
+                              <Compass className="w-2.5 h-2.5 text-emerald-600" />
+                              蓝海好问
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => setHomeViewMode("starmap")}
-                              className={`px-2.5 py-1 rounded-full transition inline-flex items-center gap-1 ${
+                              className={`px-2 py-1 rounded-full transition inline-flex items-center gap-1 ${
                                 homeViewMode === "starmap"
                                   ? "crystal-pill-active text-[#0F172A] font-semibold"
                                   : "text-slate-500 hover:text-[#0F172A]"
                               }`}
                             >
                               <Sparkles className="w-2.5 h-2.5 text-[#0066FF]" />
-                              认知星图
+                              关系星图
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
                             {homeViewMode === "hot" && (
                               <button
                                 type="button"
                                 disabled={aiRankingHot}
                                 onClick={() => void handleAiRankHotList()}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100/90 text-[#0066FF] border border-blue-200/80 text-[10px] font-semibold tactile-press disabled:opacity-55"
-                                title="调用真实大模型对当前知乎热榜进行语义重排并写锐评"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-50 hover:bg-blue-100/90 text-[#0066FF] border border-blue-200/80 text-[10px] font-semibold tactile-press disabled:opacity-55"
+                                title="让真实大模型重排热榜并写一句话锐评"
                               >
                                 <Sparkles className={`w-2.5 h-2.5 ${aiRankingHot ? "animate-spin" : ""}`} />
-                                <span>{aiRankingHot ? "AI 筛榜中..." : "AI 筛榜"}</span>
+                                <span>{aiRankingHot ? "筛榜中" : "AI筛榜"}</span>
                               </button>
                             )}
                             <button
                               type="button"
-                              disabled={refreshingHot}
-                              onClick={() => void handleRefreshHotList()}
+                              disabled={refreshingHot || loadingDiscover}
+                              onClick={() => {
+                                if (homeViewMode === "discover") {
+                                  void loadDiscoverQuestions(true);
+                                } else {
+                                  void handleRefreshHotList();
+                                }
+                              }}
                               className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 text-[10px] font-medium text-slate-600 hover:text-[#0066FF] tactile-press"
                             >
                               <RefreshCw
-                                className={`w-2.5 h-2.5 ${refreshingHot ? "animate-spin text-[#0066FF]" : ""}`}
+                                className={`w-2.5 h-2.5 ${
+                                  refreshingHot || loadingDiscover ? "animate-spin text-[#0066FF]" : ""
+                                }`}
                               />
                               <span>刷新</span>
                             </button>
@@ -1014,7 +1163,7 @@ export function WatchOwlApp() {
 
                         {homeViewMode === "starmap" ? (
                           <CognitiveStarMap
-                            coreTitle={state.user.sub_focus || state.user.profession || "知界探索"}
+                            coreTitle={state.user.sub_focus || state.user.profession || "知界星核"}
                             hotSignals={state.zhihu_hot.signal_items}
                             collisions={state.collisions}
                             resources={state.authoritative_resources}
@@ -1027,7 +1176,78 @@ export function WatchOwlApp() {
                               })
                             }
                             onOpenCollision={handleOpenSavedCollision}
+                            onCrossCollide={(topicA, topicB) =>
+                              void handleRunCollision({
+                                topic: `跨界碰撞：「${topicA.slice(0, 22)}」×「${topicB.slice(0, 22)}」会撞出什么新机会与隐性坑？`,
+                                source_type: "custom_query",
+                              })
+                            }
                           />
+                        ) : homeViewMode === "discover" ? (
+                          <div className="crystal-card rounded-[22px] p-3.5 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-semibold text-[#0F172A]">
+                                知乎蓝海真问题（高关注 · 适合深答与拆解）
+                              </span>
+                              {discoverVia && (
+                                <span className="text-[9.5px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-full shrink-0">
+                                  {discoverVia === "zhihu_official_discovery" ? "官方发现" : "实时挖掘"}
+                                </span>
+                              )}
+                            </div>
+
+                            {loadingDiscover && discoverItems.length === 0 ? (
+                              <div className="py-6 text-center text-[11.5px] text-slate-400">
+                                正在调用知乎问题发现接口寻找高潜蓝海问题...
+                              </div>
+                            ) : (
+                              <div className="divide-y divide-slate-900/[0.06]">
+                                {discoverItems.slice(0, 5).map((q) => (
+                                  <div
+                                    key={q.id}
+                                    className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-start justify-between gap-2.5"
+                                  >
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9.5px] font-semibold shrink-0">
+                                          {q.category_tag}
+                                        </span>
+                                        <span className="text-[9.5px] text-slate-400 font-mono truncate">
+                                          {q.answer_count > 0 ? `${q.answer_count} 回答` : "潜力问题"}
+                                        </span>
+                                      </div>
+                                      <a
+                                        href={q.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="block text-[12px] font-semibold leading-[1.42] text-[#0F172A] hover:text-[#0066FF] line-clamp-2"
+                                      >
+                                        {q.title}
+                                      </a>
+                                      <div className="text-[10px] text-emerald-700/90 line-clamp-2">
+                                        {q.opportunity_reason}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={theaterStreaming}
+                                      onClick={() =>
+                                        void handleRunCollision({
+                                          topic: q.title,
+                                          source_type: "zhihu_hot",
+                                          hot_excerpt: q.excerpt,
+                                          hot_url: q.url,
+                                        })
+                                      }
+                                      className="mt-1 px-2.5 py-1.5 rounded-full bg-[#111318] hover:bg-[#0066FF] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press disabled:opacity-50"
+                                    >
+                                      <Zap className="w-3 h-3 text-amber-300" /> 拆解
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <>
                             <div className="crystal-card rounded-[22px] p-3 divide-y divide-slate-900/[0.06]">
@@ -1623,6 +1843,7 @@ export function WatchOwlApp() {
                   return [...prev, ...extraSrc.filter((s) => !urls.has(s.url))];
                 });
               }
+              void loadState();
             }}
             onToast={showToast}
           />

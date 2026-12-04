@@ -98,6 +98,18 @@ export interface ZhihuHotItem {
   category_tag: string;
 }
 
+export interface ZhihuDiscoverQuestion {
+  id: string;
+  title: string;
+  excerpt: string;
+  url: string;
+  answer_count: number;
+  follower_count: number;
+  category_tag: string;
+  opportunity_reason: string;
+  from_official_api: boolean;
+}
+
 export interface DebateTurn {
   role: "mainstream" | "contrarian" | "global" | "user" | "judge";
   name: string;

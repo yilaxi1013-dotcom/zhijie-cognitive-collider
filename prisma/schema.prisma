@@ -59,6 +59,8 @@ model CollisionCard {
   actionDone     Boolean  @default(false)
   blindspotTag   String   @default("认知对撞")
   sourcesJson    String   @default("[]")
+  radarJson      String   @default("")
+  roundtableJson String   @default("[]")
   zhihuShareMd   String   @default("")
   provider       String   @default("ollama:qwen3.5:4b")
   isLiveAi       Boolean  @default(true)

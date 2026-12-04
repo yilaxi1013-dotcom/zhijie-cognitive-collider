@@ -211,26 +211,47 @@ export async function GET() {
       quotas: zhihuQuotas,
     },
     zhihu_hot: zhihuHot,
-    collisions: full.collisions.map((c) => ({
-      id: c.id,
-      topic: c.topic,
-      source_type: c.sourceType,
-      consensus_pct: c.consensusPct,
-      contrarian_pct: c.contrarianPct,
-      split_label: c.splitLabel,
-      mainstream_view: c.mainstreamView,
-      contrarian_view: c.contrarianView,
-      global_gap_view: c.globalGapView,
-      insight_quote: c.insightQuote,
-      action_item: c.actionItem,
-      action_done: c.actionDone,
-      blindspot_tag: c.blindspotTag,
-      sources: JSON.parse(c.sourcesJson || "[]"),
-      zhihu_share_md: c.zhihuShareMd,
-      provider: c.provider,
-      is_live_ai: c.isLiveAi,
-      created_at: c.createdAt.toISOString(),
-    })),
+    collisions: full.collisions.map((c) => {
+      let parsedRadar = undefined;
+      if (c.radarJson) {
+        try {
+          parsedRadar = JSON.parse(c.radarJson);
+        } catch {
+          parsedRadar = undefined;
+        }
+      }
+      let parsedRoundtable = undefined;
+      if (c.roundtableJson) {
+        try {
+          const arr = JSON.parse(c.roundtableJson);
+          if (Array.isArray(arr) && arr.length > 0) parsedRoundtable = arr;
+        } catch {
+          parsedRoundtable = undefined;
+        }
+      }
+      return {
+        id: c.id,
+        topic: c.topic,
+        source_type: c.sourceType,
+        consensus_pct: c.consensusPct,
+        contrarian_pct: c.contrarianPct,
+        split_label: c.splitLabel,
+        mainstream_view: c.mainstreamView,
+        contrarian_view: c.contrarianView,
+        global_gap_view: c.globalGapView,
+        insight_quote: c.insightQuote,
+        action_item: c.actionItem,
+        action_done: c.actionDone,
+        blindspot_tag: c.blindspotTag,
+        sources: JSON.parse(c.sourcesJson || "[]"),
+        radar_scores: parsedRadar,
+        roundtable: parsedRoundtable,
+        zhihu_share_md: c.zhihuShareMd,
+        provider: c.provider,
+        is_live_ai: c.isLiveAi,
+        created_at: c.createdAt.toISOString(),
+      };
+    }),
     ai_messages: full.aiMessages.reverse().map((m) => ({
       id: m.id,
       role: m.role as "user" | "assistant",

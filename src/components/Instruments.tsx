@@ -179,8 +179,8 @@ export function PantherHorizonDial({
             )}
           </div>
           <div
-            className={`text-[10.5px] mt-1 max-w-[144px] truncate ${
-              isDark ? "text-white/55" : "text-slate-500"
+            className={`text-[10.5px] font-medium mt-1 max-w-[156px] truncate ${
+              isDark ? "text-white/65" : "text-slate-600"
             }`}
           >
             {subtitle}

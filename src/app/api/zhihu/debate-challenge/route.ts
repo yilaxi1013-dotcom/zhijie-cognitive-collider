@@ -24,12 +24,14 @@ const CHALLENGE_SCHEMA: Record<string, unknown> = {
 export async function POST(req: NextRequest) {
   const { user } = await getOrCreateSessionUser();
   const body = (await req.json().catch(() => ({}))) as {
+    collision_id?: string;
     topic?: string;
     target_role?: "mainstream" | "contrarian" | "global";
     challenge?: string;
     history?: DebateTurn[];
   };
 
+  const collisionId = (body.collision_id || "").trim();
   const topic = (body.topic || "").trim();
   const challenge = (body.challenge || "").trim();
   const targetRole = body.target_role || "contrarian";
@@ -79,15 +81,19 @@ export async function POST(req: NextRequest) {
 
   const llm = await callConfiguredLlmJson<{ reply_speech: string; new_angle_tag: string }>(
     `${personaMap.prompt}
+【严格反幻觉与大白话铁律】
+1. 只能引用下方「补充检索到的实时参考」中真实出现的信息，并标注 [补1]/[补2]；
+2. 严禁虚构不存在的公司名（如“杭州某公司”）、虚构具体损失金额或杜撰新闻！如果没有现成公开案例，必须诚实写明「推演提醒：…」并给出用户自己 5 分钟就能验证的红线排查法。
+3. 全程说人话，直白有力，不端架子。
 请严格输出简体中文 JSON：
-- reply_speech: 第一人称犀利回复（65-120字，直接回答用户追问，必须带具体例子或可验证判断）
+- reply_speech: 第一人称犀利回复（65-120字，直接回答用户追问，给出可验证的事实依据或排查红线）
 - new_angle_tag: 4-8字新补充视角标签`,
     `【原辩论议题】${topic}
 【此前圆桌交锋】
 ${historyText}
 
 【刚刚补充检索到的实时参考】
-${freshRefs || "无新增外部片段"}
+${freshRefs || "无新增外部片段（请勿编造具体新闻事件，改为输出可验证的逻辑拆解与自检红线）"}
 
 【用户向你发起质问】${challenge}`,
     {
@@ -99,10 +105,22 @@ ${freshRefs || "无新增外部片段"}
     {
       jsonSchema: CHALLENGE_SCHEMA,
       timeoutMs: 28_000,
-      temperature: 0.4,
+      temperature: 0.35,
       maxTokens: 380,
     }
   );
+
+  const userTurn: DebateTurn = {
+    role: "user",
+    name: "你（现场质问）",
+    stance:
+      targetRole === "contrarian"
+        ? "追问知乎反方"
+        : targetRole === "mainstream"
+        ? "质问主流派"
+        : "追问国际派",
+    speech: challenge,
+  };
 
   const turn: DebateTurn = {
     role: targetRole,
@@ -112,11 +130,66 @@ ${freshRefs || "无新增外部片段"}
       : personaMap.stance,
     speech: (
       llm.data?.reply_speech ||
-      `你问到了最核心的点：针对「${challenge.slice(0, 20)}」，我的实操判断是先做小成本对照验证，拿一手数据说话而不是听二手转述。`
+      `你问到了核心点：针对「${challenge.slice(0, 20)}」，推演提醒是先做小成本自检对照，拿一手数据验证而不是轻信二手转述。`
     )
       .trim()
       .slice(0, 240),
   };
+
+  const extraSources = [
+    ...zhHit.items.slice(0, 1),
+    ...webHit.results.slice(0, 1).map((w) => ({
+      title: w.title.slice(0, 44),
+      url: w.url,
+      badge: w.region === "global" ? "国际追查" : "实时追查",
+      desc: w.snippet.slice(0, 90),
+      region: w.region,
+      source_kind: w.region === "global" ? ("global" as const) : ("official" as const),
+    })),
+  ];
+
+  // 将本轮用户追问与专家反驳持久化写回 CollisionCard，下次打开永久留存！
+  let persisted = false;
+  if (collisionId) {
+    const existingCard = await prisma.collisionCard.findFirst({
+      where: { id: collisionId, userId: user.id },
+    });
+    if (existingCard) {
+      let existingTurns: DebateTurn[] = [];
+      try {
+        existingTurns = JSON.parse(existingCard.roundtableJson || "[]") as DebateTurn[];
+      } catch {
+        existingTurns = [];
+      }
+      if (existingTurns.length === 0) {
+        existingTurns = [
+          { role: "mainstream", name: "产业主流派 AI", stance: "主流共识", speech: existingCard.mainstreamView },
+          { role: "contrarian", name: "知乎十年亲历者 AI", stance: "反共识拆坑", speech: existingCard.contrarianView },
+          { role: "global", name: "国际前沿观察员 AI", stance: "国际信息差", speech: existingCard.globalGapView },
+        ];
+      }
+      let existingSources: Array<{ url: string }> = [];
+      try {
+        existingSources = JSON.parse(existingCard.sourcesJson || "[]") as Array<{ url: string }>;
+      } catch {
+        existingSources = [];
+      }
+      const seenUrls = new Set(existingSources.map((s) => s.url));
+      const mergedSources = [
+        ...existingSources,
+        ...extraSources.filter((s) => s.url && !seenUrls.has(s.url)),
+      ].slice(0, 10);
+
+      await prisma.collisionCard.update({
+        where: { id: existingCard.id },
+        data: {
+          roundtableJson: JSON.stringify([...existingTurns, userTurn, turn].slice(-14)),
+          sourcesJson: JSON.stringify(mergedSources),
+        },
+      });
+      persisted = true;
+    }
+  }
 
   await prisma.tokenUsageLog.create({
     data: {
@@ -135,17 +208,10 @@ ${freshRefs || "无新增外部片段"}
   return NextResponse.json({
     ok: true,
     turn,
+    user_turn: userTurn,
+    persisted,
     provider: llm.provider,
     is_live_ai: llm.isRealLlm,
-    extra_sources: [
-      ...zhHit.items.slice(0, 1),
-      ...webHit.results.slice(0, 1).map((w) => ({
-        title: w.title.slice(0, 44),
-        url: w.url,
-        badge: w.region === "global" ? "国际追查" : "实时追查",
-        desc: w.snippet.slice(0, 90),
-        region: w.region,
-      })),
-    ],
+    extra_sources: extraSources,
   });
 }

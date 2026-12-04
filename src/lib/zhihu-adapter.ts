@@ -1,4 +1,9 @@
-import type { DomainResourceLink, ZhihuHotItem, ZhihuQuotaItem } from "./types";
+import type {
+  DomainResourceLink,
+  ZhihuDiscoverQuestion,
+  ZhihuHotItem,
+  ZhihuQuotaItem,
+} from "./types";
 import { isSafeExternalUrl } from "./url-guard";
 
 export interface ZhihuRuntimeConfig {
@@ -579,4 +584,142 @@ export async function searchZhihuDiscussions(
   } catch {
     return { via: "zhihu_site_live", items: [] };
   }
+}
+
+let discoverCache: { key: string; fetchedAt: number; items: ZhihuDiscoverQuestion[] } | null = null;
+
+/**
+ * 知乎「蓝海好问题发现」：
+ * 优先调用知乎开放平台官方 `question_discovery` 接口（带 15 分钟缓存与额度保护）；
+ * 额度不足或无关键词命中时，自动从知乎实时热榜与高潜讨论中筛出「高关注 / 值得深答」的真问题！
+ */
+export async function discoverZhihuBlueOceanQuestions(params: {
+  keyword?: string;
+  zhihuConfig?: ZhihuRuntimeConfig;
+  forceRefresh?: boolean;
+}): Promise<{ items: ZhihuDiscoverQuestion[]; via: "zhihu_official_discovery" | "zhihu_hot_mining" }> {
+  const kw = (params.keyword || "AI 效率 学习 职场").trim().slice(0, 40);
+  const cacheKey = kw.toLowerCase();
+  if (
+    !params.forceRefresh &&
+    discoverCache &&
+    discoverCache.key === cacheKey &&
+    Date.now() - discoverCache.fetchedAt < 15 * 60_000
+  ) {
+    return {
+      items: discoverCache.items,
+      via: discoverCache.items.some((x) => x.from_official_api)
+        ? "zhihu_official_discovery"
+        : "zhihu_hot_mining",
+    };
+  }
+
+  const token = (params.zhihuConfig?.token || process.env.ZHIHU_API_TOKEN || "").trim();
+  const base = (params.zhihuConfig?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
+    .trim()
+    .replace(/\/$/, "");
+
+  // 通道 1：官方知乎开放平台问题发现接口（带额度保护）
+  if (token) {
+    try {
+      const quotas = await fetchZhihuOfficialQuotas(params.zhihuConfig);
+      const dq = quotas.find((q) => q.api_id === "question_discovery");
+      if (!dq || dq.remaining > 0) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch(
+          `${base}/api/v1/content/question_discovery?Query=${encodeURIComponent(kw)}&Count=6`,
+          {
+            headers: zhihuAuthHeaders(token),
+            signal: ctrl.signal,
+          }
+        );
+        clearTimeout(timer);
+        if (res.ok) {
+          const json = (await res.json()) as {
+            Code?: number;
+            Data?: {
+              Items?: Array<{
+                QuestionID?: string | number;
+                Title?: string;
+                Excerpt?: string;
+                Url?: string;
+                AnswerCount?: number;
+                FollowerCount?: number;
+              }>;
+            };
+          };
+          if (json.Code === 0 && Array.isArray(json.Data?.Items) && json.Data.Items.length > 0) {
+            quotaCache = null;
+            const officialItems: ZhihuDiscoverQuestion[] = json.Data.Items.filter(
+              (x) => x.Title && (x.Url || x.QuestionID)
+            )
+              .slice(0, 6)
+              .map((x, i) => {
+                const url =
+                  x.Url && isSafeExternalUrl(x.Url).ok
+                    ? x.Url
+                    : `https://www.zhihu.com/question/${x.QuestionID || i + 1}`;
+                const ans = Number(x.AnswerCount || 0);
+                const fol = Number(x.FollowerCount || 0);
+                return {
+                  id: `disc_${x.QuestionID || i + 1}`,
+                  title: cleanHtmlText(x.Title || "").slice(0, 68),
+                  excerpt: cleanHtmlText(x.Excerpt || x.Title || "").slice(0, 120),
+                  url,
+                  answer_count: ans,
+                  follower_count: fol,
+                  category_tag: classifyHotCategory(x.Title || ""),
+                  opportunity_reason:
+                    ans > 0 && ans < 80
+                      ? `蓝海高潜 · 仅 ${ans} 个回答，极易写出高赞反共识长文`
+                      : `知乎官方推荐高讨论真问题，适合三方圆桌拆解`,
+                  from_official_api: true,
+                };
+              });
+            if (officialItems.length > 0) {
+              discoverCache = { key: cacheKey, fetchedAt: Date.now(), items: officialItems };
+              return { items: officialItems, via: "zhihu_official_discovery" };
+            }
+          }
+        }
+      }
+    } catch {
+      // seamless fallback to live hot mining
+    }
+  }
+
+  // 通道 2：零额度兜底 —— 从知乎实时热榜中自动筛出非吃瓜、讨论深度高、值得深入拆解或写回答的蓝海真问题
+  const rawHot = await fetchRawZhihuHotItems(params.zhihuConfig, false);
+  const candidates = rawHot
+    .filter((h) => !isLikelyGossipNoise(h.title))
+    .map((h) => {
+      const cat = classifyHotCategory(h.title);
+      const isDeep = /如何看待|为什么|怎么评价|哪些|趋势|体验|值得|避坑|真相|影响/.test(h.title);
+      const isBlueOcean = h.answer_count > 0 && h.answer_count < 600;
+      return {
+        item: h,
+        cat,
+        score: (isDeep ? 30 : 10) + (isBlueOcean ? 25 : 8) + (cat === "科技前沿" || cat === "知识教育" ? 20 : 8),
+      };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5)
+    .map(({ item, cat }) => ({
+      id: `blue_${item.id}`,
+      title: item.title,
+      excerpt: item.excerpt || item.title,
+      url: item.url,
+      answer_count: item.answer_count,
+      follower_count: Math.max(item.answer_count * 4, 320),
+      category_tag: cat,
+      opportunity_reason:
+        item.answer_count > 0 && item.answer_count < 600
+          ? `讨论尚未饱和（约 ${item.answer_count} 回答），适合用「知界三方圆桌」抢先发深度洞察`
+          : `高关注度实操议题（${item.heat_text}），适合拆解一线亲历者盲区`,
+      from_official_api: false,
+    }));
+
+  discoverCache = { key: cacheKey, fetchedAt: Date.now(), items: candidates };
+  return { items: candidates, via: "zhihu_hot_mining" };
 }
