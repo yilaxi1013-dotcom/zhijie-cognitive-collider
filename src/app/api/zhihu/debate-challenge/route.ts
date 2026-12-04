@@ -104,9 +104,9 @@ ${freshRefs || "无新增外部片段（请勿编造具体新闻事件，改为�
     },
     {
       jsonSchema: CHALLENGE_SCHEMA,
-      timeoutMs: 28_000,
-      temperature: 0.35,
-      maxTokens: 380,
+      timeoutMs: 32_000,
+      temperature: 0.4,
+      maxTokens: 520,
     }
   );
 
@@ -122,18 +122,19 @@ ${freshRefs || "无新增外部片段（请勿编造具体新闻事件，改为�
     speech: challenge,
   };
 
+  const rawSpeech = (llm.data?.reply_speech || "").trim();
+  const safeSpeech =
+    rawSpeech.length >= 24
+      ? rawSpeech.slice(0, 260)
+      : `${rawSpeech ? `${rawSpeech} ` : ""}推演提醒：针对「${challenge.slice(0, 24)}」，最靠谱的自检红线是拿 1 个最小真实场景亲自跑通实测，同时对照知乎一线亲历者的踩坑复盘与原始数据，不要只看表面宣传就下结论。`;
+
   const turn: DebateTurn = {
     role: targetRole,
     name: personaMap.name,
     stance: llm.data?.new_angle_tag
       ? `${personaMap.stance.split(" · ")[0]} · ${llm.data.new_angle_tag}`
       : personaMap.stance,
-    speech: (
-      llm.data?.reply_speech ||
-      `你问到了核心点：针对「${challenge.slice(0, 20)}」，推演提醒是先做小成本自检对照，拿一手数据验证而不是轻信二手转述。`
-    )
-      .trim()
-      .slice(0, 240),
+    speech: safeSpeech,
   };
 
   const extraSources = [
