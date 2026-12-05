@@ -85,6 +85,70 @@ export async function getOrCreateSessionUser() {
     },
   ];
   const starterQuote = "真正拉开差距的不是换了几个新模型，而是你有没有把 AI 钉在真实信源与固定工作流上。";
+  const starterAnalysis = {
+    argument_graph: [
+      {
+        id: "root",
+        kind: "claim",
+        label: "追新模型 vs 磨工作流",
+        detail: "普通人用 AI 提效，究竟应该追逐最新大模型，还是打磨固定工作流？",
+      },
+      {
+        id: "sup1",
+        kind: "support",
+        label: "新模型能力跃迁",
+        detail: "新一代模型在代码、检索和长文综合上直接拉高个人产能上限，早用早吃红利。",
+        source_idx: 1,
+      },
+      {
+        id: "atk1",
+        kind: "attack",
+        label: "囤工具反增核查成本",
+        detail: "知乎亲历者普遍指出：不改业务步骤只换模型，90% 的时间都花在清理 AI 幻觉与重复切换工具上。",
+        source_idx: 1,
+      },
+      {
+        id: "glb1",
+        kind: "global",
+        label: "海外推崇可核验工作流",
+        detail: "Anthropic 工程复盘明确强调：简单、可观测的固定工作流在生产中远胜复杂的花哨套壳。",
+        source_idx: 2,
+      },
+    ],
+    fact_checks: [
+      {
+        claim: "只换更强模型就能自动实现 10 倍效率提升",
+        status: "disputed",
+        evidence: "知乎一线反馈显示：未拆解工作流直接提问往往导致返工与核查耗时抵消提效。",
+        source_idx: 1,
+      },
+      {
+        claim: "海外主流工程团队更强调「检索锚定 + 固定闭环」",
+        status: "verified",
+        evidence: "Anthropic《Building Effective Agents》明确推荐优先使用可组合的简单工作流而非过度自治。",
+        source_idx: 2,
+      },
+      {
+        claim: "普通个人学习者订阅多个付费模型的长期 ROI 量化数据",
+        status: "unverified",
+        evidence: "当前实搜信源中缺乏大样本个人 ROI 跟踪数据，建议先用免费/单一流程实测 7 天再决定付费。",
+      },
+    ],
+    cross_lingual: {
+      zh_concept_term: "AI 工具焦虑 / 赛博囤课",
+      en_concept_term: "Tool Fatigue & Workflow Grounding",
+      zh_community_focus:
+        "知乎中文社区讨论集中在「怕被淘汰、不停收藏新工具/提示词、却落地不了」的焦虑感，高赞多在劝大家回归具体场景。",
+      en_community_focus:
+        "海外英文社区（HN / Anthropic 工程博客）较少讨论“怕落后”，而是聚焦评测集（Evals）、引用溯源与极简可复现工作流。",
+      cultural_gap_reason:
+        "国内自媒体偏爱贩卖“一键神器”情绪放大焦虑，而海外技术社区习惯用公开基准和失败案例反向约束预期——把两边放一起看，就能瞬间过滤掉 80% 伪需求。",
+      zh_platforms_creators:
+        "知乎（AI 工程与大模型一线答主）、B站（源码级实操 UP 主，如跟李沐学AI / 深度框架拆解）",
+      en_platforms_creators:
+        "YouTube（Andrej Karpathy / AI Engineer）、Hacker News、Anthropic & OpenAI 官方 Engineering Blog",
+    },
+  };
 
   await prisma.collisionCard.create({
     data: {
@@ -105,6 +169,7 @@ export async function getOrCreateSessionUser() {
       sourcesJson: JSON.stringify(starterSources),
       radarJson: JSON.stringify(starterRadar),
       roundtableJson: JSON.stringify(starterRoundtable),
+      analysisJson: JSON.stringify(starterAnalysis),
       zhihuShareMd: `# 【知界 · AI 圆桌对撞】AI 工具满天飞，普通人到底该追新模型还是打磨固定工作流？\n\n> **裁决金句**：${starterQuote}\n> 共识分裂：主流 44% vs 反共识 56%（亲历者拆穿工具囤积焦虑）\n\n### 🔵 产业主流派\n${starterRoundtable[0].speech}\n\n### 🟠 知乎十年亲历者（反共识避坑）\n${starterRoundtable[1].speech}\n\n### 🟢 国际前沿观察员（信息差）\n${starterRoundtable[2].speech}\n\n*由「知界 · 认知对撞机」（知乎黑客松 S3）生成*`,
       provider: "zhijie:starter-demo",
       isLiveAi: false,

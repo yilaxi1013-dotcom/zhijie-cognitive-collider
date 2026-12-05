@@ -5,10 +5,13 @@ import { prisma } from "@/lib/db";
 import { buildDualSearchQueries, searchLiveWebForTopic } from "@/lib/live-search";
 import { callConfiguredLlmJson } from "@/lib/llm-router";
 import type {
+  ArgumentGraphNode,
   CognitiveCollisionView,
   CognitiveRadarScores,
+  CrossLingualWorldView,
   DebateTurn,
   DomainResourceLink,
+  FactCheckClaim,
 } from "@/lib/types";
 import { searchZhihuDiscussions } from "@/lib/zhihu-adapter";
 
@@ -28,6 +31,25 @@ const ROUNDTABLE_SCHEMA: Record<string, unknown> = {
     "long_term_value",
     "info_gap",
     "risk_level",
+    "support_label",
+    "attack_label",
+    "global_label",
+    "fc1_claim",
+    "fc1_status",
+    "fc1_evidence",
+    "fc2_claim",
+    "fc2_status",
+    "fc2_evidence",
+    "fc3_claim",
+    "fc3_status",
+    "fc3_evidence",
+    "zh_concept_term",
+    "en_concept_term",
+    "zh_community_focus",
+    "en_community_focus",
+    "cultural_gap_reason",
+    "zh_platforms_creators",
+    "en_platforms_creators",
   ],
   properties: {
     consensus_pct: { type: "integer" },
@@ -43,6 +65,25 @@ const ROUNDTABLE_SCHEMA: Record<string, unknown> = {
     long_term_value: { type: "integer" },
     info_gap: { type: "integer" },
     risk_level: { type: "integer" },
+    support_label: { type: "string" },
+    attack_label: { type: "string" },
+    global_label: { type: "string" },
+    fc1_claim: { type: "string" },
+    fc1_status: { type: "string" },
+    fc1_evidence: { type: "string" },
+    fc2_claim: { type: "string" },
+    fc2_status: { type: "string" },
+    fc2_evidence: { type: "string" },
+    fc3_claim: { type: "string" },
+    fc3_status: { type: "string" },
+    fc3_evidence: { type: "string" },
+    zh_concept_term: { type: "string" },
+    en_concept_term: { type: "string" },
+    zh_community_focus: { type: "string" },
+    en_community_focus: { type: "string" },
+    cultural_gap_reason: { type: "string" },
+    zh_platforms_creators: { type: "string" },
+    en_platforms_creators: { type: "string" },
   },
 };
 
@@ -208,7 +249,20 @@ export async function POST(req: NextRequest) {
 - actionability: 普通人今天能上手度(0-100)
 - long_term_value: 值不值得长期投入(0-100)
 - info_gap: 国内外信息差(0-100)
-- risk_level: 盲目跟风踩坑风险(0-100)`;
+- risk_level: 盲目跟风踩坑风险(0-100)
+- support_label: 6-10字论证图「支撑节点」短标
+- attack_label: 6-10字论证图「反驳拆坑节点」短标
+- global_label: 6-10字论证图「海外对照节点」短标
+- fc1_claim / fc2_claim / fc3_claim: 拆解出的 3 条关键断言（Self-Ask，每条 12-26字）
+- fc1_status / fc2_status / fc3_status: 只能填 verified(已实证) | disputed(存在争议) | unverified(证据不足，严禁硬猜!)
+- fc1_evidence / fc2_evidence / fc3_evidence: 每条断言对应的真实依据或「还缺什么证据」(20-45字)
+- zh_concept_term: 中文社区本土语境关键词(4-12字)
+- en_concept_term: 海外英文社区地道对应概念词(英文，如 Prompt Injection / Capsule Wardrobe)
+- zh_community_focus: 中文知乎社区最关心的核心痛点与结论(35-65字)
+- en_community_focus: 海外英文社区(HN/YouTube/Reddit/GitHub等)的核心观点与关注点(35-65字)
+- cultural_gap_reason: 为什么中英两个社区的答案有温差？一句讲透(35-65字)
+- zh_platforms_creators: 国内推荐去哪看（写清平台如知乎/B站/小红书及高口碑博主方向，25-55字）
+- en_platforms_creators: 国外推荐去哪看（写清原版平台如YouTube/Pinterest/Instagram/HN及原版博主/频道方向，25-55字）`;
 
         const userPrompt = `【辩论议题】${topic}
 【提问者背景】${user.profession || "高成长知识探索者"}${user.subFocus ? ` · ${user.subFocus}` : ""}
@@ -232,6 +286,25 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           long_term_value: number;
           info_gap: number;
           risk_level: number;
+          support_label?: string;
+          attack_label?: string;
+          global_label?: string;
+          fc1_claim?: string;
+          fc1_status?: string;
+          fc1_evidence?: string;
+          fc2_claim?: string;
+          fc2_status?: string;
+          fc2_evidence?: string;
+          fc3_claim?: string;
+          fc3_status?: string;
+          fc3_evidence?: string;
+          zh_concept_term?: string;
+          en_concept_term?: string;
+          zh_community_focus?: string;
+          en_community_focus?: string;
+          cultural_gap_reason?: string;
+          zh_platforms_creators?: string;
+          en_platforms_creators?: string;
         }>(sysPrompt, userPrompt, {
           provider: user.aiProvider,
           modelName: user.aiModelName,
@@ -239,9 +312,9 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           apiKey: user.aiApiKey,
         }, {
           jsonSchema: ROUNDTABLE_SCHEMA,
-          timeoutMs: 48_000,
+          timeoutMs: 58_000,
           temperature: 0.4,
-          maxTokens: 1100,
+          maxTokens: 1650,
         });
 
         const consensusPct = Math.max(22, Math.min(82, Math.round(llm.data?.consensus_pct || 58)));
@@ -346,6 +419,98 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           .filter(Boolean)
           .join("\n");
 
+        const normStatus = (raw?: string): FactCheckClaim["status"] => {
+          const s = (raw || "").toLowerCase();
+          if (s.includes("verif") && !s.includes("un")) return "verified";
+          if (s.includes("disput") || s.includes("争议")) return "disputed";
+          return "unverified";
+        };
+
+        const argumentGraph: ArgumentGraphNode[] = [
+          {
+            id: "root",
+            kind: "claim",
+            label: topic.slice(0, 12),
+            detail: topic,
+          },
+          {
+            id: "sup1",
+            kind: "support",
+            label: (llm.data?.support_label || "主流看重趋势红利").trim().slice(0, 12),
+            detail: mainstreamSpeech,
+            source_idx: sources.length >= 1 ? 1 : undefined,
+          },
+          {
+            id: "atk1",
+            kind: "attack",
+            label: (llm.data?.attack_label || "亲历者拆隐性坑").trim().slice(0, 12),
+            detail: contrarianSpeech,
+            source_idx: sources.length >= 2 ? 2 : sources.length >= 1 ? 1 : undefined,
+          },
+          {
+            id: "glb1",
+            kind: "global",
+            label: (llm.data?.global_label || "海外一手实证对照").trim().slice(0, 12),
+            detail: globalSpeech,
+            source_idx: sources.length >= 3 ? 3 : undefined,
+          },
+        ];
+
+        const factChecks: FactCheckClaim[] = [
+          {
+            claim: (llm.data?.fc1_claim || `围绕「${topic.slice(0, 14)}」的主流利好在实操中成立`).trim().slice(0, 48),
+            status: normStatus(llm.data?.fc1_status || "verified"),
+            evidence: (llm.data?.fc1_evidence || "实搜信源中存在明确趋势与案例支持，但需满足前置适用条件。").trim().slice(0, 96),
+            source_idx: sources.length >= 1 ? 1 : undefined,
+          },
+          {
+            claim: (llm.data?.fc2_claim || "一线亲历者指出的隐性成本与避坑红线普遍存在").trim().slice(0, 48),
+            status: normStatus(llm.data?.fc2_status || "disputed"),
+            evidence: (llm.data?.fc2_evidence || "知乎高赞讨论与乐观宣传存在明显分歧，不同背景人群体感差异极大。").trim().slice(0, 96),
+            source_idx: sources.length >= 2 ? 2 : undefined,
+          },
+          {
+            claim: (llm.data?.fc3_claim || "普通个人直接照搬该做法的长期量化收益").trim().slice(0, 48),
+            status: normStatus(llm.data?.fc3_status || "unverified"),
+            evidence: (llm.data?.fc3_evidence || "当前实搜证据不足以给出统一量化数字（遵循缺证据绝不硬猜原则，建议先做小步实测）。").trim().slice(0, 96),
+          },
+        ];
+
+        const crossLingual: CrossLingualWorldView = {
+          zh_concept_term: (llm.data?.zh_concept_term || queries.zhQuery.slice(0, 14)).trim().slice(0, 20),
+          en_concept_term: (llm.data?.en_concept_term || queries.globalQuery.slice(0, 28)).trim().slice(0, 36),
+          zh_community_focus: (
+            llm.data?.zh_community_focus ||
+            `知乎中文社区围绕「${topic.slice(0, 18)}」重点讨论现实落地门槛、投入产出比以及一线亲历者的踩坑教训。`
+          )
+            .trim()
+            .slice(0, 140),
+          en_community_focus: (
+            llm.data?.en_community_focus ||
+            `海外英文社区（${queries.globalQuery}）更关注底层原理、公开实测数据与长期可复现的实践方法。`
+          )
+            .trim()
+            .slice(0, 140),
+          cultural_gap_reason: (
+            llm.data?.cultural_gap_reason ||
+            "中文社区更敏感于短期竞争焦虑与本土落地成本，海外社区更强调开源透明与一手实测，双边对照能快速滤掉单边偏见。"
+          )
+            .trim()
+            .slice(0, 140),
+          zh_platforms_creators: (
+            llm.data?.zh_platforms_creators ||
+            "知乎高赞专业答主（看长文复盘与避坑）、B站深度实测 UP 主、小红书精选实操笔记（注意筛掉引流营销号）"
+          )
+            .trim()
+            .slice(0, 110),
+          en_platforms_creators: (
+            llm.data?.en_platforms_creators ||
+            "YouTube 原版创作者长视频、Hacker News / Reddit 专业版块、GitHub / Pinterest 等一手原站（认准原版一手内容而非二次搬运）"
+          )
+            .trim()
+            .slice(0, 110),
+        };
+
         const collision: CognitiveCollisionView = {
           id: `col_${crypto.randomBytes(5).toString("hex")}`,
           topic,
@@ -366,6 +531,9 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           is_live_ai: llm.isRealLlm,
           radar_scores: radarScores,
           roundtable,
+          argument_graph: argumentGraph,
+          fact_checks: factChecks,
+          cross_lingual: crossLingual,
           created_at: new Date().toISOString(),
         };
 
@@ -389,6 +557,11 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
               sourcesJson: JSON.stringify(collision.sources),
               radarJson: JSON.stringify(radarScores),
               roundtableJson: JSON.stringify(roundtable),
+              analysisJson: JSON.stringify({
+                argument_graph: argumentGraph,
+                fact_checks: factChecks,
+                cross_lingual: crossLingual,
+              }),
               zhihuShareMd: collision.zhihu_share_md,
               provider: collision.provider,
               isLiveAi: collision.is_live_ai,
@@ -409,7 +582,14 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           }),
         ]);
 
-        send("complete", { collision, radar_scores: radarScores, roundtable });
+        send("complete", {
+          collision,
+          radar_scores: radarScores,
+          roundtable,
+          argument_graph: argumentGraph,
+          fact_checks: factChecks,
+          cross_lingual: crossLingual,
+        });
       } catch (err) {
         send("error", {
           error: err instanceof Error ? err.message : "实时圆桌对撞异常，请稍后重试",

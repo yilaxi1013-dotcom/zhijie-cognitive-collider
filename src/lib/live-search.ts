@@ -69,6 +69,16 @@ export function buildDualSearchQueries(rawInput: string): {
   // 构造国际检索词：若用户原话已有英文专词直接组合，否则做常见领域词映射到英文 + 保留核心词
   const enHints: string[] = [...enTokens];
   const mappings: Array<[RegExp, string]> = [
+    [/服装搭配|穿搭|衣品|造型|配色|时尚|风格/, "minimalist fashion styling outfit lookbook YouTube Pinterest"],
+    [/英语口语|学英语|英语听力|英语博主|背单词/, "English speaking fluency YouTube channels native podcast"],
+    [/提示词注入|越狱|安全漏洞|隐私上报|CLI/i, "AI CLI prompt injection security audit"],
+    [/蒸馏|开源模型|国模|SOTA|大模型|LLM|Agent/i, "LLM open weights benchmarks agent engineering"],
+    [/内卷|卷不动|学历贬值|考公|上岸/, "hyper-competition credential inflation career"],
+    [/35岁|裁员|失业|程序员|大厂|加班/, "tech layoffs ageism engineering career"],
+    [/独立开发|出海|一人公司|副业|SaaS/i, "indie hacker SaaS distribution revenue"],
+    [/机器人|具身智能|伦理|自动驾驶/, "humanoid robotics AI safety ethics regulation"],
+    [/汽车|新能源|关税|禁令|芯片|半导体/, "EV tariffs semiconductor supply chain policy"],
+    [/论文|造假|Nature|Science|科研|学术/i, "scientific reproducibility peer review research"],
     [/四级|六级|四六级/, "CET-6 China English exam"],
     [/雅思/, "IELTS preparation tips"],
     [/托福/, "TOEFL iBT preparation"],
@@ -85,7 +95,7 @@ export function buildDualSearchQueries(rawInput: string): {
     [/钢琴|吉他|音乐/, "piano practice conservatory"],
     [/烘焙|咖啡/, "specialty coffee baking"],
     [/量化|股票|基金|金融/, "quantitative finance CFA"],
-    [/黑客松|大模型|全栈|开源|ai/i, "AI agent open source GitHub"],
+    [/黑客松|全栈|开源|ai/i, "AI agent open source GitHub"],
     [/跨境|电商|亚马逊/, "cross border ecommerce Amazon TikTok"],
     [/省考|国考|公务员/, "public policy governance China"],
   ];

@@ -1,11 +1,13 @@
 {
   "name": "zhijie-cognitive-collider",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3006",
+    "postinstall": "prisma generate",
     "build": "prisma generate && next build",
-    "start": "next start -H 127.0.0.1 -p 3006",
+    "start": "node scripts/start-server.mjs",
+    "pack:aiworks": "powershell -ExecutionPolicy Bypass -File scripts/pack-aiworks.ps1",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:setup": "prisma generate && prisma db push",

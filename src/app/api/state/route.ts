@@ -10,6 +10,7 @@ import {
 import { AI_PROVIDER_PRESETS, maskApiKey, toAiModelConfigDTOAsync } from "@/lib/llm-router";
 import { selectHabitAwareQuote } from "@/lib/quotes-engine";
 import type {
+  CreatorPlatformRec,
   DailyQuoteView,
   DomainAdviceItem,
   DomainResourceLink,
@@ -20,6 +21,7 @@ import { fetchZhihuOfficialQuotas, getFilteredZhihuHotList } from "@/lib/zhihu-a
 
 interface PersistedBlueprintDossier {
   recommended_resources?: DomainResourceLink[];
+  recommended_creators?: CreatorPlatformRec[];
   past_papers?: DomainResourceLink[];
   popular_apps?: PopularAppRec[];
   practical_advice?: DomainAdviceItem[];
@@ -229,6 +231,18 @@ export async function GET() {
           parsedRoundtable = undefined;
         }
       }
+      let parsedAnalysis: {
+        argument_graph?: unknown;
+        fact_checks?: unknown;
+        cross_lingual?: unknown;
+      } | null = null;
+      if (c.analysisJson) {
+        try {
+          parsedAnalysis = JSON.parse(c.analysisJson);
+        } catch {
+          parsedAnalysis = null;
+        }
+      }
       return {
         id: c.id,
         topic: c.topic,
@@ -246,6 +260,9 @@ export async function GET() {
         sources: JSON.parse(c.sourcesJson || "[]"),
         radar_scores: parsedRadar,
         roundtable: parsedRoundtable,
+        argument_graph: parsedAnalysis?.argument_graph,
+        fact_checks: parsedAnalysis?.fact_checks,
+        cross_lingual: parsedAnalysis?.cross_lingual,
         zhihu_share_md: c.zhihuShareMd,
         provider: c.provider,
         is_live_ai: c.isLiveAi,
@@ -263,6 +280,7 @@ export async function GET() {
       created_at: m.createdAt.toISOString(),
     })),
     authoritative_resources: authoritativeResources,
+    recommended_creators: persistedDossier?.recommended_creators || [],
     past_papers: pastPapers,
     popular_apps: popularApps,
     practical_advice: practicalAdvice,

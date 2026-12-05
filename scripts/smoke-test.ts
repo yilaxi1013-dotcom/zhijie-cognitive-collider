@@ -99,14 +99,20 @@ async function run() {
     provider: string;
     sources: Array<{ url: string }>;
     radar_scores?: { hype_bubble: number; info_gap: number };
+    argument_graph?: Array<{ kind: string; label: string }>;
+    fact_checks?: Array<{ claim: string; status: string }>;
+    cross_lingual?: { zh_concept_term: string; en_concept_term: string };
   };
   assert.equal(col.is_live_ai, true, "圆桌对撞必须由真大模型实时生成");
   assert.equal(col.consensus_pct + col.contrarian_pct, 100);
   assert.ok(col.radar_scores && col.radar_scores.hype_bubble > 0, "应生成 5 维认知雷达评分");
+  assert.ok(Array.isArray(col.argument_graph) && col.argument_graph.length >= 4, "应生成 4 节点交互式论证攻防图");
+  assert.ok(Array.isArray(col.fact_checks) && col.fact_checks.length >= 3, "应生成 3 条 Self-Ask 断言事实核查");
+  assert.ok(col.cross_lingual && col.cross_lingual.en_concept_term.length >= 2, "应生成中英两个世界概念对齐");
   assert.ok(col.zhihu_share_md.includes("【知界 · AI 圆桌对撞】"));
   assert.ok(col.sources.some((s) => s.url.includes("zhihu.com")));
   console.log(
-    `[PASS] 3. SSE 多智能体检索 × 三方专家圆桌直播通过: 「${topHot.title.slice(0, 20)}…」 共识${col.consensus_pct}%/反共识${col.contrarian_pct}% (${col.provider}, 步骤=${stepEvents.length}, 专家=${turnEvents.length}, 信源=${col.sources.length}条)`
+    `[PASS] 3. SSE 多智能体圆桌 + 论证攻防图(${col.argument_graph.length}节点) + Self-Ask核查(${col.fact_checks.length}条) + 中英双世界(${col.cross_lingual.zh_concept_term}⇄${col.cross_lingual.en_concept_term}) 通过`
   );
 
   // 4. 用户亲自下场「质问/追问圆桌反方专家」+ 追问记录真持久化 + 勾选微行动
@@ -143,8 +149,13 @@ async function run() {
   assert.ok((bpRes.json.blueprint.live_sources_count ?? 0) >= 2);
   assert.ok(bpRes.json.blueprint.viewpoint_collision?.contrarian);
   assert.ok(bpRes.json.blueprint.popular_apps.length >= 3);
+  assert.ok(
+    Array.isArray(bpRes.json.blueprint.recommended_creators) &&
+      bpRes.json.blueprint.recommended_creators.length >= 2,
+    "探索定制必须返回国内外平台与高口碑博主推荐"
+  );
   console.log(
-    `[PASS] 5. 深度探索定制(法语 DELF B2)真 AI + 知乎口碑实时分析通过: provider=${bpRes.json.blueprint.ai_provider}, 联网=${bpRes.json.blueprint.live_sources_count}源`
+    `[PASS] 5. 深度探索定制(法语 DELF B2)真 AI + 知乎口碑 + 国内外博主(${bpRes.json.blueprint.recommended_creators.length}位)实时分析通过`
   );
 
   // 6. 确认方案落盘 + 自动生成首张主题对撞卡 + 实时双轨巡检

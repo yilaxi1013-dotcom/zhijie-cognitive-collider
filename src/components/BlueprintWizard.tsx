@@ -24,19 +24,24 @@ import { ObservatoryRadarArt } from "./Instruments";
 
 const PERSONA_PRESETS = [
   {
-    tag: "大湾区 AI 开发",
-    dot: "bg-[#0066FF]",
-    text: "我是粤港澳大湾区独立开发者，正在打造 AI Agent 产品并参加知乎黑客松 S3，请结合知乎高赞实战经验与海外 Hacker News / GitHub 一手动态，给我避坑建议、热门开发工具排行和每周推进计划。",
+    tag: "服装搭配·国内外",
+    dot: "bg-rose-500",
+    text: "我想系统提升服装搭配和日常审美，请区分国内平台（知乎/B站/小红书）和国外平台（YouTube/Pinterest/Instagram），给我推荐高口碑不恰饭的国内外博主、穿搭工具软件、避坑建议与每周练习计划。",
   },
   {
-    tag: "英语六级 550+",
+    tag: "学英语·宝藏博主",
     dot: "bg-sky-500",
-    text: "我要冲刺今年英语六级 CET-6 考到 550+，请帮我穿透知乎高赞避坑经验，提供实用提分建议、近 5 年官方样卷与真题入口、大学生使用人数最多的背词和听力软件排行，以及国内+国际双轨资讯。",
+    text: "我想系统学好英语口语和听力，请区分国内外平台给我推荐最靠谱的英语博主（B站/知乎 vs YouTube/Podcast）、大学生使用最多的软件排行、历年真题和避开哑巴英语的实战建议。",
+  },
+  {
+    tag: "大湾区 AI 开发",
+    dot: "bg-[#0066FF]",
+    text: "我是粤港澳大湾区独立开发者，正在打造 AI Agent 产品并参加知乎黑客松 S3，请结合知乎高赞实战经验与海外 Hacker News / GitHub / YouTube 原版博主，给我避坑建议、热门开发工具排行和每周推进计划。",
   },
   {
     tag: "法语 DELF B2",
     dot: "bg-violet-500",
-    text: "我准备冲刺法语 DELF B2 考试，每天投入 1-2 小时，请结合知乎法语高赞亲历者经验与法国官方一手资料，给我提分避坑建议、历年真题入口、最热门法语学习软件排行和分阶段计划。",
+    text: "我准备冲刺法语 DELF B2 考试，每天投入 1-2 小时，请结合知乎法语高赞亲历者经验与法国官方一手资料，给我国内外法语博主推荐、提分避坑建议、历年真题入口和热门学习软件排行。",
   },
   {
     tag: "考研 408",
@@ -46,22 +51,12 @@ const PERSONA_PRESETS = [
   {
     tag: "雅思 7.5",
     dot: "bg-indigo-500",
-    text: "我在备考雅思 A 类学术目标 7.5 分，请结合知乎高分亲历者避坑经验与剑桥/British Council 国际官网，给出官方样题、热门备考软件排行和听说读写周计划。",
+    text: "我在备考雅思 A 类学术目标 7.5 分，请结合知乎高分亲历者避坑经验与剑桥/YouTube 原版雅思博主，给出官方样题、热门备考软件排行和听说读写周计划。",
   },
   {
     tag: "10K 精英赛 PB",
     dot: "bg-emerald-500",
-    text: "我热爱中长跑竞速，准备冲击 10 公里精英赛刷新 PB，请彻底区分短跑与全马！结合知乎跑圈实测与海外配速科学，给我推 10K 赛事日历、主流跑步软件对比与乳酸阈值间歇计划。",
-  },
-  {
-    tag: "短跑 100m 爆发",
-    dot: "bg-teal-500",
-    text: "我主练短跑 100 米和 200 米爆发力，请彻底区分长跑和短跑！结合知乎田径专业答主与世界田联钻石联赛资讯，给我起跑极速课表、计时工具与防腘绳肌拉伤建议。",
-  },
-  {
-    tag: "马拉松防撞墙",
-    dot: "bg-amber-500",
-    text: "我在备战半程/全程马拉松长跑，需要盯紧国内外金标马拉松报名窗口，结合知乎老马避坑贴与海外补给研究，给我主流跑步软件推荐、12 周有氧 LSD 计划与 30 公里防撞墙策略。",
+    text: "我热爱中长跑竞速，准备冲击 10 公里精英赛刷新 PB，请彻底区分短跑与全马！结合知乎跑圈实测与海外配速科学，给我推国内外跑步博主、10K 赛事日历、主流跑步软件对比与间歇计划。",
   },
 ];
 
@@ -517,6 +512,50 @@ export function BlueprintWizard({
                         </div>
                         <p className="text-[11px] leading-[1.65] text-slate-600">{adv.detail}</p>
                       </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* 1.5 国内外平台 & 高口碑宝藏博主推荐（区分国内知乎/B站/小红书 vs 国外 YouTube/Pinterest/Instagram） */}
+              {blueprint.recommended_creators && blueprint.recommended_creators.length > 0 && (
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[13.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-[#0066FF]" />
+                      国内外宝藏平台与博主
+                    </h2>
+                    <span className="text-[10px] text-slate-400">国内 × 海外原版直达</span>
+                  </div>
+                  <div className="space-y-2">
+                    {blueprint.recommended_creators.map((c, idx) => (
+                      <a
+                        key={c.name + idx}
+                        href={c.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block rounded-[18px] crystal-card p-3 space-y-1.5 hover:shadow-md transition tactile-press"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <RegionPill region={c.region} />
+                            <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[9.5px] shrink-0">
+                              {c.platform}
+                            </span>
+                            <span className="text-[12px] font-semibold text-[#0F172A] truncate">
+                              {c.name}
+                            </span>
+                          </div>
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        </div>
+                        <div className="text-[10.5px] font-medium text-[#0052CC]">
+                          擅长：{c.specialty}
+                        </div>
+                        <p className="text-[10.5px] leading-[1.55] text-slate-600">
+                          <span className="font-semibold text-slate-800">防踩坑理由：</span>
+                          {c.why_trust}
+                        </p>
+                      </a>
                     ))}
                   </div>
                 </section>

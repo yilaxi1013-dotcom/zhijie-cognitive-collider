@@ -60,6 +60,15 @@ export interface PopularAppRec {
   region: "domestic" | "global";
 }
 
+export interface CreatorPlatformRec {
+  name: string;
+  platform: string;       // 如：知乎 / B站 / 小红书 / YouTube / Instagram / Pinterest / Podcast
+  region: "domestic" | "global";
+  specialty: string;      // 擅长方向（如：男装极简穿搭 / 美式口语连读）
+  why_trust: string;      // 为什么值得看（避开营销搬运号的原因）
+  url: string;            // 平台直达或可验证检索链接
+}
+
 export interface DomainAdviceItem {
   title: string;
   detail: string;
@@ -126,6 +135,31 @@ export interface CognitiveRadarScores {
   risk_level: number;      // 隐性风险 0-100
 }
 
+export interface ArgumentGraphNode {
+  id: string;
+  kind: "claim" | "support" | "attack" | "global";
+  label: string;        // 6-12字节点短标
+  detail: string;       // 具体论点或反驳证据
+  source_idx?: number;  // 绑定的真实信源编号 [1..N]
+}
+
+export interface FactCheckClaim {
+  claim: string;        // 被拆解出的原子断言（Self-Ask）
+  status: "verified" | "disputed" | "unverified";
+  evidence: string;     // 实搜证据或「缺什么证据」说明
+  source_idx?: number;
+}
+
+export interface CrossLingualWorldView {
+  zh_concept_term: string;      // 中文知乎语境词（如「内卷」「AI 提示词注入」）
+  en_concept_term: string;      // 英文海外本土概念词（如 "Credential Inflation" / "Prompt Injection"）
+  zh_community_focus: string;   // 知乎中文社区最关心的核心痛点/讨论焦点
+  en_community_focus: string;   // 海外英文社区（HN/GitHub/Reddit）的核心焦点
+  cultural_gap_reason: string;  // 「为什么两边答案差这么多？」结构性温差解析
+  zh_platforms_creators?: string; // 国内推荐去哪看（知乎/B站/小红书等方向与代表博主类型）
+  en_platforms_creators?: string; // 国外推荐去哪看（YouTube/Pinterest/Instagram/HN等原版频道方向）
+}
+
 export interface CognitiveCollisionView {
   id: string;
   topic: string;
@@ -146,6 +180,9 @@ export interface CognitiveCollisionView {
   is_live_ai: boolean;
   radar_scores?: CognitiveRadarScores;
   roundtable?: DebateTurn[];
+  argument_graph?: ArgumentGraphNode[];
+  fact_checks?: FactCheckClaim[];
+  cross_lingual?: CrossLingualWorldView;
   created_at: string;
 }
 
@@ -188,6 +225,7 @@ export interface BlueprintDraft {
   radars: BlueprintRadarDraft[];
   campaigns: BlueprintCampaignDraft[];
   recommended_resources?: DomainResourceLink[];
+  recommended_creators?: CreatorPlatformRec[];
   past_papers?: DomainResourceLink[];
   popular_apps?: PopularAppRec[];
   practical_advice?: DomainAdviceItem[];

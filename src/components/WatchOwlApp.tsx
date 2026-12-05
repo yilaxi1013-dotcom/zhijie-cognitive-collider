@@ -38,6 +38,7 @@ import type {
   AiMessageView,
   AiModelConfig,
   CognitiveCollisionView,
+  CreatorPlatformRec,
   DailyQuoteView,
   DebateTurn,
   DomainAdviceItem,
@@ -119,6 +120,7 @@ interface AppStateDTO {
   collisions: CognitiveCollisionView[];
   ai_messages: AiMessageView[];
   authoritative_resources: DomainResourceLink[];
+  recommended_creators?: CreatorPlatformRec[];
   past_papers: DomainResourceLink[];
   popular_apps: PopularAppRec[];
   practical_advice: DomainAdviceItem[];
@@ -2031,6 +2033,53 @@ export function WatchOwlApp() {
                               </div>
                               <p className="text-[11px] leading-[1.6] text-slate-600">{adv.detail}</p>
                             </div>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {state.recommended_creators && state.recommended_creators.length > 0 && (
+                      <section className="space-y-2">
+                        <h3 className="text-[12.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
+                          <Globe className="w-3.5 h-3.5 text-[#0066FF]" />
+                          国内外平台与高口碑博主推荐
+                        </h3>
+                        <div className="space-y-2">
+                          {state.recommended_creators.map((c, idx) => (
+                            <a
+                              key={c.name + idx}
+                              href={c.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="block rounded-[18px] bg-slate-50 border border-slate-200/70 p-3 space-y-1 hover:bg-slate-100/80 transition"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className={`px-1 py-0.5 rounded text-[8.5px] font-semibold shrink-0 ${
+                                      c.region === "global"
+                                        ? "bg-indigo-50 text-indigo-600"
+                                        : "bg-emerald-50 text-emerald-700"
+                                    }`}
+                                  >
+                                    {c.region === "global" ? "国外" : "国内"}
+                                  </span>
+                                  <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[9px] font-semibold text-slate-700 shrink-0">
+                                    {c.platform}
+                                  </span>
+                                  <span className="text-[11.5px] font-semibold text-[#0F172A] truncate">
+                                    {c.name}
+                                  </span>
+                                </div>
+                                <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              </div>
+                              <div className="text-[10.5px] font-medium text-[#0052CC]">
+                                {c.specialty}
+                              </div>
+                              <div className="text-[10px] text-slate-600 leading-relaxed">
+                                {c.why_trust}
+                              </div>
+                            </a>
                           ))}
                         </div>
                       </section>

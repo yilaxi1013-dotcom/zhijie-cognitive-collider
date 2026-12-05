@@ -23,16 +23,354 @@ import {
 } from "lucide-react";
 import { renderCollisionPosterDataUrl } from "@/lib/poster-generator";
 import type {
+  ArgumentGraphNode,
   CognitiveCollisionView,
   CognitiveRadarScores,
+  CrossLingualWorldView,
   DebateTurn,
   DomainResourceLink,
+  FactCheckClaim,
 } from "@/lib/types";
 
 interface AgentStepLog {
   phase: string;
   agent: string;
   message: string;
+}
+
+/**
+ * 交互式 SVG 论证攻防图（Claim → Support ↔ Attack ↔ Global Counter）
+ * 借鉴 ACL 2025 Debate-Augmented-RAG 与 Socratic-Council：把争论拆成可点击质证的结构化节点，每个节点绑定真实原帖！
+ */
+function ArgumentAttackGraph({
+  nodes,
+  sources,
+}: {
+  nodes: ArgumentGraphNode[];
+  sources: DomainResourceLink[];
+}) {
+  const [selectedId, setSelectedId] = useState<string>(nodes[2]?.id || nodes[0]?.id || "root");
+  const root = nodes.find((n) => n.kind === "claim") || nodes[0];
+  const sup = nodes.find((n) => n.kind === "support") || nodes[1];
+  const atk = nodes.find((n) => n.kind === "attack") || nodes[2];
+  const glb = nodes.find((n) => n.kind === "global") || nodes[3];
+  const active = nodes.find((n) => n.id === selectedId) || atk || root;
+  const boundSource =
+    active?.source_idx && sources[active.source_idx - 1]
+      ? sources[active.source_idx - 1]
+      : null;
+
+  const layout = [
+    root ? { node: root, x: 164, y: 34, fill: "#0F1117", stroke: "#0066FF", txt: "#FFFFFF", tag: "核心议题" } : null,
+    sup ? { node: sup, x: 56, y: 126, fill: "#EFF6FF", stroke: "#0066FF", txt: "#0052CC", tag: "支持论据" } : null,
+    atk ? { node: atk, x: 164, y: 142, fill: "#FFFBEB", stroke: "#F59E0B", txt: "#B45309", tag: "反驳拆坑" } : null,
+    glb ? { node: glb, x: 272, y: 126, fill: "#ECFDF5", stroke: "#10B981", txt: "#047857", tag: "海外对照" } : null,
+  ].filter((x): x is NonNullable<typeof x> => Boolean(x));
+
+  return (
+    <div className="rounded-[20px] bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-[#0F172A]">
+          论证攻防图（点击节点查验依据）
+        </span>
+        <span className="text-[9.5px] font-mono text-[#0066FF] bg-blue-50 px-1.5 py-0.5 rounded-full">
+          Claim → Support ↔ Attack
+        </span>
+      </div>
+
+      <svg viewBox="0 0 328 182" className="w-full h-[164px] select-none">
+        {/* 支撑 / 反驳 / 海外对照连线 */}
+        {root && sup && (
+          <>
+            <line x1={164} y1={52} x2={56} y2={106} stroke="#0066FF" strokeWidth="1.6" />
+            <text x={94} y={76} fontSize="8.5" fill="#0066FF" fontWeight="600" textAnchor="middle">
+              支撑
+            </text>
+          </>
+        )}
+        {root && atk && (
+          <>
+            <line x1={164} y1={52} x2={164} y2={122} stroke="#F59E0B" strokeWidth="2" strokeDasharray="4 3" />
+            <text x={184} y={88} fontSize="8.5" fill="#D97706" fontWeight="700">
+              ✕ 质证
+            </text>
+          </>
+        )}
+        {root && glb && (
+          <>
+            <line x1={164} y1={52} x2={272} y2={106} stroke="#10B981" strokeWidth="1.6" strokeDasharray="3 3" />
+            <text x={234} y={76} fontSize="8.5" fill="#059669" fontWeight="600" textAnchor="middle">
+              海外对照
+            </text>
+          </>
+        )}
+        {/* 支撑与反驳之间的互相攻防弧线 */}
+        {sup && atk && (
+          <path
+            d="M 88 134 Q 112 152 132 146"
+            fill="none"
+            stroke="#EF4444"
+            strokeWidth="1.3"
+            strokeDasharray="2 2"
+          />
+        )}
+
+        {layout.map((item) => {
+          const isSel = active?.id === item.node.id;
+          const isRoot = item.node.kind === "claim";
+          const w = isRoot ? 156 : 94;
+          const h = isRoot ? 34 : 38;
+          return (
+            <g
+              key={item.node.id}
+              onClick={() => setSelectedId(item.node.id)}
+              className="cursor-pointer"
+            >
+              <rect
+                x={item.x - w / 2}
+                y={item.y - h / 2}
+                width={w}
+                height={h}
+                rx={12}
+                fill={isSel && !isRoot ? item.stroke : item.fill}
+                stroke={item.stroke}
+                strokeWidth={isSel ? 2.2 : 1.2}
+              />
+              <text
+                x={item.x}
+                y={item.y - 2}
+                textAnchor="middle"
+                fontSize="8"
+                fontWeight="700"
+                fill={isSel && !isRoot ? "rgba(255,255,255,0.85)" : isRoot ? "#38BDF8" : item.txt}
+              >
+                {item.tag}
+                {item.node.source_idx ? ` [${item.node.source_idx}]` : ""}
+              </text>
+              <text
+                x={item.x}
+                y={item.y + 11}
+                textAnchor="middle"
+                fontSize="9"
+                fontWeight="600"
+                fill={isSel && !isRoot ? "#FFFFFF" : isRoot ? "#FFFFFF" : "#0F172A"}
+              >
+                {item.node.label.slice(0, isRoot ? 12 : 8)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      {active && (
+        <div className="rounded-[14px] bg-white border border-slate-200/80 p-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[#0F172A]">{active.label}</span>
+            {boundSource && (
+              <a
+                href={boundSource.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#0066FF] text-[9.5px] font-semibold shrink-0"
+              >
+                原帖 [{active.source_idx}] <ExternalLink className="w-2.5 h-2.5" />
+              </a>
+            )}
+          </div>
+          <p className="text-[11px] leading-[1.6] text-slate-600">{active.detail}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Self-Ask 原子断言核查表（借鉴「缺证据绝不硬猜」原则：已实证 / 存在争议 / 证据不足）
+ */
+function FactCheckAuditList({
+  checks,
+  sources,
+}: {
+  checks: FactCheckClaim[];
+  sources: DomainResourceLink[];
+}) {
+  const statusBadge = (s: FactCheckClaim["status"]) => {
+    if (s === "verified") {
+      return {
+        label: "已实证",
+        cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        dot: "bg-emerald-500",
+      };
+    }
+    if (s === "disputed") {
+      return {
+        label: "存在争议",
+        cls: "bg-amber-50 text-amber-700 border-amber-200",
+        dot: "bg-amber-500",
+      };
+    }
+    return {
+      label: "证据不足·不硬猜",
+      cls: "bg-slate-100 text-slate-600 border-slate-200",
+      dot: "bg-slate-400",
+    };
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-[11.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          Self-Ask 断言逐条查证
+        </span>
+        <span className="text-[9.5px] text-slate-400">无实据就诚实标缺口</span>
+      </div>
+      <div className="space-y-2">
+        {checks.map((fc, idx) => {
+          const st = statusBadge(fc.status);
+          const refSrc = fc.source_idx ? sources[fc.source_idx - 1] : null;
+          return (
+            <div
+              key={fc.claim + idx}
+              className="rounded-[16px] bg-white border border-slate-200/80 p-3 space-y-1.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-[11.5px] font-semibold text-[#0F172A] leading-snug">
+                  {fc.claim}
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9.5px] font-semibold shrink-0 ${st.cls}`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                  {st.label}
+                </span>
+              </div>
+              <p className="text-[10.5px] leading-[1.58] text-slate-600">{fc.evidence}</p>
+              {refSrc && (
+                <a
+                  href={refSrc.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[9.5px] font-medium text-[#0066FF] hover:underline"
+                >
+                  依据 [{fc.source_idx}] {refSrc.title.slice(0, 26)}…
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 「中英两个世界」跨语言概念对齐与温差对照 + 国内外平台/博主指路
+ */
+function TwoWorldsComparison({
+  data,
+  topic,
+}: {
+  data: CrossLingualWorldView;
+  topic: string;
+}) {
+  const zhSearchUrl = `https://www.zhihu.com/search?type=content&q=${encodeURIComponent(
+    data.zh_concept_term || topic.slice(0, 24)
+  )}`;
+  const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    data.en_concept_term || topic.slice(0, 24)
+  )}`;
+
+  return (
+    <div className="space-y-3 app-sheet">
+      {/* 概念对齐胶囊 */}
+      <div className="rounded-[18px] bg-gradient-to-r from-[#0F172A] via-[#12203E] to-[#0F2A2A] text-white p-3.5 space-y-1.5">
+        <div className="text-[9.5px] font-mono text-sky-300 uppercase tracking-wider">
+          跨语言本土概念对齐 · 同一问题的两个世界
+        </div>
+        <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
+          <span className="px-2 py-0.5 rounded-lg bg-white/15 text-sky-200 truncate">
+            中文：{data.zh_concept_term}
+          </span>
+          <span className="text-amber-300 shrink-0">⇄</span>
+          <span className="px-2 py-0.5 rounded-lg bg-emerald-400/20 text-emerald-200 truncate font-mono text-[11px]">
+            EN: {data.en_concept_term}
+          </span>
+        </div>
+      </div>
+
+      {/* 左右并排双语社区对照 */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-[16px] bg-blue-50/75 border border-blue-200/70 p-3 space-y-1.5">
+          <div className="text-[10.5px] font-semibold text-[#0066FF]">知乎中文社区焦点</div>
+          <p className="text-[11px] leading-[1.6] text-slate-700">{data.zh_community_focus}</p>
+        </div>
+        <div className="rounded-[16px] bg-emerald-50/75 border border-emerald-200/70 p-3 space-y-1.5">
+          <div className="text-[10.5px] font-semibold text-emerald-700">海外英文社区焦点</div>
+          <p className="text-[11px] leading-[1.6] text-slate-700">{data.en_community_focus}</p>
+        </div>
+      </div>
+
+      {/* 结构性温差解析 */}
+      <div className="rounded-[16px] bg-amber-50/85 border border-amber-200/80 p-3 space-y-1">
+        <div className="text-[10.5px] font-semibold text-amber-800 inline-flex items-center gap-1">
+          <Sparkles className="w-3 h-3" /> 为什么两边答案差这么多？
+        </div>
+        <p className="text-[11.5px] leading-[1.65] text-slate-800">{data.cultural_gap_reason}</p>
+      </div>
+
+      {/* 国内外推荐平台与原版博主指路 */}
+      {(data.zh_platforms_creators || data.en_platforms_creators) && (
+        <div className="rounded-[18px] bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
+          <div className="text-[11px] font-semibold text-[#0F172A] inline-flex items-center gap-1">
+            <Globe className="w-3.5 h-3.5 text-[#0066FF]" />
+            想继续深挖？国内外平台与高口碑博主指路
+          </div>
+          {data.zh_platforms_creators && (
+            <div className="rounded-[12px] bg-white border border-slate-200/70 p-2.5 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                  国内平台与博主
+                </span>
+                <a
+                  href={zhSearchUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-[#0066FF]"
+                >
+                  去知乎搜 <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </div>
+              <p className="text-[10.5px] leading-[1.58] text-slate-600">
+                {data.zh_platforms_creators}
+              </p>
+            </div>
+          )}
+          {data.en_platforms_creators && (
+            <div className="rounded-[12px] bg-white border border-slate-200/70 p-2.5 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
+                  国外原版平台与频道
+                </span>
+                <a
+                  href={ytSearchUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-indigo-600"
+                >
+                  去 YouTube 搜 <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </div>
+              <p className="text-[10.5px] leading-[1.58] text-slate-600">
+                {data.en_platforms_creators}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -178,6 +516,7 @@ export function RoundtableTheaterDrawer({
 }) {
   const [copied, setCopied] = useState(false);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  const [drawerTab, setDrawerTab] = useState<"debate" | "graph" | "worlds">("debate");
   const [challengeRole, setChallengeRole] = useState<"contrarian" | "mainstream" | "global">("contrarian");
   const [challengeText, setChallengeText] = useState("");
   const [challenging, setChallenging] = useState(false);
@@ -186,6 +525,7 @@ export function RoundtableTheaterDrawer({
 
   useEffect(() => {
     setPosterUrl(null);
+    setDrawerTab("debate");
   }, [collision?.id, open]);
 
   const effectiveTurns: DebateTurn[] =
@@ -213,6 +553,76 @@ export function RoundtableTheaterDrawer({
           long_term_value: 81,
           info_gap: 78,
           risk_level: Math.min(88, Math.max(30, collision.contrarian_pct + 14)),
+        }
+      : null);
+
+  const effectiveGraph: ArgumentGraphNode[] =
+    collision?.argument_graph && collision.argument_graph.length >= 3
+      ? collision.argument_graph
+      : collision
+      ? [
+          { id: "root", kind: "claim", label: collision.topic.slice(0, 12), detail: collision.topic },
+          {
+            id: "sup1",
+            kind: "support",
+            label: "主流趋势利好",
+            detail: collision.mainstream_view,
+            source_idx: effectiveSources.length >= 1 ? 1 : undefined,
+          },
+          {
+            id: "atk1",
+            kind: "attack",
+            label: "亲历者反驳避坑",
+            detail: collision.contrarian_view,
+            source_idx: effectiveSources.length >= 2 ? 2 : 1,
+          },
+          {
+            id: "glb1",
+            kind: "global",
+            label: "海外一手对照",
+            detail: collision.global_gap_view,
+            source_idx: effectiveSources.length >= 3 ? 3 : undefined,
+          },
+        ]
+      : [];
+
+  const effectiveFactChecks: FactCheckClaim[] =
+    collision?.fact_checks && collision.fact_checks.length > 0
+      ? collision.fact_checks
+      : collision
+      ? [
+          {
+            claim: `围绕「${collision.topic.slice(0, 14)}」的主流机会具备现实基础`,
+            status: "verified",
+            evidence: "实搜信源中有相关行业与实践支持，但需要匹配个人前置条件。",
+            source_idx: effectiveSources.length >= 1 ? 1 : undefined,
+          },
+          {
+            claim: "一线亲历者提出的隐性门槛与踩坑风险",
+            status: "disputed",
+            evidence: "知乎高赞讨论与乐观预期存在明显温差，建议结合自身预算实测。",
+            source_idx: effectiveSources.length >= 2 ? 2 : undefined,
+          },
+          {
+            claim: "普通个人照搬后的长期量化回报率",
+            status: "unverified",
+            evidence: "实搜资料未提供统一长期跟踪样本（无实据不硬猜，建议先用 5 分钟微行动自检）。",
+          },
+        ]
+      : [];
+
+  const effectiveTwoWorlds: CrossLingualWorldView | null =
+    collision?.cross_lingual ||
+    (collision
+      ? {
+          zh_concept_term: collision.blindspot_tag || collision.topic.slice(0, 10),
+          en_concept_term: "Cross-Community Evidence View",
+          zh_community_focus: collision.contrarian_view,
+          en_community_focus: collision.global_gap_view,
+          cultural_gap_reason:
+            "中文知乎社区更关注本土竞争门槛与亲历者踩坑成本，海外英文社区更聚焦一手方法论与公开实测，并排对照可快速消解单边焦虑。",
+          zh_platforms_creators: "知乎高赞专业答主、B站深度实操长视频 UP 主、小红书避坑实测笔记",
+          en_platforms_creators: "YouTube 原版创作者频道、Hacker News / Reddit 垂直板块、GitHub / Pinterest 一手站",
         }
       : null);
 
@@ -481,8 +891,51 @@ export function RoundtableTheaterDrawer({
               </div>
             )}
 
-            {/* 阶段 3：三方 AI 专家圆桌现场交锋辩论 */}
-            {effectiveTurns.length > 0 && (
+            {/* 三视角技术剖析切换栏（圆桌交锋 | 论证与核查 | 中英两个世界） */}
+            {collision && !streaming && (
+              <div className="crystal-track rounded-full p-1 grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { id: "debate" as const, label: "圆桌交锋" },
+                    { id: "graph" as const, label: "论证与核查" },
+                    { id: "worlds" as const, label: "中英两个世界" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setDrawerTab(t.id)}
+                    className={`py-1.5 rounded-full text-[11px] transition tactile-press ${
+                      drawerTab === t.id
+                        ? "crystal-pill-active text-[#0F172A] font-semibold"
+                        : "text-slate-500 hover:text-[#0F172A]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* 视角 2：论证攻防图 + Self-Ask 断言事实核查 */}
+            {collision && !streaming && drawerTab === "graph" && (
+              <div className="space-y-3.5 app-sheet">
+                {effectiveGraph.length > 0 && (
+                  <ArgumentAttackGraph nodes={effectiveGraph} sources={effectiveSources} />
+                )}
+                {effectiveFactChecks.length > 0 && (
+                  <FactCheckAuditList checks={effectiveFactChecks} sources={effectiveSources} />
+                )}
+              </div>
+            )}
+
+            {/* 视角 3：中英两个世界（跨语言概念对齐 + 国内外平台/原版博主指路） */}
+            {collision && !streaming && drawerTab === "worlds" && effectiveTwoWorlds && (
+              <TwoWorldsComparison data={effectiveTwoWorlds} topic={collision.topic} />
+            )}
+
+            {/* 视角 1：三方 AI 专家圆桌现场交锋辩论 */}
+            {(streaming || drawerTab === "debate") && effectiveTurns.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
@@ -532,7 +985,7 @@ export function RoundtableTheaterDrawer({
             )}
 
             {/* 阶段 4：5 维认知诊断雷达图 + 曜黑裁决金句卡 + 微行动 */}
-            {collision && !streaming && (
+            {collision && !streaming && drawerTab === "debate" && (
               <div className="space-y-3 app-sheet">
                 {effectiveRadar && <FiveDimCognitiveRadar scores={effectiveRadar} />}
 

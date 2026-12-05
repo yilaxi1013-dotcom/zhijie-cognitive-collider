@@ -15,6 +15,7 @@ import type {
   BlueprintRadarDraft,
   CampaignStage,
   CoachTone,
+  CreatorPlatformRec,
   DomainAdviceItem,
   DomainResourceLink,
   PopularAppRec,
@@ -157,6 +158,130 @@ function groundVerifiedUrl(
   return `https://cn.bing.com/search?q=${encodeURIComponent(title.slice(0, 48))}`;
 }
 
+function buildCreatorPlatformUrl(name: string, platform: string, fallbackTopic: string): string {
+  const q = encodeURIComponent((name || fallbackTopic).trim().slice(0, 42));
+  const p = (platform || "").toLowerCase();
+  if (/知乎|zhihu/.test(p)) return `https://www.zhihu.com/search?type=people&q=${q}`;
+  if (/b站|bilibili|哔哩/.test(p)) return `https://search.bilibili.com/all?keyword=${q}`;
+  if (/小红书|xiaohongshu|rednote/.test(p)) return `https://www.xiaohongshu.com/search_result?keyword=${q}`;
+  if (/youtube|油管/.test(p)) return `https://www.youtube.com/results?search_query=${q}`;
+  if (/pinterest/.test(p)) return `https://www.pinterest.com/search/pins/?q=${q}`;
+  if (/github/.test(p)) return `https://github.com/search?q=${q}`;
+  if (/reddit/.test(p)) return `https://www.reddit.com/search/?q=${q}`;
+  if (/instagram|ins\b/.test(p)) return `https://cn.bing.com/search?q=instagram+${q}`;
+  if (/podcast|播客|小宇宙/.test(p)) return `https://cn.bing.com/search?q=podcast+${q}`;
+  return `https://cn.bing.com/search?q=${encodeURIComponent(`${platform} ${name}`.slice(0, 48))}`;
+}
+
+function buildFallbackCreators(topic: string): CreatorPlatformRec[] {
+  if (/服装|穿搭|造型|衣品|时尚/.test(topic)) {
+    return [
+      {
+        name: "知乎男装/女装高赞穿搭专栏",
+        platform: "知乎",
+        region: "domestic",
+        specialty: "身材比例、版型面料与基础款胶囊衣橱",
+        why_trust: "长文拆解版型与面料成分，少恰饭，适合建立底层穿搭审美",
+        url: buildCreatorPlatformUrl("穿搭 版型 面料 胶囊衣橱", "知乎", topic),
+      },
+      {
+        name: "B站/小红书同体型实穿测评 UP 主",
+        platform: "B站",
+        region: "domestic",
+        specialty: "按身高体重对号入座的平价/通勤搭配",
+        why_trust: "看全身动态视频而非精修图，能直接避开“买家秀翻车”",
+        url: buildCreatorPlatformUrl("穿搭 显高 配色 通勤 测评", "B站", topic),
+      },
+      {
+        name: "Tim Dessaint / Daniel Simmons（极简风格）",
+        platform: "YouTube",
+        region: "global",
+        specialty: "胶囊衣橱、色彩克制与基础款高级感",
+        why_trust: "海外高口碑原版穿搭频道，专注剪裁、叠穿比例与耐看经典款",
+        url: buildCreatorPlatformUrl("Tim Dessaint minimalist style guide", "YouTube", topic),
+      },
+      {
+        name: "Pinterest Outfit Lookbook 灵感板",
+        platform: "Pinterest",
+        region: "global",
+        specialty: "按季节/色系检索海量海外实拍街拍图库",
+        why_trust: "全球设计师与造型师常用视觉检索库，搜英文色系关键词直接找灵感",
+        url: buildCreatorPlatformUrl("minimalist outfit lookbook", "Pinterest", topic),
+      },
+    ];
+  }
+  if (/英语|英文|口语|雅思|托福|六级|四级/.test(topic)) {
+    return [
+      {
+        name: "知乎英语高分亲历者与语言学答主",
+        platform: "知乎",
+        region: "domestic",
+        specialty: "听力精听方法、真题错因拆解与避坑",
+        why_trust: "真实考分复盘与工具横向实测，帮你避开卖焦虑的英语速成课",
+        url: buildCreatorPlatformUrl("英语 听力 口语 精听 经验", "知乎", topic),
+      },
+      {
+        name: "B站英语发音与原声精讲区 UP 主",
+        platform: "B站",
+        region: "domestic",
+        specialty: "美音/英音连读弱读拆解与美剧精听带练",
+        why_trust: "免费成体系长视频多，支持倍速与弹幕对照纠错",
+        url: buildCreatorPlatformUrl("英语 口语 连读 精听 跟读", "B站", topic),
+      },
+      {
+        name: "English with Lucy / Rachel's English",
+        platform: "YouTube",
+        region: "global",
+        specialty: "地道英音/美音发音口型、日常高频表达",
+        why_trust: "千万级母语教师原版频道，发音机制讲解极细，无二次搬运失真",
+        url: buildCreatorPlatformUrl("English with Lucy Rachel English", "YouTube", topic),
+      },
+      {
+        name: "BBC Learning English / Luke's English Podcast",
+        platform: "Podcast",
+        region: "global",
+        specialty: "真实语速听力磨耳朵与英美文化语境",
+        why_trust: "全球公认零广告高质量原版音频，通勤碎片时间可长期复利输入",
+        url: buildCreatorPlatformUrl("BBC Learning English 6 Minute English", "YouTube", topic),
+      },
+    ];
+  }
+  return [
+    {
+      name: `知乎「${topic.slice(0, 12)}」高赞一线答主`,
+      platform: "知乎",
+      region: "domestic",
+      specialty: "深度复盘、真实踩坑避雷与长文对比",
+      why_trust: "按高赞筛选亲历者回答，能快速穿透表面宣传看到真实成本",
+      url: buildCreatorPlatformUrl(topic.slice(0, 18), "知乎", topic),
+    },
+    {
+      name: `B站「${topic.slice(0, 12)}」长视频实操 UP 主`,
+      platform: "B站",
+      region: "domestic",
+      specialty: "手把手演示与完整入门教程",
+      why_trust: "筛选播放量高且评论区口碑好的系列合集，避免碎片营销号",
+      url: buildCreatorPlatformUrl(topic.slice(0, 18), "B站", topic),
+    },
+    {
+      name: `YouTube 原版创作者深度频道`,
+      platform: "YouTube",
+      region: "global",
+      specialty: "海外一手教程、实测对比与前沿方法",
+      why_trust: "直接看原版一手长视频，比国内二手洗稿搬运更新快且细节更完整",
+      url: buildCreatorPlatformUrl(`${topic.slice(0, 16)} guide tutorial`, "YouTube", topic),
+    },
+    {
+      name: `Reddit / Hacker News 垂直社区精华`,
+      platform: "Reddit",
+      region: "global",
+      specialty: "海外真实用户无滤镜评价与工具口碑",
+      why_trust: "去中心化真实讨论，适合核验工具、产品与方法是否真有效",
+      url: buildCreatorPlatformUrl(topic.slice(0, 18), "Reddit", topic),
+    },
+  ];
+}
+
 function addDaysIso(days: number): string {
   const d = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   return d.toISOString().slice(0, 10);
@@ -278,6 +403,9 @@ JSON 结构模板（必须完整输出所有键）：
   "popular_apps": [
     {"name":"主流热门软件名","users_scale":"使用规模如千万级/全球百万","best_for":"15字内适用场景","tip":"25-45字具体实操用法","url":"真实官网URL","region":"domestic或global"}
   ],
+  "recommended_creators": [
+    {"name":"真实高口碑博主/频道或专栏方向名","platform":"知乎/B站/小红书/YouTube/Pinterest/Instagram/Podcast/Reddit","region":"domestic或global","specialty":"16字内擅长内容","why_trust":"25-45字为什么靠谱、如何避开营销搬运号"}
+  ],
   "recommended_resources": [
     {"title":"权威官网或知乎高赞入口","badge":"4字标","desc":"18-30字说明","url":"真实URL","region":"domestic或global"}
   ],
@@ -291,7 +419,7 @@ JSON 结构模板（必须完整输出所有键）：
     {"title":"长期认知攻坚名","category":"exam","target_date":"${defaultTargetDate}","goal_summary":"1句目标","current_focus":"当前抓手","milestones":[{"title":"节点1","due_date":"${addDaysIso(14)}","alert_level":"high","note":"提醒"},{"title":"节点2","due_date":"${addDaysIso(40)}","alert_level":"high","note":"提醒"},{"title":"节点3","due_date":"${addDaysIso(68)}","alert_level":"critical","note":"提醒"}]}
   ]
 }
-数量要求：practical_advice 3条、past_papers 3条(含国内外)、popular_apps 4款(按真实口碑排序)、recommended_resources 4个(兼顾知乎问答+国内+国际官网)、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
+数量要求：practical_advice 3条、past_papers 3条(若非考试领域如穿搭/生活则改为核心干货图谱/标准手册)、popular_apps 4款(含国内外)、recommended_creators 4个(必须国内2个如知乎/B站/小红书 + 国外2个如YouTube/Pinterest/Instagram/Podcast，绝不编造不存在的假博主，不确定具体名时写清平台高口碑栏目方向)、recommended_resources 4个(兼顾知乎问答+国内+国际官网)、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
 
   const userPrompt = `【用户大白话目标】
 ${clean}
@@ -368,6 +496,32 @@ ${officialHintBlock}
           tip: (a.tip || "建议配合每周计划固定打卡复盘。").trim().slice(0, 150),
           url,
           region: a.region === "global" || a.region === "domestic" ? a.region : inferRegionFromUrl(url),
+        };
+      });
+
+    const cleanCreators: CreatorPlatformRec[] = (
+      Array.isArray(d.recommended_creators) ? d.recommended_creators : []
+    )
+      .filter((c) => c?.name && c?.platform)
+      .slice(0, 6)
+      .map((c) => {
+        const plat = c.platform.trim().slice(0, 16);
+        const isGlobalPlat = /youtube|pinterest|instagram|reddit|github|podcast|substack|medium|twitter|x\b/i.test(
+          plat
+        );
+        const region: "domestic" | "global" =
+          c.region === "global" || c.region === "domestic"
+            ? c.region
+            : isGlobalPlat
+            ? "global"
+            : "domestic";
+        return {
+          name: c.name.trim().slice(0, 36),
+          platform: plat,
+          region,
+          specialty: (c.specialty || "高频干货分享").trim().slice(0, 48),
+          why_trust: (c.why_trust || "重实操、少营销，适合长期跟看").trim().slice(0, 120),
+          url: buildCreatorPlatformUrl(c.name, plat, d.sub_focus || clean),
         };
       });
 
@@ -508,6 +662,8 @@ ${officialHintBlock}
         campaigns: cleanCampaigns.length > 0 ? cleanCampaigns : semanticFallback.campaigns,
         recommended_resources:
           cleanResources.length > 0 ? cleanResources : semanticFallback.recommended_resources,
+        recommended_creators:
+          cleanCreators.length >= 2 ? cleanCreators : buildFallbackCreators(clean),
         past_papers: cleanPastPapers.length > 0 ? cleanPastPapers : semanticFallback.past_papers,
         popular_apps: cleanApps.length > 0 ? cleanApps : semanticFallback.popular_apps,
         practical_advice:
@@ -544,6 +700,7 @@ ${officialHintBlock}
   return {
     blueprint: {
       ...semanticFallback,
+      recommended_creators: buildFallbackCreators(clean),
       is_live_ai: false,
       live_sources_count: totalLiveSources,
     },

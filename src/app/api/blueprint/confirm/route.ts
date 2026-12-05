@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
 
   const dossierPayload = {
     recommended_resources: (bp.recommended_resources || []).slice(0, 6),
+    recommended_creators: (bp.recommended_creators || []).slice(0, 6),
     past_papers: (bp.past_papers || []).slice(0, 4),
     popular_apps: (bp.popular_apps || []).slice(0, 5),
     practical_advice: (bp.practical_advice || []).slice(0, 4),
