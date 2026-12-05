@@ -727,19 +727,16 @@ export function WatchOwlApp() {
             </span>
           </div>
 
-          {/* 非首页极轻亮白顶栏 */}
+          {/* 非首页极简黑白顶栏 */}
           {tab !== "briefing" && (
-            <header className="px-5 pt-2 pb-2 flex items-center justify-between shrink-0 z-20">
+            <header className="px-5 pt-2.5 pb-2 flex items-center justify-between shrink-0 z-20">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center shrink-0">
-                  <ZhiJieMark className="w-5 h-5" />
+                  <ZhiJieMark className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 leading-tight">
-                  <div className="text-[10.5px] text-slate-400 truncate">
-                    知乎黑客松 S3 · 湾区共创季
-                  </div>
-                  <div className="text-[13px] font-semibold tracking-[-0.015em] text-[#0F172A] truncate">
-                    知界 <span className="font-normal text-[#0066FF] text-[10.5px] ml-0.5 font-mono">ZHIJIE</span>
+                  <div className="text-[14px] font-semibold tracking-[-0.02em] text-[#141416] truncate">
+                    知界 <span className="font-normal text-zinc-400 text-[10.5px] ml-1 font-mono">ZHIJIE</span>
                   </div>
                 </div>
               </div>
@@ -748,8 +745,8 @@ export function WatchOwlApp() {
                 <button
                   type="button"
                   onClick={() => openAiDrawer("chat")}
-                  className="h-8 px-2.5 rounded-full crystal-orb inline-flex items-center gap-1 text-[11px] font-medium text-[#0066FF] tactile-press"
-                  title="打开知界 AI 参谋室"
+                  className="h-8 px-3 rounded-full crystal-orb inline-flex items-center gap-1 text-[11px] font-medium text-[#141416] tactile-press"
+                  title="打开 AI 参谋室"
                 >
                   <Sparkles className="w-3 h-3" />
                   <span>AI</span>
@@ -758,7 +755,7 @@ export function WatchOwlApp() {
                   <button
                     type="button"
                     onClick={() => void installPrompt.prompt()}
-                    className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center text-slate-700 tactile-press"
+                    className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center text-[#141416] tactile-press"
                     title="安装到主屏幕"
                   >
                     <Smartphone className="w-3.5 h-3.5" />
@@ -787,72 +784,56 @@ export function WatchOwlApp() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
-                {/* ================= TAB 1: 知界 · 认知对撞台 ================= */}
+                {/* ================= TAB 1: 知界 · 极简黑白主页 ================= */}
                 {tab === "briefing" && (
-                  <div className="space-y-4">
-                    {/* 1. 曜黑知界丝纹顶冠 + 跨界纯白水晶「一键对撞」输入栏 */}
+                  <div className="space-y-5">
+                    {/* 1. 极简曜黑丝纹顶冠 + 纯白悬浮搜索框（精准对标黑白高定参考） */}
                     <div>
-                      <div className="relative -mx-5 px-5 pt-3 pb-8 bg-gradient-to-br from-[#0F1117] via-[#131926] to-[#111C33] rounded-b-[28px] overflow-hidden shadow-[0_14px_30px_-14px_rgba(15,23,42,0.4)]">
+                      <div className="relative -mx-5 px-5 pt-4 pb-9 bg-[#141416] rounded-b-[28px] overflow-hidden">
                         <SilkWavePattern />
-                        <div className="pointer-events-none absolute -right-12 -top-10 w-40 h-40 rounded-full bg-[#0066FF]/20 blur-3xl" />
-                        <div className="relative z-10 flex items-center justify-between gap-2.5">
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-1.5 text-[10px] text-white/65">
-                              <span className="shrink-0">
-                                {greetingText}，{state.user.nickname}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => openAiDrawer("model")}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 font-mono text-[9.5px] text-sky-300 truncate max-w-[168px] tactile-press"
-                                title="点击切换云端 / 本地大模型"
-                              >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    state.ai_config.is_real_llm ? "bg-emerald-400" : "bg-amber-400"
-                                  }`}
-                                />
-                                <span className="truncate">
-                                  {state.ai_config.is_real_llm
-                                    ? state.ai_config.effective_provider
-                                    : todayDateLabel}
-                                </span>
-                              </button>
-                            </div>
-                            <h1 className="text-[17.5px] font-semibold leading-[1.28] tracking-[-0.02em] text-white">
-                              撕开热议表层，看见认知真相
+                        <div className="relative z-10 flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openAiDrawer("model")}
+                              className="text-[11px] text-white/55 hover:text-white/80 transition truncate block text-left"
+                              title="点击切换 AI 模型引擎"
+                            >
+                              {greetingText}，{state.user.nickname}
+                            </button>
+                            <h1 className="text-[21px] font-semibold leading-[1.28] tracking-[-0.025em] text-white">
+                              发现真相，
+                              <br />
+                              先看反面
                             </h1>
-                            <p className="text-[10.5px] text-white/55 truncate">
-                              主流机会 · 亲历者避坑 · 海外对照，30 秒看清知乎热议
-                            </p>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-2 shrink-0 pt-0.5">
                             <button
                               type="button"
                               onClick={() => openAiDrawer("chat")}
-                              className="w-9 h-9 rounded-full crystal-orb-dark flex items-center justify-center text-amber-300 hover:text-white tactile-press"
-                              title="知界 AI 参谋室"
-                              aria-label="知界 AI 参谋室"
+                              className="w-9 h-9 rounded-full crystal-orb-dark flex items-center justify-center text-white/85 hover:text-white tactile-press"
+                              title="AI 参谋室"
+                              aria-label="AI 参谋室"
                             >
                               <Sparkles className="w-4 h-4" />
                             </button>
                             <button
                               type="button"
                               onClick={() => setTab("passport")}
-                              className="w-9 h-9 rounded-full crystal-orb-dark flex items-center justify-center ring-1 ring-white/25 tactile-press"
+                              className="w-9 h-9 rounded-full bg-white flex items-center justify-center tactile-press"
                               title="个人认知护照"
                             >
-                              <ZhiJieMark className="w-5 h-5" inverted />
+                              <ZhiJieMark className="w-5 h-5" />
                             </button>
                           </div>
                         </div>
                       </div>
 
-                      {/* 跨界悬浮纯白水晶输入栏：输入任何话题按回车即刻启动三方认知对撞！ */}
-                      <div className="-mt-5 relative z-20 flex items-center gap-2">
-                        <div className="flex-1 h-11 rounded-[16px] bg-white/95 backdrop-blur-2xl border border-white px-3 flex items-center gap-2 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.16),0_2px_6px_rgba(15,23,42,0.05)]">
-                          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      {/* 跨界纯白悬浮搜索框 */}
+                      <div className="-mt-5 relative z-20">
+                        <div className="h-11 rounded-[16px] bg-white border border-black/[0.06] px-3.5 flex items-center gap-2 shadow-[0_10px_28px_-12px_rgba(0,0,0,0.14)]">
+                          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
                           <input
                             value={topicQuery}
                             onChange={(e) => setTopicQuery(e.target.value)}
@@ -864,8 +845,8 @@ export function WatchOwlApp() {
                                 });
                               }
                             }}
-                            placeholder="输入任何想弄懂的问题，让 3 位 AI 专家现场对撞..."
-                            className="flex-1 min-w-0 bg-transparent text-[12px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                            placeholder="搜索或输入任意问题..."
+                            className="flex-1 min-w-0 bg-transparent text-[12.5px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
                           />
                           {topicQuery.trim().length >= 2 ? (
                             <button
@@ -877,9 +858,9 @@ export function WatchOwlApp() {
                                   source_type: "custom_query",
                                 })
                               }
-                              className="px-2.5 py-1 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press disabled:opacity-50"
+                              className="px-3 py-1 rounded-full bg-[#141416] hover:bg-black text-white text-[11px] font-medium shrink-0 tactile-press disabled:opacity-50"
                             >
-                              <Zap className="w-3 h-3" /> 对撞
+                              对撞
                             </button>
                           ) : (
                             <button
@@ -887,10 +868,10 @@ export function WatchOwlApp() {
                               onClick={() => setShowRadarsDrawer((v) => !v)}
                               className={`w-7 h-7 rounded-[10px] flex items-center justify-center shrink-0 tactile-press ${
                                 showRadarsDrawer
-                                  ? "bg-[#0066FF] text-white"
-                                  : "bg-[#111318] text-white hover:bg-black"
+                                  ? "bg-zinc-200 text-[#141416]"
+                                  : "bg-[#141416] text-white hover:bg-black"
                               }`}
-                              title="直连雷达与过滤管理"
+                              title="雷达与过滤管理"
                             >
                               <LayoutGrid className="w-3.5 h-3.5" />
                             </button>
@@ -899,12 +880,12 @@ export function WatchOwlApp() {
                       </div>
                     </div>
 
-                    {/* 可折叠值守雷达抽屉 */}
+                    {/* 可折叠追踪雷达管理 */}
                     {showRadarsDrawer && (
-                      <div className="crystal-card rounded-[24px] p-4 space-y-3 app-sheet">
+                      <div className="crystal-card rounded-[22px] p-4 space-y-3 app-sheet">
                         <div className="flex items-center justify-between">
-                          <span className="text-[12px] font-semibold text-[#0F172A]">
-                            追踪雷达 · {state.radars.filter((r) => r.enabled).length}/{state.radars.length}
+                          <span className="text-[12.5px] font-semibold text-[#141416]">
+                            追踪信源 · {state.radars.filter((r) => r.enabled).length}/{state.radars.length}
                           </span>
                           <button
                             type="button"
@@ -912,21 +893,21 @@ export function WatchOwlApp() {
                               setShowRadarsDrawer(false);
                               setTab("blueprint");
                             }}
-                            className="text-[11px] font-medium text-[#0066FF]"
+                            className="text-[11px] text-zinc-500 hover:text-[#141416]"
                           >
-                            探索定制 ›
+                            定制 ›
                           </button>
                         </div>
 
-                        <div className="divide-y divide-slate-900/[0.06]">
+                        <div className="divide-y divide-black/[0.05]">
                           {state.radars.map((r) => (
                             <div key={r.id} className="py-2 flex items-center justify-between gap-2">
-                              <span className="text-[12px] text-slate-700 truncate">{r.title}</span>
+                              <span className="text-[12px] text-zinc-700 truncate">{r.title}</span>
                               <button
                                 type="button"
                                 onClick={() => void handleToggleRadar(r.id, !r.enabled)}
                                 className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 ${
-                                  r.enabled ? "bg-[#0066FF]" : "bg-slate-200"
+                                  r.enabled ? "bg-[#141416]" : "bg-zinc-200"
                                 }`}
                               >
                                 <span
@@ -939,69 +920,56 @@ export function WatchOwlApp() {
                           ))}
                         </div>
 
-                        <div className="pt-2 border-t border-slate-900/[0.06] space-y-2">
-                          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                            <Globe className="w-3 h-3 text-[#0066FF]" />
-                            直连追踪知乎专栏 / 官网公告 / RSS
-                          </div>
-                          <div className="flex gap-1.5">
-                            <input
-                              value={customUrlTitle}
-                              onChange={(e) => setCustomUrlTitle(e.target.value)}
-                              placeholder="名称"
-                              className="w-16 rounded-full bg-slate-100/90 border border-slate-200/80 px-2.5 py-1.5 text-[11.5px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
-                            />
-                            <input
-                              value={customUrl}
-                              onChange={(e) => setCustomUrl(e.target.value)}
-                              placeholder="https://..."
-                              className="flex-1 min-w-0 rounded-full bg-slate-100/90 border border-slate-200/80 px-3 py-1.5 text-[11.5px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => void handleAddUrlRadar()}
-                              className="px-3 py-1.5 rounded-full apple-white-cta text-[11px] font-semibold shrink-0 tactile-press"
-                            >
-                              追踪
-                            </button>
-                          </div>
+                        <div className="pt-2 border-t border-black/[0.05] flex gap-1.5">
+                          <input
+                            value={customUrlTitle}
+                            onChange={(e) => setCustomUrlTitle(e.target.value)}
+                            placeholder="名称"
+                            className="w-16 rounded-full bg-zinc-100 px-2.5 py-1.5 text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                          />
+                          <input
+                            value={customUrl}
+                            onChange={(e) => setCustomUrl(e.target.value)}
+                            placeholder="https://..."
+                            className="flex-1 min-w-0 rounded-full bg-zinc-100 px-3 py-1.5 text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleAddUrlRadar()}
+                            className="px-3 py-1.5 rounded-full apple-white-cta text-[11px] font-medium shrink-0 tactile-press"
+                          >
+                            追踪
+                          </button>
                         </div>
                       </div>
                     )}
 
-                    {/* 2. 一眼秒懂的 45 刻度瑞士半圆仪表卡（彻底告别看不懂的黑话！） */}
-                    <section className="crystal-card rounded-[24px] px-4 pt-3 pb-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11.5px] font-semibold text-[#0F172A] truncate">
-                          {showSplitOnDial && latestCollision
-                            ? "最近话题 · 观点分裂度"
-                            : "今日热榜 · 吃瓜去水率"}
-                        </span>
-                        <div className="crystal-track rounded-full p-0.5 inline-flex items-center text-[10px] shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => setDialMode("purity")}
-                            className={`px-2 py-0.5 rounded-full transition ${
-                              !showSplitOnDial
-                                ? "crystal-pill-active text-[#0F172A] font-semibold"
-                                : "text-slate-500 hover:text-[#0F172A]"
-                            }`}
-                          >
-                            热榜去水
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!latestCollision}
-                            onClick={() => setDialMode("split")}
-                            className={`px-2 py-0.5 rounded-full transition disabled:opacity-40 ${
-                              showSplitOnDial
-                                ? "crystal-pill-active text-[#0F172A] font-semibold"
-                                : "text-slate-500 hover:text-[#0F172A]"
-                            }`}
-                          >
-                            观点分歧
-                          </button>
-                        </div>
+                    {/* 2. 极简黑白半圆仪表卡（精准对标参考图左下 21°c 留白美学） */}
+                    <section className="crystal-card rounded-[26px] px-5 pt-4 pb-4 space-y-3">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setDialMode("purity")}
+                          className={`py-2 rounded-full text-[11.5px] font-medium transition tactile-press ${
+                            !showSplitOnDial
+                              ? "bg-[#141416] text-white"
+                              : "bg-[#F4F4F5] text-zinc-500 hover:text-[#141416]"
+                          }`}
+                        >
+                          热榜去水
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!latestCollision}
+                          onClick={() => setDialMode("split")}
+                          className={`py-2 rounded-full text-[11.5px] font-medium transition tactile-press disabled:opacity-40 ${
+                            showSplitOnDial
+                              ? "bg-[#141416] text-white"
+                              : "bg-[#F4F4F5] text-zinc-500 hover:text-[#141416]"
+                          }`}
+                        >
+                          观点分歧
+                        </button>
                       </div>
 
                       <PantherHorizonDial
@@ -1020,8 +988,8 @@ export function WatchOwlApp() {
                         unitText="%"
                         subtitle={
                           showSplitOnDial && latestCollision
-                            ? "亲历者提出反面提醒"
-                            : "已替你拦掉吃瓜水文"
+                            ? "亲历者反面提醒"
+                            : "已滤掉吃瓜水文"
                         }
                         onClick={() => {
                           if (showSplitOnDial && latestCollision) {
@@ -1036,129 +1004,96 @@ export function WatchOwlApp() {
                         <button
                           type="button"
                           onClick={() => handleOpenSavedCollision(latestCollision)}
-                          className="w-full rounded-[14px] bg-slate-50 hover:bg-blue-50/70 border border-slate-200/70 px-3 py-2 flex items-center justify-between gap-2 text-left transition tactile-press"
+                          className="w-full pt-2.5 border-t border-black/[0.05] flex items-center justify-between gap-2 text-left tactile-press"
                         >
                           <div className="min-w-0">
-                            <div className="text-[11px] font-semibold text-[#0F172A] truncate">
-                              「{latestCollision.topic}」
+                            <div className="text-[11.5px] font-medium text-[#141416] truncate">
+                              {latestCollision.topic}
                             </div>
-                            <div className="text-[10px] text-slate-500">
-                              <span className="text-[#0066FF] font-semibold">
-                                {latestCollision.consensus_pct}% 叫好
-                              </span>{" "}
-                              vs{" "}
-                              <span className="text-amber-600 font-semibold">
-                                {latestCollision.contrarian_pct}% 提醒避坑
-                              </span>
+                            <div className="text-[10.5px] text-zinc-400 mt-0.5 font-mono">
+                              支持 {latestCollision.consensus_pct}% · 反对 {latestCollision.contrarian_pct}%
                             </div>
                           </div>
-                          <span className="text-[10.5px] font-semibold text-[#0066FF] shrink-0">
-                            看圆桌 ›
-                          </span>
+                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                         </button>
                       ) : (
-                        <div className="grid grid-cols-3 gap-1.5 text-center">
-                          <div className="rounded-[12px] bg-slate-50 border border-slate-200/70 py-1.5 px-1">
-                            <div className="font-mono text-[13px] font-semibold text-[#0F172A]">
-                              {totalHotFetched}
+                        <div className="pt-2.5 border-t border-black/[0.05] flex items-center justify-between px-2">
+                          <div>
+                            <div className="text-[10px] text-zinc-400">已拦吃瓜</div>
+                            <div className="font-mono text-[16px] font-semibold text-[#141416]">
+                              {hotNoiseCount}
+                              <span className="text-[11px] font-normal text-zinc-400 ml-0.5">/{totalHotFetched}</span>
                             </div>
-                            <div className="text-[9.5px] text-slate-500">扫过热榜</div>
                           </div>
-                          <div className="rounded-[12px] bg-amber-50/80 border border-amber-200/60 py-1.5 px-1">
-                            <div className="font-mono text-[13px] font-semibold text-amber-700">
-                              -{hotNoiseCount}
-                            </div>
-                            <div className="text-[9.5px] text-amber-700/80">拦掉吃瓜</div>
-                          </div>
-                          <div className="rounded-[12px] bg-blue-50/80 border border-blue-200/60 py-1.5 px-1">
-                            <div className="font-mono text-[13px] font-semibold text-[#0066FF]">
+                          <div className="text-right">
+                            <div className="text-[10px] text-zinc-400">精选干货</div>
+                            <div className="font-mono text-[16px] font-semibold text-[#141416]">
                               {hotSignalCount}
+                              <span className="text-[11px] font-normal text-zinc-400 ml-0.5">条</span>
                             </div>
-                            <div className="text-[9.5px] text-[#0052CC]">精选干货</div>
                           </div>
                         </div>
                       )}
                     </section>
 
-                    {/* 3. 核心王炸 A：知乎干货热榜 | 蓝海好问题 | 话题关系星图 */}
+                    {/* 3. 极简探索区：热榜 · 好问 · 星图（克制标题，零彩色噪音） */}
                     {state.zhihu_hot && state.zhihu_hot.connected && (
-                      <section className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <div className="crystal-track rounded-full p-0.5 inline-flex items-center text-[10px] shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => setHomeViewMode("hot")}
-                              className={`px-2 py-1 rounded-full transition inline-flex items-center gap-1 ${
-                                homeViewMode === "hot"
-                                  ? "crystal-pill-active text-[#0F172A] font-semibold"
-                                  : "text-slate-500 hover:text-[#0F172A]"
-                              }`}
-                            >
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#0066FF]" />
-                              知乎热榜
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setHomeViewMode("discover");
-                                if (discoverItems.length === 0 && !loadingDiscover) {
-                                  void loadDiscoverQuestions(false);
-                                }
-                              }}
-                              className={`px-2 py-1 rounded-full transition inline-flex items-center gap-1 ${
-                                homeViewMode === "discover"
-                                  ? "crystal-pill-active text-[#0F172A] font-semibold"
-                                  : "text-slate-500 hover:text-[#0F172A]"
-                              }`}
-                            >
-                              <Compass className="w-2.5 h-2.5 text-emerald-600" />
-                              蓝海好问
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setHomeViewMode("starmap")}
-                              className={`px-2 py-1 rounded-full transition inline-flex items-center gap-1 ${
-                                homeViewMode === "starmap"
-                                  ? "crystal-pill-active text-[#0F172A] font-semibold"
-                                  : "text-slate-500 hover:text-[#0F172A]"
-                              }`}
-                            >
-                              <Sparkles className="w-2.5 h-2.5 text-[#0066FF]" />
-                              关系星图
-                            </button>
+                      <section className="space-y-3">
+                        <div className="flex items-center justify-between gap-2 px-0.5">
+                          <div className="flex items-baseline gap-4">
+                            {(
+                              [
+                                { id: "hot" as const, label: "热榜" },
+                                { id: "discover" as const, label: "好问" },
+                                { id: "starmap" as const, label: "星图" },
+                              ] as const
+                            ).map((t) => (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => {
+                                  setHomeViewMode(t.id);
+                                  if (t.id === "discover" && discoverItems.length === 0 && !loadingDiscover) {
+                                    void loadDiscoverQuestions(false);
+                                  }
+                                }}
+                                className={`transition ${
+                                  homeViewMode === t.id
+                                    ? "text-[15px] font-semibold text-[#141416]"
+                                    : "text-[13px] font-normal text-zinc-400 hover:text-zinc-600"
+                                }`}
+                              >
+                                {t.label}
+                              </button>
+                            ))}
                           </div>
 
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="flex items-center gap-2.5 text-[11px] text-zinc-400">
                             {homeViewMode === "hot" && (
                               <button
                                 type="button"
                                 disabled={aiRankingHot}
                                 onClick={() => void handleAiRankHotList()}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-50 hover:bg-blue-100/90 text-[#0066FF] border border-blue-200/80 text-[10px] font-semibold tactile-press disabled:opacity-55"
-                                title="让真实大模型重排热榜并写一句话锐评"
+                                className="hover:text-[#141416] font-medium transition disabled:opacity-45"
                               >
-                                <Sparkles className={`w-2.5 h-2.5 ${aiRankingHot ? "animate-spin" : ""}`} />
-                                <span>{aiRankingHot ? "筛榜中" : "AI筛榜"}</span>
+                                {aiRankingHot ? "筛选中..." : "AI 筛榜"}
                               </button>
                             )}
                             <button
                               type="button"
                               disabled={refreshingHot || loadingDiscover}
                               onClick={() => {
-                                if (homeViewMode === "discover") {
-                                  void loadDiscoverQuestions(true);
-                                } else {
-                                  void handleRefreshHotList();
-                                }
+                                if (homeViewMode === "discover") void loadDiscoverQuestions(true);
+                                else void handleRefreshHotList();
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-100 hover:bg-slate-200/80 text-[10px] font-medium text-slate-600 hover:text-[#0066FF] tactile-press"
+                              className="hover:text-[#141416] transition"
+                              aria-label="刷新"
                             >
                               <RefreshCw
-                                className={`w-2.5 h-2.5 ${
-                                  refreshingHot || loadingDiscover ? "animate-spin text-[#0066FF]" : ""
+                                className={`w-3.5 h-3.5 ${
+                                  refreshingHot || loadingDiscover ? "animate-spin text-[#141416]" : ""
                                 }`}
                               />
-                              <span>刷新</span>
                             </button>
                           </div>
                         </div>
@@ -1186,98 +1121,76 @@ export function WatchOwlApp() {
                             }
                           />
                         ) : homeViewMode === "discover" ? (
-                          <div className="crystal-card rounded-[22px] p-3.5 space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-semibold text-[#0F172A]">
-                                知乎蓝海真问题（高关注 · 适合深答与拆解）
-                              </span>
-                              {discoverVia && (
-                                <span className="text-[9.5px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-full shrink-0">
-                                  {discoverVia === "zhihu_official_discovery" ? "官方发现" : "实时挖掘"}
-                                </span>
-                              )}
-                            </div>
-
+                          <div className="crystal-card rounded-[24px] px-4 py-2 divide-y divide-black/[0.05]">
                             {loadingDiscover && discoverItems.length === 0 ? (
-                              <div className="py-6 text-center text-[11.5px] text-slate-400">
-                                正在调用知乎问题发现接口寻找高潜蓝海问题...
+                              <div className="py-8 text-center text-[12px] text-zinc-400">
+                                正在拉取知乎蓝海好问题...
                               </div>
                             ) : (
-                              <div className="divide-y divide-slate-900/[0.06]">
-                                {discoverItems.slice(0, 5).map((q) => (
-                                  <div
-                                    key={q.id}
-                                    className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-start justify-between gap-2.5"
-                                  >
-                                    <div className="min-w-0 flex-1 space-y-1">
-                                      <div className="flex items-center gap-1.5">
-                                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[9.5px] font-semibold shrink-0">
-                                          {q.category_tag}
-                                        </span>
-                                        <span className="text-[9.5px] text-slate-400 font-mono truncate">
-                                          {q.answer_count > 0 ? `${q.answer_count} 回答` : "潜力问题"}
-                                        </span>
-                                      </div>
-                                      <a
-                                        href={q.url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="block text-[12px] font-semibold leading-[1.42] text-[#0F172A] hover:text-[#0066FF] line-clamp-2"
-                                      >
-                                        {q.title}
-                                      </a>
-                                      <div className="text-[10px] text-emerald-700/90 line-clamp-2">
-                                        {q.opportunity_reason}
-                                      </div>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      disabled={theaterStreaming}
-                                      onClick={() =>
-                                        void handleRunCollision({
-                                          topic: q.title,
-                                          source_type: "zhihu_hot",
-                                          hot_excerpt: q.excerpt,
-                                          hot_url: q.url,
-                                        })
-                                      }
-                                      className="mt-1 px-2.5 py-1.5 rounded-full bg-[#111318] hover:bg-[#0066FF] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press disabled:opacity-50"
+                              discoverItems.slice(0, 4).map((q, idx) => (
+                                <div
+                                  key={q.id}
+                                  className="py-3 flex items-center justify-between gap-3"
+                                >
+                                  <div className="min-w-0 flex-1 space-y-1">
+                                    <a
+                                      href={q.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="block text-[13px] font-medium leading-[1.42] text-[#141416] hover:underline line-clamp-2"
                                     >
-                                      <Zap className="w-3 h-3 text-amber-300" /> 拆解
-                                    </button>
+                                      <span className="font-mono text-[11px] text-zinc-400 mr-1.5">
+                                        0{idx + 1}
+                                      </span>
+                                      {q.title}
+                                    </a>
+                                    <div className="text-[10.5px] text-zinc-400 truncate">
+                                      {q.answer_count > 0 ? `${q.answer_count} 回答 · ` : ""}
+                                      {q.opportunity_reason}
+                                    </div>
                                   </div>
-                                ))}
-                              </div>
+                                  <button
+                                    type="button"
+                                    disabled={theaterStreaming}
+                                    onClick={() =>
+                                      void handleRunCollision({
+                                        topic: q.title,
+                                        source_type: "zhihu_hot",
+                                        hot_excerpt: q.excerpt,
+                                        hot_url: q.url,
+                                      })
+                                    }
+                                    className="px-3 py-1.5 rounded-full bg-[#141416] hover:bg-black text-white text-[11px] font-medium shrink-0 tactile-press disabled:opacity-45"
+                                  >
+                                    拆解
+                                  </button>
+                                </div>
+                              ))
                             )}
                           </div>
                         ) : (
                           <>
-                            <div className="crystal-card rounded-[22px] p-3 divide-y divide-slate-900/[0.06]">
-                              {state.zhihu_hot.signal_items.slice(0, 4).map((item) => {
+                            <div className="crystal-card rounded-[24px] px-4 py-2 divide-y divide-black/[0.05]">
+                              {state.zhihu_hot.signal_items.slice(0, 4).map((item, idx) => {
                                 const isBusy = collidingTopic === item.title;
                                 return (
                                   <div
                                     key={item.id}
-                                    className="py-2.5 first:pt-0.5 last:pb-0.5 flex items-start justify-between gap-2.5"
+                                    className="py-3 flex items-center justify-between gap-3"
                                   >
                                     <div className="min-w-0 flex-1 space-y-1">
-                                      <div className="flex items-center gap-1.5">
-                                        <span className="font-mono text-[10px] font-bold text-[#0066FF] bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
-                                          #{item.rank}
-                                        </span>
-                                        <span className="text-[9.5px] font-medium text-slate-500 truncate">
-                                          {item.category_tag} · {item.heat_text}
-                                        </span>
-                                      </div>
                                       <a
                                         href={item.url}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="block text-[12px] font-semibold leading-[1.42] text-[#0F172A] hover:text-[#0066FF] line-clamp-2"
+                                        className="block text-[13px] font-medium leading-[1.42] text-[#141416] hover:underline line-clamp-2"
                                       >
+                                        <span className="font-mono text-[11px] text-zinc-400 mr-1.5">
+                                          0{idx + 1}
+                                        </span>
                                         {item.title}
                                       </a>
-                                      <div className="text-[10px] text-emerald-700/95 line-clamp-2 leading-[1.45]">
+                                      <div className="text-[10.5px] text-zinc-400 truncate">
                                         {item.relevance_reason}
                                       </div>
                                     </div>
@@ -1293,32 +1206,27 @@ export function WatchOwlApp() {
                                           hot_url: item.url,
                                         })
                                       }
-                                      className={`mt-1 px-2.5 py-1.5 rounded-full text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press transition ${
+                                      className={`px-3 py-1.5 rounded-full text-[11px] font-medium shrink-0 tactile-press transition ${
                                         isBusy
-                                          ? "bg-blue-100 text-[#0066FF]"
-                                          : "bg-[#111318] hover:bg-[#0066FF] text-white"
-                                      } disabled:opacity-55`}
+                                          ? "bg-zinc-200 text-[#141416]"
+                                          : "bg-[#141416] hover:bg-black text-white"
+                                      } disabled:opacity-50`}
                                     >
-                                      <Zap className={`w-3 h-3 ${isBusy ? "animate-spin" : "text-amber-300"}`} />
-                                      <span>{isBusy ? "直播中" : "对撞"}</span>
+                                      {isBusy ? "进行中" : "对撞"}
                                     </button>
                                   </div>
                                 );
                               })}
                             </div>
 
-                            {/* 可展开查看被知界自动拦截的吃瓜热榜（让评委直观看到降噪威力！） */}
                             {state.zhihu_hot.noise_items.length > 0 && (
                               <div>
                                 <button
                                   type="button"
                                   onClick={() => setShowNoiseHot((v) => !v)}
-                                  className="w-full py-1.5 px-3 rounded-full bg-slate-200/60 hover:bg-slate-200/90 text-[10.5px] font-medium text-slate-500 flex items-center justify-between transition"
+                                  className="w-full py-1.5 px-1 text-[11px] text-zinc-400 hover:text-zinc-600 flex items-center justify-between transition"
                                 >
-                                  <span className="inline-flex items-center gap-1">
-                                    <Filter className="w-3 h-3 text-slate-400" />
-                                    已为你自动屏蔽 {state.zhihu_hot.noise_items.length} 条吃瓜与弱相关热榜
-                                  </span>
+                                  <span>已隐藏 {state.zhihu_hot.noise_items.length} 条吃瓜与弱相关热榜</span>
                                   <ChevronDown
                                     className={`w-3.5 h-3.5 transition-transform ${
                                       showNoiseHot ? "rotate-180" : ""
@@ -1326,14 +1234,14 @@ export function WatchOwlApp() {
                                   />
                                 </button>
                                 {showNoiseHot && (
-                                  <div className="mt-2 rounded-[18px] bg-white/70 border border-slate-200/70 p-3 space-y-1.5 app-sheet">
+                                  <div className="mt-1.5 rounded-[18px] bg-white border border-black/[0.05] p-3 space-y-1.5 app-sheet">
                                     {state.zhihu_hot.noise_items.slice(0, 6).map((n) => (
                                       <div
                                         key={n.id}
-                                        className="flex items-center justify-between gap-2 text-[10.5px] text-slate-400"
+                                        className="flex items-center justify-between gap-2 text-[11px] text-zinc-400"
                                       >
                                         <span className="truncate line-through">{n.title}</span>
-                                        <span className="shrink-0 text-[9.5px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+                                        <span className="shrink-0 text-[10px] text-zinc-400">
                                           {n.category_tag}
                                         </span>
                                       </div>
@@ -1347,208 +1255,85 @@ export function WatchOwlApp() {
                       </section>
                     )}
 
-                    {/* 4. 核心王炸 B：已生成的「三方认知对撞卡」黑白撞色画廊 */}
+                    {/* 4. 黑白撞色「对撞」画廊（严格对标参考图左上 Project 一黑一白卡片！） */}
                     {state.collisions.length > 0 && (
-                      <section className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <h2 className="text-[13.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
-                            <Scale className="w-3.5 h-3.5 text-[#0066FF]" />
-                            三方认知对撞卡
-                          </h2>
+                      <section className="space-y-3">
+                        <div className="flex items-center justify-between px-0.5">
+                          <h2 className="text-[15px] font-semibold text-[#141416]">对撞</h2>
                           <button
                             type="button"
                             onClick={() => setTab("passport")}
-                            className="text-[11px] font-medium text-[#0066FF]"
+                            className="text-[11.5px] text-zinc-400 hover:text-[#141416]"
                           >
-                            卡包 ({state.collisions.length}) ›
+                            全部 ({state.collisions.length})
                           </button>
                         </div>
 
-                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1.5 snap-x snap-mandatory">
+                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1 snap-x snap-mandatory">
                           {state.collisions.slice(0, 6).map((col, idx) => {
                             const isDark = idx === 0;
                             return (
                               <article
                                 key={col.id}
                                 onClick={() => handleOpenSavedCollision(col)}
-                                className={`snap-start shrink-0 rounded-[24px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press group ${
+                                className={`snap-start shrink-0 rounded-[24px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press ${
                                   isDark
-                                    ? "w-[214px] h-[196px] bg-gradient-to-br from-[#181D2B] via-[#111520] to-[#0A0C12] text-white shadow-[0_18px_36px_-14px_rgba(15,23,42,0.45)]"
-                                    : "w-[202px] h-[196px] crystal-card-bright text-[#0F172A]"
+                                    ? "w-[208px] h-[192px] bg-[#141416] text-white shadow-[0_18px_36px_-16px_rgba(0,0,0,0.45)]"
+                                    : "w-[196px] h-[192px] crystal-card-bright text-[#141416]"
                                 }`}
                               >
-                                <div className="flex items-center justify-between gap-1.5">
+                                <div className="flex items-center justify-between gap-2">
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold ${
-                                      isDark
-                                        ? "bg-amber-400/20 text-amber-300 border border-amber-300/30"
-                                        : "bg-blue-50 text-[#0066FF] border border-blue-100"
+                                    className={`text-[10px] font-medium truncate ${
+                                      isDark ? "text-white/55" : "text-zinc-400"
                                     }`}
                                   >
-                                    ⚡ {col.blindspot_tag}
+                                    {col.blindspot_tag}
                                   </span>
                                   <span
-                                    className={`font-mono text-[9.5px] font-semibold ${
-                                      isDark ? "text-sky-300" : "text-amber-600"
+                                    className={`font-mono text-[10px] shrink-0 ${
+                                      isDark ? "text-white/70" : "text-zinc-500"
                                     }`}
                                   >
                                     {col.consensus_pct}/{col.contrarian_pct}
                                   </span>
                                 </div>
 
-                                <div className="space-y-1.5 my-auto pt-1.5">
+                                <div className="space-y-1.5 my-auto pt-1">
                                   <h3
-                                    className={`text-[12.5px] font-semibold leading-[1.38] line-clamp-2 ${
-                                      isDark ? "text-white" : "text-[#0F172A]"
+                                    className={`text-[13.5px] font-semibold leading-[1.38] line-clamp-2 ${
+                                      isDark ? "text-white" : "text-[#141416]"
                                     }`}
                                   >
                                     {col.topic}
                                   </h3>
                                   <p
-                                    className={`text-[10.5px] leading-[1.52] line-clamp-2 ${
-                                      isDark ? "text-white/65" : "text-slate-500"
+                                    className={`text-[11px] leading-[1.55] line-clamp-2 ${
+                                      isDark ? "text-white/60" : "text-zinc-500"
                                     }`}
                                   >
-                                    “{col.insight_quote}”
+                                    {col.insight_quote}
                                   </p>
                                 </div>
 
-                                <div className="space-y-1.5">
-                                  <div className="h-1.5 rounded-full bg-white/15 overflow-hidden flex">
+                                <div className="flex items-center justify-between pt-2">
+                                  <div
+                                    className={`h-1 flex-1 mr-3 rounded-full overflow-hidden ${
+                                      isDark ? "bg-white/15" : "bg-zinc-200"
+                                    }`}
+                                  >
                                     <div
-                                      className="h-full bg-[#0066FF]"
-                                      style={{ width: `${col.consensus_pct}%` }}
-                                    />
-                                    <div
-                                      className="h-full bg-amber-400"
+                                      className={`h-full rounded-full ${
+                                        isDark ? "bg-white" : "bg-[#141416]"
+                                      }`}
                                       style={{ width: `${col.contrarian_pct}%` }}
                                     />
                                   </div>
-                                  <div className="flex items-center justify-between text-[9.5px]">
-                                    <span className={isDark ? "text-white/50" : "text-slate-400"}>
-                                      {col.split_label}
-                                    </span>
-                                    <span
-                                      className={`font-semibold ${
-                                        isDark ? "text-sky-300" : "text-[#0066FF]"
-                                      }`}
-                                    >
-                                      查看三方 ›
-                                    </span>
-                                  </div>
-                                </div>
-                              </article>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    )}
-
-                    {/* 5. 精选国内 + 国际双轨情报画廊 */}
-                    {galleryBriefings.length > 0 && (
-                      <section className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <h2 className="text-[13.5px] font-semibold text-[#0F172A] shrink-0">
-                            精选双轨信号
-                          </h2>
-                          <div className="flex items-center gap-1">
-                            {(
-                              [
-                                { id: "all", label: "双轨" },
-                                { id: "domestic", label: "国内" },
-                                { id: "global", label: "国际" },
-                              ] as const
-                            ).map((rf) => (
-                              <button
-                                key={rf.id}
-                                type="button"
-                                onClick={() => setRegionFilter(rf.id)}
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition tactile-press ${
-                                  regionFilter === rf.id
-                                    ? "bg-[#111318] text-white"
-                                    : "bg-slate-200/70 text-slate-600 hover:text-[#0F172A]"
-                                }`}
-                              >
-                                {rf.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1.5 snap-x snap-mandatory">
-                          {galleryBriefings.slice(0, 6).map((b, idx) => {
-                            const isObsidianHero = idx === 0;
-                            const isGlobal = isGlobalBriefing(b);
-                            const cat = cleanCategoryLabel(b.category_label, b.urgency);
-                            const accent = getCategoryAccent(cat, b.urgency, isObsidianHero);
-                            return (
-                              <article
-                                key={b.id}
-                                onClick={() => setActiveBriefingId(b.id)}
-                                className={`snap-start shrink-0 rounded-[24px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press group ${
-                                  isObsidianHero
-                                    ? "w-[196px] h-[188px] bg-gradient-to-br from-[#1A1D26] via-[#12141B] to-[#0B0D12] text-white shadow-[0_18px_36px_-14px_rgba(15,23,42,0.45)]"
-                                    : "w-[186px] h-[188px] crystal-card-bright text-[#0F172A]"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-1.5">
                                   <span
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${accent.orb}`}
-                                  >
-                                    {renderCardIcon(b.urgency, cat, "w-3.5 h-3.5")}
-                                  </span>
-                                  <div className="flex items-center gap-1 min-w-0">
-                                    <span
-                                      className={`px-1.5 py-0.5 rounded-md text-[9px] font-semibold shrink-0 ${
-                                        isGlobal
-                                          ? isObsidianHero
-                                            ? "bg-indigo-400/25 text-indigo-200"
-                                            : "bg-indigo-50 text-indigo-600"
-                                          : isObsidianHero
-                                          ? "bg-emerald-400/20 text-emerald-200"
-                                          : "bg-emerald-50 text-emerald-700"
-                                      }`}
-                                    >
-                                      {isGlobal ? "国际" : "国内"}
-                                    </span>
-                                    <span
-                                      className={`text-[10px] font-semibold whitespace-nowrap truncate ${accent.text}`}
-                                    >
-                                      {cat}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="space-y-1 my-auto pt-1.5">
-                                  <h3
-                                    className={`text-[12.5px] font-semibold leading-[1.38] line-clamp-2 ${
-                                      isObsidianHero ? "text-white" : "text-[#0F172A]"
-                                    }`}
-                                  >
-                                    {b.title}
-                                  </h3>
-                                  <p
-                                    className={`text-[10.5px] leading-[1.52] line-clamp-2 ${
-                                      isObsidianHero ? "text-white/65" : "text-slate-500"
-                                    }`}
-                                  >
-                                    {sanitizeBrandCopy(b.fact_summary)}
-                                  </p>
-                                </div>
-
-                                <div className="flex items-center justify-between pt-1">
-                                  <span
-                                    className={`text-[10px] truncate max-w-[112px] ${
-                                      isObsidianHero ? "text-white/45" : "text-slate-400"
-                                    }`}
-                                  >
-                                    {cleanSourceLabel(b.source_name)}
-                                  </span>
-                                  <span
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                                      isObsidianHero
-                                        ? "bg-white text-[#0F172A]"
-                                        : "bg-[#111318] text-white"
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                      isDark
+                                        ? "bg-white text-[#141416]"
+                                        : "bg-[#141416] text-white"
                                     }`}
                                   >
                                     <ChevronRight className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -1561,135 +1346,26 @@ export function WatchOwlApp() {
                       </section>
                     )}
 
-                    {/* 6. 习惯感知名人名言激励卡（真 AI 实时生成 + 防重复换一句） */}
-                    {activeQuote && (
-                      <section>
-                        <div className="crystal-card rounded-[22px] p-3.5 relative overflow-hidden">
-                          <div className="absolute left-0 top-3.5 bottom-3.5 w-[3px] rounded-r-full bg-gradient-to-b from-[#0066FF] via-amber-500 to-orange-500" />
-                          <div className="pl-2.5 space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <Quote className="w-3 h-3 text-amber-500 shrink-0" />
-                                <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded-full truncate">
-                                  {activeQuote.habit_context}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                disabled={rotatingQuote}
-                                onClick={() => void handleRotateQuote()}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-[10px] font-medium text-slate-600 hover:text-[#0F172A] shrink-0 tactile-press disabled:opacity-50"
-                              >
-                                <RefreshCw className={`w-2.5 h-2.5 ${rotatingQuote ? "animate-spin" : ""}`} />
-                                <span>换一句</span>
-                              </button>
-                            </div>
-
-                            <p className="text-[12px] font-medium leading-[1.68] text-[#0F172A]">
-                              “{activeQuote.quote}”
-                            </p>
-
-                            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-                              <span className="truncate">
-                                —— {activeQuote.author} · {activeQuote.author_role}
-                              </span>
-                              <div className="flex items-center gap-1 shrink-0">
-                                {activeQuote.is_live_ai && (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 font-mono text-[9px] font-semibold">
-                                    AI实时
-                                  </span>
-                                )}
-                                <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 font-medium">
-                                  {activeQuote.tag}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </section>
-                    )}
-
-                    {/* 7. 权威官方直达 + 一键打开「真题与软件」实战宝典 */}
-                    {state.authoritative_resources && state.authoritative_resources.length > 0 && (
-                      <section className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <h2 className="text-[13.5px] font-semibold text-[#0F172A] shrink-0">
-                              权威直达
-                            </h2>
-                            {state.user.sub_focus && (
-                              <span className="text-[10px] text-slate-400 truncate">
-                                · {state.user.sub_focus}
-                              </span>
-                            )}
-                          </div>
+                    {/* 5. 极简无框「待办」清单 + 一行直达资料与博主宝典（精准对标参考图左下 Tasks！） */}
+                    <section className="space-y-2.5">
+                      <div className="flex items-center justify-between px-0.5">
+                        <h2 className="text-[15px] font-semibold text-[#141416]">待办</h2>
+                        <div className="flex items-center gap-3 text-[11.5px] text-zinc-400">
                           <button
                             type="button"
                             onClick={() => setShowPlaybookDrawer(true)}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0066FF] border border-blue-100 hover:bg-blue-100/80 text-[10.5px] font-semibold shrink-0 tactile-press"
+                            className="hover:text-[#141416]"
                           >
-                            <BookOpen className="w-3 h-3" />
-                            <span>真题与软件 ›</span>
+                            宝典与博主
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAddingQuickAction((v) => !v)}
+                            className="hover:text-[#141416]"
+                          >
+                            {addingQuickAction ? "收起" : "+ 记一条"}
                           </button>
                         </div>
-
-                        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
-                          {state.authoritative_resources.map((res) => (
-                            <a
-                              key={res.url}
-                              href={res.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="shrink-0 w-[164px] rounded-[18px] crystal-card px-3 py-2.5 flex flex-col justify-between gap-1 hover:shadow-md transition tactile-press"
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <div className="flex items-center gap-1 min-w-0">
-                                  <span
-                                    className={`px-1 py-0.5 rounded text-[8.5px] font-semibold shrink-0 ${
-                                      res.region === "global"
-                                        ? "bg-indigo-50 text-indigo-600"
-                                        : "bg-emerald-50 text-emerald-700"
-                                    }`}
-                                  >
-                                    {res.region === "global" ? "国际" : "国内"}
-                                  </span>
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded-md text-[9px] font-semibold truncate ${getResourceBadgeStyle(
-                                      res.badge
-                                    )}`}
-                                  >
-                                    {res.badge}
-                                  </span>
-                                </div>
-                                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
-                              </div>
-                              <div className="text-[11.5px] font-semibold text-[#0F172A] line-clamp-1 mt-0.5">
-                                {res.title}
-                              </div>
-                              <div className="text-[10px] text-slate-400 line-clamp-1">{res.desc}</div>
-                            </a>
-                          ))}
-                        </div>
-                      </section>
-                    )}
-
-                    {/* 8. 极简无框「今日行动」清单 */}
-                    <section className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-[13.5px] font-semibold text-[#0F172A]">今日微行动</h2>
-                          <span className="font-mono text-[10.5px] text-slate-400">
-                            {doneActionCount}/{state.briefings.length}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setAddingQuickAction((v) => !v)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0066FF]"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>{addingQuickAction ? "收起" : "记待办"}</span>
-                        </button>
                       </div>
 
                       {addingQuickAction && (
@@ -1700,13 +1376,13 @@ export function WatchOwlApp() {
                             onKeyDown={(e) => {
                               if (e.key === "Enter") void handleAddQuickAction();
                             }}
-                            placeholder="如：核对 1 条知乎高赞避坑贴 / 精听 1 套真题..."
-                            className="flex-1 min-w-0 bg-transparent text-[11.5px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                            placeholder="写下今天要验证的一件小事..."
+                            className="flex-1 min-w-0 bg-transparent text-[12px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => void handleAddQuickAction()}
-                            className="px-3 py-1 rounded-full apple-white-cta text-[11px] font-semibold shrink-0"
+                            className="px-3 py-1 rounded-full apple-white-cta text-[11px] font-medium shrink-0"
                           >
                             加入
                           </button>
@@ -1714,59 +1390,68 @@ export function WatchOwlApp() {
                       )}
 
                       {visibleBriefings.length > 0 && (
-                        <div className="divide-y divide-slate-900/[0.06]">
-                          {visibleBriefings.slice(0, 5).map((b) => {
-                            const cat = cleanCategoryLabel(b.category_label, b.urgency);
-                            const accent = getCategoryAccent(cat, b.urgency, false);
-                            return (
-                              <div key={b.id} className="py-3 flex items-center gap-3 group">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void handleBriefingUpdate(b.id, { action_done: !b.action_done })
-                                  }
-                                  className={`w-[18px] h-[18px] rounded-[5.5px] border flex items-center justify-center shrink-0 transition tactile-press ${
-                                    b.action_done
-                                      ? "bg-[#111318] border-[#111318] text-white"
-                                      : "border-slate-300 bg-white/80 hover:border-[#0066FF]"
-                                  }`}
-                                  aria-label="完成行动"
-                                >
-                                  {b.action_done && <Check className="w-3 h-3 stroke-[2.8]" />}
-                                </button>
+                        <div className="crystal-card rounded-[24px] px-4 py-1.5 divide-y divide-black/[0.05]">
+                          {visibleBriefings.slice(0, 4).map((b) => (
+                            <div key={b.id} className="py-3 flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleBriefingUpdate(b.id, { action_done: !b.action_done })
+                                }
+                                className={`w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center shrink-0 transition tactile-press ${
+                                  b.action_done
+                                    ? "bg-[#141416] border-[#141416] text-white"
+                                    : "border-zinc-300 bg-white hover:border-[#141416]"
+                                }`}
+                                aria-label="完成行动"
+                              >
+                                {b.action_done && <Check className="w-3 h-3 stroke-[2.8]" />}
+                              </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveBriefingId(b.id)}
-                                  className="flex-1 min-w-0 text-left space-y-0.5"
-                                >
-                                  <div
-                                    className={`text-[12.5px] leading-[1.42] font-medium line-clamp-1 ${
-                                      b.action_done ? "line-through text-slate-400" : "text-[#0F172A]"
-                                    }`}
-                                  >
-                                    {sanitizeBrandCopy(b.action_item)}
-                                  </div>
-                                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
-                                    <span className={`whitespace-nowrap shrink-0 font-medium ${accent.text}`}>
-                                      {cat}
-                                    </span>
-                                    <span>·</span>
-                                    <span className="truncate">{b.title}</span>
-                                  </div>
-                                </button>
-
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                    b.action_done ? "bg-slate-200" : accent.dot
+                              <button
+                                type="button"
+                                onClick={() => setActiveBriefingId(b.id)}
+                                className="flex-1 min-w-0 text-left"
+                              >
+                                <div
+                                  className={`text-[12.5px] leading-[1.45] font-medium line-clamp-1 ${
+                                    b.action_done ? "line-through text-zinc-400" : "text-[#141416]"
                                   }`}
-                                />
-                              </div>
-                            );
-                          })}
+                                >
+                                  {sanitizeBrandCopy(b.action_item)}
+                                </div>
+                              </button>
+
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  b.action_done ? "bg-zinc-200" : "bg-[#141416]"
+                                }`}
+                              />
+                            </div>
+                          ))}
                         </div>
                       )}
                     </section>
+
+                    {/* 6. 静谧极简每日一句（无彩色边框装饰） */}
+                    {activeQuote && (
+                      <section className="crystal-card rounded-[22px] p-4 space-y-2">
+                        <p className="text-[12.5px] leading-[1.7] text-[#141416]">
+                          “{activeQuote.quote}”
+                        </p>
+                        <div className="flex items-center justify-between gap-2 text-[10.5px] text-zinc-400">
+                          <span className="truncate">—— {activeQuote.author}</span>
+                          <button
+                            type="button"
+                            disabled={rotatingQuote}
+                            onClick={() => void handleRotateQuote()}
+                            className="hover:text-[#141416] shrink-0 transition disabled:opacity-45"
+                          >
+                            {rotatingQuote ? "生成中..." : "换一句"}
+                          </button>
+                        </div>
+                      </section>
+                    )}
                   </div>
                 )}
 

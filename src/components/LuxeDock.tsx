@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import { Compass, Flame, ShieldCheck, Sparkles, Zap } from "lucide-react";
-import { ZhiJieMark } from "./ZhiJieMark";
+import { Compass, Flame, RefreshCw, ShieldCheck, Zap } from "lucide-react";
 
 export type LuxeTabId = "briefing" | "blueprint" | "campaigns" | "passport";
 
@@ -14,7 +13,7 @@ interface LuxeDockProps {
 }
 
 /**
- * 方案 A · iOS 26 极清纯透明玻璃悬浮胶囊底栏（适配知界 ZHIJIE · 知乎知识蓝点睛）
+ * 极简黑白悬浮底栏（纯白通透底 + 纯黑选中态 + 中央纯黑行动圆钮）
  */
 export function LuxeDock({
   activeTab,
@@ -25,7 +24,7 @@ export function LuxeDock({
   const leftItems: Array<{ id: LuxeTabId; label: string; icon: React.ReactNode }> = [
     {
       id: "briefing",
-      label: "对撞",
+      label: "首页",
       icon: <Zap className="w-[18px] h-[18px] stroke-[1.9]" />,
     },
     {
@@ -38,12 +37,12 @@ export function LuxeDock({
   const rightItems: Array<{ id: LuxeTabId; label: string; icon: React.ReactNode }> = [
     {
       id: "campaigns",
-      label: "攻坚",
+      label: "计划",
       icon: <Flame className="w-[18px] h-[18px] stroke-[1.8]" />,
     },
     {
       id: "passport",
-      label: "护照",
+      label: "我的",
       icon: <ShieldCheck className="w-[18px] h-[18px] stroke-[1.8]" />,
     },
   ];
@@ -55,20 +54,19 @@ export function LuxeDock({
         key={item.id}
         type="button"
         onClick={() => onSelectTab(item.id)}
-        className={`relative flex flex-col items-center justify-center h-[48px] w-[62px] rounded-full transition-all duration-300 select-none tactile-press ${
-          active
-            ? "text-[#0066FF] bg-white/85 shadow-[0_6px_18px_-6px_rgba(0,102,255,0.22),inset_0_1px_0_rgba(255,255,255,1)]"
-            : "text-slate-500 hover:text-slate-800"
+        className={`relative flex flex-col items-center justify-center h-[46px] w-[62px] rounded-full transition-all duration-200 select-none tactile-press ${
+          active ? "text-[#141416]" : "text-zinc-400 hover:text-zinc-700"
         }`}
       >
         {item.icon}
         <span
-          className={`text-[10px] mt-0.5 tracking-[0.02em] leading-none ${
-            active ? "font-semibold" : "font-medium"
+          className={`text-[10px] mt-1 tracking-[0.02em] leading-none ${
+            active ? "font-semibold" : "font-normal"
           }`}
         >
           {item.label}
         </span>
+        {active && <span className="absolute -bottom-0.5 w-1 h-1 rounded-full bg-[#141416]" />}
       </button>
     );
   };
@@ -77,7 +75,7 @@ export function LuxeDock({
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-4 pb-4 pt-3 flex flex-col items-center">
       <nav
         aria-label="主导航"
-        className="pointer-events-auto relative w-full max-w-[356px] h-[60px] rounded-full bg-white/55 backdrop-blur-2xl backdrop-saturate-150 border border-white/80 shadow-[0_20px_44px_-14px_rgba(15,23,42,0.16),0_4px_14px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.95)] flex items-center justify-between px-2"
+        className="pointer-events-auto relative w-full max-w-[356px] h-[58px] rounded-full bg-white/90 backdrop-blur-2xl border border-black/[0.06] shadow-[0_14px_34px_-12px_rgba(0,0,0,0.14),0_2px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-2"
       >
         <div className="flex items-center gap-0.5">{leftItems.map(renderTab)}</div>
 
@@ -85,15 +83,11 @@ export function LuxeDock({
           type="button"
           onClick={onCenterPatrol}
           disabled={patrolling}
-          title="实时刷新知乎热榜与认知情报"
-          aria-label="实时同步知界洞察"
-          className="relative -mt-4 w-[52px] h-[52px] rounded-full bg-white/95 backdrop-blur-2xl border border-white flex items-center justify-center tactile-press transition-all duration-300 shadow-[0_14px_28px_-8px_rgba(0,102,255,0.28),0_4px_12px_rgba(15,23,42,0.10),inset_0_1px_1px_rgba(255,255,255,1)] hover:scale-[1.06] active:scale-[0.94] disabled:opacity-70"
+          title="同步最新热榜与情报"
+          aria-label="同步最新热榜与情报"
+          className="relative -mt-3.5 w-[48px] h-[48px] rounded-full bg-[#141416] hover:bg-black text-white flex items-center justify-center tactile-press transition-all duration-200 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.45)] hover:scale-[1.05] active:scale-[0.94] disabled:opacity-65"
         >
-          {patrolling ? (
-            <Sparkles className="w-5 h-5 text-[#0066FF] animate-spin" />
-          ) : (
-            <ZhiJieMark className="w-8 h-8" />
-          )}
+          <RefreshCw className={`w-[18px] h-[18px] ${patrolling ? "animate-spin" : ""}`} />
         </button>
 
         <div className="flex items-center gap-0.5">{rightItems.map(renderTab)}</div>

@@ -84,24 +84,21 @@ const INTENSITY_OPTIONS: Array<{ id: StudyIntensity; label: string }> = [
   { id: "sprint", label: "冲刺 3h+" },
 ];
 
-function getAdviceTagStyle(tag: string): string {
-  if (/真题|样卷|复盘/.test(tag)) return "bg-blue-50 text-blue-600 border border-blue-100";
-  if (/核心|提分|配速|爆发/.test(tag)) return "bg-emerald-50 text-emerald-700 border border-emerald-100";
-  if (/避坑|防伤|红线|提醒/.test(tag)) return "bg-amber-50 text-amber-700 border border-amber-100";
-  return "bg-indigo-50 text-indigo-600 border border-indigo-100";
+function getAdviceTagStyle(_tag: string): string {
+  return "bg-[#F4F4F5] text-[#141416]";
 }
 
 function RegionPill({ region }: { region?: "domestic" | "global" }) {
   const isGlobal = region === "global";
   return (
     <span
-      className={`px-1.5 py-0.5 rounded-md text-[9px] font-semibold shrink-0 ${
+      className={`px-1.5 py-0.5 rounded-md text-[9px] font-medium shrink-0 ${
         isGlobal
-          ? "bg-indigo-50 text-indigo-600 border border-indigo-100"
-          : "bg-emerald-50 text-emerald-700 border border-emerald-100"
+          ? "bg-[#141416] text-white"
+          : "bg-[#F4F4F5] text-zinc-700"
       }`}
     >
-      {isGlobal ? "国际" : "国内"}
+      {isGlobal ? "国外" : "国内"}
     </span>
   );
 }
@@ -200,44 +197,32 @@ export function BlueprintWizard({
 
   return (
     <div className="space-y-5">
-      {/* 极简轻盈引导头 */}
-      <div className="flex items-center justify-between gap-3 pt-0.5">
-        <div className="space-y-0.5 flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-400">全维深度定制</span>
-            {onOpenAiSettings && (
-              <button
-                type="button"
-                onClick={onOpenAiSettings}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/95 border border-slate-200/80 font-mono text-[9.5px] text-slate-700 hover:text-[#0F172A] tactile-press shadow-sm"
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    isRealLlm ? "bg-emerald-500 animate-pulse" : "bg-amber-400"
-                  }`}
-                />
-                <Cpu className="w-2.5 h-2.5 text-[#2563EB] shrink-0" />
-                <span className="max-w-[148px] truncate">
-                  {isRealLlm
-                    ? `真AI · ${aiModelLabel || "实时引擎"}`
-                    : "接真AI · 点此配置"}
-                </span>
-              </button>
-            )}
-          </div>
-          <h1 className="text-[19.5px] font-semibold leading-tight tracking-[-0.02em] text-[#0F172A]">
-            {onboardingDone ? "重新校准你的知界雷达" : "告诉知界你在探索什么"}
-          </h1>
-          <p className="text-[11.5px] leading-[1.55] text-slate-500">
-            融合知乎亲历者反共识避坑 × 国际一手信源，实时配齐真题、软件与周计划。
-          </p>
+      {/* 极简黑白引导头 */}
+      <div className="space-y-1.5 pt-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] text-zinc-400">深度探索</span>
+          {onOpenAiSettings && (
+            <button
+              type="button"
+              onClick={onOpenAiSettings}
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-black/[0.06] font-mono text-[9.5px] text-zinc-600 hover:text-[#141416] tactile-press"
+            >
+              <Cpu className="w-2.5 h-2.5 shrink-0" />
+              <span className="max-w-[140px] truncate">
+                {isRealLlm ? aiModelLabel || "AI 引擎" : "配置模型"}
+              </span>
+            </button>
+          )}
         </div>
-        <div className="w-16 h-16 shrink-0">
-          <ObservatoryRadarArt />
-        </div>
+        <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.025em] text-[#141416]">
+          {onboardingDone ? "重新定制你的探索" : "你在探索什么？"}
+        </h1>
+        <p className="text-[11.5px] leading-[1.55] text-zinc-400">
+          说一句想看或想学的方向，自动配齐国内外平台博主、避坑指南与计划。
+        </p>
       </div>
 
-      {/* 细分场景横滑胶囊（带清脆宝石色圆点） */}
+      {/* 极简黑白横滑场景胶囊 */}
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
         {PERSONA_PRESETS.map((p) => (
           <button
@@ -247,30 +232,29 @@ export function BlueprintWizard({
               setRawInput(p.text);
               void handleAnalyze(p.text);
             }}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-[#0F172A] hover:bg-white tactile-press"
+            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-[#141416] hover:bg-[#141416] hover:text-white transition tactile-press"
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${p.dot}`} />
-            <span>{p.tag}</span>
+            {p.tag}
           </button>
         ))}
       </div>
 
-      {/* 纯白水晶输入卡 + 资讯视野 & 每日投入精细选项 */}
+      {/* 纯白极简输入卡 */}
       <div className="crystal-card rounded-[24px] p-4 space-y-3">
         <textarea
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
           rows={4}
-          placeholder="例如：我要冲英语六级 CET-6 或雅思 7.5，想要实战建议、历年真题、高口碑学习软件和国内外双轨资讯；或我想备战 10 公里精英赛..."
-          className="w-full resize-none bg-transparent text-[12.5px] leading-[1.68] text-[#0F172A] placeholder:text-slate-400 focus:outline-none no-scrollbar"
+          placeholder="例如：我想看服装搭配有哪些国内外平台和博主；或我想学英语口语推荐哪些国内外博主和软件..."
+          className="w-full resize-none bg-transparent text-[12.5px] leading-[1.68] text-[#141416] placeholder:text-zinc-400 focus:outline-none no-scrollbar"
         />
 
         {/* 精细定制参数条 */}
-        <div className="pt-2 border-t border-slate-900/[0.06] space-y-2">
+        <div className="pt-2 border-t border-black/[0.05] space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium text-slate-500 inline-flex items-center gap-1 shrink-0">
-              <Globe className="w-3 h-3 text-[#2563EB]" />
-              资讯视野
+            <span className="text-[10.5px] font-medium text-zinc-400 inline-flex items-center gap-1 shrink-0">
+              <Globe className="w-3 h-3 text-[#141416]" />
+              内容视野
             </span>
             <div className="flex items-center gap-1">
               {NEWS_SCOPE_OPTIONS.map((opt) => (
@@ -280,8 +264,8 @@ export function BlueprintWizard({
                   onClick={() => setNewsScope(opt.id)}
                   className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition tactile-press ${
                     newsScope === opt.id
-                      ? "bg-[#111318] text-white"
-                      : "bg-slate-100 text-slate-500 hover:text-[#0F172A]"
+                      ? "bg-[#141416] text-white"
+                      : "bg-[#F4F4F5] text-zinc-500 hover:text-[#141416]"
                   }`}
                 >
                   {opt.label}

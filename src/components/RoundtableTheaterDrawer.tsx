@@ -61,56 +61,50 @@ function ArgumentAttackGraph({
       : null;
 
   const layout = [
-    root ? { node: root, x: 164, y: 34, fill: "#0F1117", stroke: "#0066FF", txt: "#FFFFFF", tag: "核心议题" } : null,
-    sup ? { node: sup, x: 56, y: 126, fill: "#EFF6FF", stroke: "#0066FF", txt: "#0052CC", tag: "支持论据" } : null,
-    atk ? { node: atk, x: 164, y: 142, fill: "#FFFBEB", stroke: "#F59E0B", txt: "#B45309", tag: "反驳拆坑" } : null,
-    glb ? { node: glb, x: 272, y: 126, fill: "#ECFDF5", stroke: "#10B981", txt: "#047857", tag: "海外对照" } : null,
+    root ? { node: root, x: 164, y: 34, fill: "#141416", stroke: "#141416", txt: "#FFFFFF", tag: "核心议题" } : null,
+    sup ? { node: sup, x: 56, y: 126, fill: "#FFFFFF", stroke: "#141416", txt: "#141416", tag: "支持论据" } : null,
+    atk ? { node: atk, x: 164, y: 142, fill: "#F4F4F5", stroke: "#27272A", txt: "#141416", tag: "反驳拆坑" } : null,
+    glb ? { node: glb, x: 272, y: 126, fill: "#FFFFFF", stroke: "#71717A", txt: "#52525B", tag: "海外对照" } : null,
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   return (
-    <div className="rounded-[20px] bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
+    <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-[#0F172A]">
-          论证攻防图（点击节点查验依据）
-        </span>
-        <span className="text-[9.5px] font-mono text-[#0066FF] bg-blue-50 px-1.5 py-0.5 rounded-full">
-          Claim → Support ↔ Attack
-        </span>
+        <span className="text-[12px] font-semibold text-[#141416]">论证攻防图</span>
+        <span className="text-[10px] font-mono text-zinc-400">点击节点查看依据</span>
       </div>
 
-      <svg viewBox="0 0 328 182" className="w-full h-[164px] select-none">
-        {/* 支撑 / 反驳 / 海外对照连线 */}
+      <svg viewBox="0 0 328 182" className="w-full h-[160px] select-none">
         {root && sup && (
           <>
-            <line x1={164} y1={52} x2={56} y2={106} stroke="#0066FF" strokeWidth="1.6" />
-            <text x={94} y={76} fontSize="8.5" fill="#0066FF" fontWeight="600" textAnchor="middle">
+            <line x1={164} y1={52} x2={56} y2={106} stroke="#141416" strokeWidth="1.4" />
+            <text x={94} y={76} fontSize="8.5" fill="#52525B" fontWeight="500" textAnchor="middle">
               支撑
             </text>
           </>
         )}
         {root && atk && (
           <>
-            <line x1={164} y1={52} x2={164} y2={122} stroke="#F59E0B" strokeWidth="2" strokeDasharray="4 3" />
-            <text x={184} y={88} fontSize="8.5" fill="#D97706" fontWeight="700">
-              ✕ 质证
+            <line x1={164} y1={52} x2={164} y2={122} stroke="#141416" strokeWidth="1.8" strokeDasharray="4 3" />
+            <text x={184} y={88} fontSize="8.5" fill="#141416" fontWeight="600">
+              质证
             </text>
           </>
         )}
         {root && glb && (
           <>
-            <line x1={164} y1={52} x2={272} y2={106} stroke="#10B981" strokeWidth="1.6" strokeDasharray="3 3" />
-            <text x={234} y={76} fontSize="8.5" fill="#059669" fontWeight="600" textAnchor="middle">
+            <line x1={164} y1={52} x2={272} y2={106} stroke="#A1A1AA" strokeWidth="1.4" strokeDasharray="3 3" />
+            <text x={234} y={76} fontSize="8.5" fill="#71717A" fontWeight="500" textAnchor="middle">
               海外对照
             </text>
           </>
         )}
-        {/* 支撑与反驳之间的互相攻防弧线 */}
         {sup && atk && (
           <path
             d="M 88 134 Q 112 152 132 146"
             fill="none"
-            stroke="#EF4444"
-            strokeWidth="1.3"
+            stroke="#52525B"
+            strokeWidth="1.2"
             strokeDasharray="2 2"
           />
         )}
@@ -132,17 +126,17 @@ function ArgumentAttackGraph({
                 width={w}
                 height={h}
                 rx={12}
-                fill={isSel && !isRoot ? item.stroke : item.fill}
-                stroke={item.stroke}
-                strokeWidth={isSel ? 2.2 : 1.2}
+                fill={isSel && !isRoot ? "#141416" : item.fill}
+                stroke={isSel ? "#141416" : item.stroke}
+                strokeWidth={isSel ? 2 : 1.1}
               />
               <text
                 x={item.x}
                 y={item.y - 2}
                 textAnchor="middle"
                 fontSize="8"
-                fontWeight="700"
-                fill={isSel && !isRoot ? "rgba(255,255,255,0.85)" : isRoot ? "#38BDF8" : item.txt}
+                fontWeight="600"
+                fill={isSel && !isRoot ? "rgba(255,255,255,0.65)" : isRoot ? "rgba(255,255,255,0.6)" : "#71717A"}
               >
                 {item.tag}
                 {item.node.source_idx ? ` [${item.node.source_idx}]` : ""}
@@ -153,7 +147,7 @@ function ArgumentAttackGraph({
                 textAnchor="middle"
                 fontSize="9"
                 fontWeight="600"
-                fill={isSel && !isRoot ? "#FFFFFF" : isRoot ? "#FFFFFF" : "#0F172A"}
+                fill={isSel && !isRoot ? "#FFFFFF" : isRoot ? "#FFFFFF" : "#141416"}
               >
                 {item.node.label.slice(0, isRoot ? 12 : 8)}
               </text>
@@ -163,21 +157,21 @@ function ArgumentAttackGraph({
       </svg>
 
       {active && (
-        <div className="rounded-[14px] bg-white border border-slate-200/80 p-3 space-y-1.5">
+        <div className="rounded-[14px] bg-white border border-black/[0.05] p-3 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold text-[#0F172A]">{active.label}</span>
+            <span className="text-[11.5px] font-semibold text-[#141416]">{active.label}</span>
             {boundSource && (
               <a
                 href={boundSource.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-[#0066FF] text-[9.5px] font-semibold shrink-0"
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-500 hover:text-[#141416] shrink-0"
               >
                 原帖 [{active.source_idx}] <ExternalLink className="w-2.5 h-2.5" />
               </a>
             )}
           </div>
-          <p className="text-[11px] leading-[1.6] text-slate-600">{active.detail}</p>
+          <p className="text-[11px] leading-[1.6] text-zinc-600">{active.detail}</p>
         </div>
       )}
     </div>
@@ -284,85 +278,70 @@ function TwoWorldsComparison({
 
   return (
     <div className="space-y-3 app-sheet">
-      {/* 概念对齐胶囊 */}
-      <div className="rounded-[18px] bg-gradient-to-r from-[#0F172A] via-[#12203E] to-[#0F2A2A] text-white p-3.5 space-y-1.5">
-        <div className="text-[9.5px] font-mono text-sky-300 uppercase tracking-wider">
-          跨语言本土概念对齐 · 同一问题的两个世界
+      <div className="rounded-[18px] bg-[#141416] text-white p-4 space-y-2">
+        <div className="text-[10px] font-mono text-white/45 uppercase tracking-wider">
+          概念对齐 · 两个世界
         </div>
-        <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
-          <span className="px-2 py-0.5 rounded-lg bg-white/15 text-sky-200 truncate">
-            中文：{data.zh_concept_term}
-          </span>
-          <span className="text-amber-300 shrink-0">⇄</span>
-          <span className="px-2 py-0.5 rounded-lg bg-emerald-400/20 text-emerald-200 truncate font-mono text-[11px]">
-            EN: {data.en_concept_term}
+        <div className="flex items-center justify-between gap-2 text-[12px] font-medium">
+          <span className="truncate text-white">{data.zh_concept_term}</span>
+          <span className="text-white/40 shrink-0">⇄</span>
+          <span className="truncate font-mono text-[11px] text-white/80">
+            {data.en_concept_term}
           </span>
         </div>
       </div>
 
-      {/* 左右并排双语社区对照 */}
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-[16px] bg-blue-50/75 border border-blue-200/70 p-3 space-y-1.5">
-          <div className="text-[10.5px] font-semibold text-[#0066FF]">知乎中文社区焦点</div>
-          <p className="text-[11px] leading-[1.6] text-slate-700">{data.zh_community_focus}</p>
+        <div className="rounded-[16px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5">
+          <div className="text-[10.5px] font-semibold text-[#141416]">中文知乎焦点</div>
+          <p className="text-[11px] leading-[1.6] text-zinc-600">{data.zh_community_focus}</p>
         </div>
-        <div className="rounded-[16px] bg-emerald-50/75 border border-emerald-200/70 p-3 space-y-1.5">
-          <div className="text-[10.5px] font-semibold text-emerald-700">海外英文社区焦点</div>
-          <p className="text-[11px] leading-[1.6] text-slate-700">{data.en_community_focus}</p>
+        <div className="rounded-[16px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5">
+          <div className="text-[10.5px] font-semibold text-[#141416]">海外英文焦点</div>
+          <p className="text-[11px] leading-[1.6] text-zinc-600">{data.en_community_focus}</p>
         </div>
       </div>
 
-      {/* 结构性温差解析 */}
-      <div className="rounded-[16px] bg-amber-50/85 border border-amber-200/80 p-3 space-y-1">
-        <div className="text-[10.5px] font-semibold text-amber-800 inline-flex items-center gap-1">
-          <Sparkles className="w-3 h-3" /> 为什么两边答案差这么多？
-        </div>
-        <p className="text-[11.5px] leading-[1.65] text-slate-800">{data.cultural_gap_reason}</p>
+      <div className="rounded-[16px] bg-white border border-black/[0.06] p-3.5 space-y-1">
+        <div className="text-[11px] font-semibold text-[#141416]">为什么两边结论不同？</div>
+        <p className="text-[11.5px] leading-[1.65] text-zinc-600">{data.cultural_gap_reason}</p>
       </div>
 
-      {/* 国内外推荐平台与原版博主指路 */}
       {(data.zh_platforms_creators || data.en_platforms_creators) && (
-        <div className="rounded-[18px] bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
-          <div className="text-[11px] font-semibold text-[#0F172A] inline-flex items-center gap-1">
-            <Globe className="w-3.5 h-3.5 text-[#0066FF]" />
-            想继续深挖？国内外平台与高口碑博主指路
-          </div>
+        <div className="rounded-[18px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-2.5">
+          <div className="text-[11.5px] font-semibold text-[#141416]">国内外平台与博主指路</div>
           {data.zh_platforms_creators && (
-            <div className="rounded-[12px] bg-white border border-slate-200/70 p-2.5 space-y-1">
+            <div className="rounded-[12px] bg-white border border-black/[0.05] p-2.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                  国内平台与博主
-                </span>
+                <span className="text-[10px] font-semibold text-[#141416]">国内</span>
                 <a
                   href={zhSearchUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-[#0066FF]"
+                  className="inline-flex items-center gap-0.5 text-[10px] text-zinc-500 hover:text-[#141416]"
                 >
-                  去知乎搜 <ExternalLink className="w-2.5 h-2.5" />
+                  知乎搜索 <ExternalLink className="w-2.5 h-2.5" />
                 </a>
               </div>
-              <p className="text-[10.5px] leading-[1.58] text-slate-600">
+              <p className="text-[10.5px] leading-[1.58] text-zinc-600">
                 {data.zh_platforms_creators}
               </p>
             </div>
           )}
           {data.en_platforms_creators && (
-            <div className="rounded-[12px] bg-white border border-slate-200/70 p-2.5 space-y-1">
+            <div className="rounded-[12px] bg-white border border-black/[0.05] p-2.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">
-                  国外原版平台与频道
-                </span>
+                <span className="text-[10px] font-semibold text-[#141416]">国外原版</span>
                 <a
                   href={ytSearchUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-indigo-600"
+                  className="inline-flex items-center gap-0.5 text-[10px] text-zinc-500 hover:text-[#141416]"
                 >
-                  去 YouTube 搜 <ExternalLink className="w-2.5 h-2.5" />
+                  YouTube 搜索 <ExternalLink className="w-2.5 h-2.5" />
                 </a>
               </div>
-              <p className="text-[10.5px] leading-[1.58] text-slate-600">
+              <p className="text-[10.5px] leading-[1.58] text-zinc-600">
                 {data.en_platforms_creators}
               </p>
             </div>
@@ -436,8 +415,8 @@ function FiveDimCognitiveRadar({ scores }: { scores: CognitiveRadarScores }) {
         })}
         <polygon
           points={polyStr}
-          fill="rgba(0,102,255,0.18)"
-          stroke="#0066FF"
+          fill="rgba(20,20,22,0.12)"
+          stroke="#141416"
           strokeWidth="2"
         />
         {axes.map((a, i) => {
@@ -445,14 +424,14 @@ function FiveDimCognitiveRadar({ scores }: { scores: CognitiveRadarScores }) {
           const lp = pt(i, 1.24);
           return (
             <g key={a.label}>
-              <circle cx={p.x} cy={p.y} r="3" fill="#0066FF" />
+              <circle cx={p.x} cy={p.y} r="3" fill="#141416" />
               <text
                 x={lp.x}
                 y={lp.y + 3}
                 textAnchor="middle"
                 fontSize="9.5"
-                fontWeight="600"
-                fill="#334155"
+                fontWeight="500"
+                fill="#52525B"
               >
                 {a.label}
               </text>
@@ -462,19 +441,19 @@ function FiveDimCognitiveRadar({ scores }: { scores: CognitiveRadarScores }) {
       </svg>
 
       <div className="flex-1 min-w-0 space-y-1.5">
-        <div className="text-[10.5px] font-semibold text-[#0F172A]">AI 5 维真相体检</div>
+        <div className="text-[11px] font-semibold text-[#141416]">5 维真相体检</div>
         {axes.map((a) => (
           <div key={a.label} className="space-y-0.5">
             <div className="flex items-center justify-between text-[9.5px]">
-              <span className="text-slate-500">{a.label}</span>
-              <span className="font-mono font-semibold text-[#0F172A]">{a.val}</span>
+              <span className="text-zinc-500">{a.label}</span>
+              <span className="font-mono font-semibold text-[#141416]">{a.val}</span>
             </div>
-            <div className="h-1 rounded-full bg-slate-200 overflow-hidden">
+            <div className="h-1 rounded-full bg-zinc-200 overflow-hidden">
               <div
                 className={`h-full rounded-full ${
                   a.label === "炒作泡沫" || a.label === "踩坑风险"
-                    ? "bg-amber-500"
-                    : "bg-[#0066FF]"
+                    ? "bg-zinc-500"
+                    : "bg-[#141416]"
                 }`}
                 style={{ width: `${a.val}%` }}
               />
@@ -723,28 +702,28 @@ export function RoundtableTheaterDrawer({
   const roleStyle = (role: DebateTurn["role"]) => {
     if (role === "mainstream") {
       return {
-        card: "bg-blue-50/75 border-blue-200/70",
-        badge: "bg-[#0066FF] text-white",
+        card: "bg-[#F6F6F7] border-black/[0.05]",
+        badge: "bg-[#141416] text-white",
         icon: <Scale className="w-3 h-3" />,
       };
     }
     if (role === "contrarian") {
       return {
-        card: "bg-amber-50/85 border-amber-200/80",
-        badge: "bg-amber-500 text-white",
+        card: "bg-white border-black/[0.08]",
+        badge: "bg-zinc-800 text-white",
         icon: <Flame className="w-3 h-3" />,
       };
     }
     if (role === "global") {
       return {
-        card: "bg-emerald-50/75 border-emerald-200/70",
-        badge: "bg-emerald-600 text-white",
+        card: "bg-[#F6F6F7] border-black/[0.05]",
+        badge: "bg-zinc-600 text-white",
         icon: <Globe className="w-3 h-3" />,
       };
     }
     return {
-      card: "bg-[#111318] text-white border-[#111318]",
-      badge: "bg-white/20 text-white",
+      card: "bg-[#141416] text-white border-[#141416]",
+      badge: "bg-white/15 text-white",
       icon: <MessageSquarePlus className="w-3 h-3" />,
     };
   };
@@ -998,9 +977,9 @@ export function RoundtableTheaterDrawer({
                       <button
                         type="button"
                         onClick={handleGeneratePoster}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-[10px] font-semibold text-white tactile-press"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[#141416] text-[10px] font-semibold tactile-press"
                       >
-                        <ImageIcon className="w-3 h-3" /> 存海报图
+                        <ImageIcon className="w-3 h-3" /> 存海报
                       </button>
                       <button
                         type="button"
@@ -1047,7 +1026,7 @@ export function RoundtableTheaterDrawer({
                     <button
                       type="button"
                       onClick={handleDownloadPoster}
-                      className="w-full py-2 rounded-full bg-[#0066FF] hover:bg-[#0052CC] text-white text-[11.5px] font-semibold inline-flex items-center justify-center gap-1.5 tactile-press"
+                      className="w-full py-2 rounded-full bg-[#141416] hover:bg-black text-white text-[11.5px] font-medium inline-flex items-center justify-center gap-1.5 tactile-press"
                     >
                       <Download className="w-3.5 h-3.5" /> 下载高清 PNG 海报
                     </button>
@@ -1146,7 +1125,7 @@ export function RoundtableTheaterDrawer({
                     type="button"
                     disabled={challenging || challengeText.trim().length < 2}
                     onClick={() => void handleSubmitChallenge()}
-                    className="w-7 h-7 rounded-full bg-[#0066FF] text-white flex items-center justify-center shrink-0 tactile-press disabled:opacity-40"
+                    className="w-7 h-7 rounded-full bg-[#141416] text-white flex items-center justify-center shrink-0 tactile-press disabled:opacity-35"
                     aria-label="发送质问"
                   >
                     <Send className="w-3 h-3" />

@@ -68,24 +68,20 @@ export function PantherHorizonDial({
         onClick ? "cursor-pointer tactile-press group" : ""
       }`}
     >
-      <div className={`relative mx-auto ${compact ? "max-w-[236px]" : "max-w-[258px]"}`}>
+      <div className={`relative mx-auto ${compact ? "max-w-[230px]" : "max-w-[252px]"}`}>
         <svg viewBox="0 0 260 128" className="w-full h-auto overflow-visible">
           <defs>
-            <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#10B981" />
-              <stop offset="52%" stopColor={isDark ? "#38BDF8" : "#2563EB"} />
-              <stop offset="100%" stopColor="#F59E0B" />
-            </linearGradient>
             <radialGradient id={haloId} cx="50%" cy="94%" r="58%">
               <stop
                 offset="0%"
-                stopColor={isDark ? "rgba(56,189,248,0.16)" : "rgba(37,99,235,0.08)"}
+                stopColor={isDark ? "rgba(255,255,255,0.08)" : "rgba(20,20,22,0.04)"}
               />
-              <stop
-                offset="100%"
-                stopColor={isDark ? "rgba(15,23,42,0)" : "rgba(255,255,255,0)"}
-              />
+              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
             </radialGradient>
+            <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor={isDark ? "#E4E4E7" : "#52525B"} />
+              <stop offset="100%" stopColor={isDark ? "#FFFFFF" : "#141416"} />
+            </linearGradient>
           </defs>
 
           <path
@@ -104,20 +100,18 @@ export function PantherHorizonDial({
                 isDark
                   ? t.isPassed
                     ? t.isMajor
-                      ? "rgba(255,255,255,0.92)"
-                      : "rgba(125,211,252,0.62)"
-                    : t.isMajor
-                    ? "rgba(255,255,255,0.28)"
-                    : "rgba(255,255,255,0.13)"
+                      ? "#FFFFFF"
+                      : "rgba(255,255,255,0.65)"
+                    : "rgba(255,255,255,0.18)"
                   : t.isPassed
                   ? t.isMajor
-                    ? "#0F172A"
-                    : "rgba(37,99,235,0.55)"
+                    ? "#141416"
+                    : "rgba(20,20,22,0.58)"
                   : t.isMajor
-                  ? "rgba(15,23,42,0.24)"
-                  : "rgba(15,23,42,0.11)"
+                  ? "rgba(20,20,22,0.2)"
+                  : "rgba(20,20,22,0.1)"
               }
-              strokeWidth={t.isMajor ? 1.45 : 0.9}
+              strokeWidth={t.isMajor ? 1.5 : 0.9}
               strokeLinecap="round"
             />
           ))}
@@ -125,8 +119,8 @@ export function PantherHorizonDial({
           <path
             d={`M ${cx - rArc} ${cy} A ${rArc} ${rArc} 0 0 1 ${cx + rArc} ${cy}`}
             fill="none"
-            stroke={isDark ? "rgba(255,255,255,0.13)" : "rgba(15,23,42,0.08)"}
-            strokeWidth="5.2"
+            stroke={isDark ? "rgba(255,255,255,0.12)" : "rgba(20,20,22,0.07)"}
+            strokeWidth="3.5"
             strokeLinecap="round"
           />
 
@@ -134,44 +128,40 @@ export function PantherHorizonDial({
             d={`M ${cx - rArc} ${cy} A ${rArc} ${rArc} 0 0 1 ${cx + rArc} ${cy}`}
             fill="none"
             stroke={`url(#${gradId})`}
-            strokeWidth="5.2"
+            strokeWidth="3.5"
             strokeLinecap="round"
             strokeDasharray={arcLen}
             strokeDashoffset={dashOffset}
             style={{
-              transition: "stroke-dashoffset 0.75s cubic-bezier(0.22, 1, 0.36, 1)",
-              filter: isDark
-                ? "drop-shadow(0 0 8px rgba(56,189,248,0.42))"
-                : "drop-shadow(0 2px 6px rgba(37,99,235,0.22))",
+              transition: "stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           />
 
-          {/* 黑豹琥珀金宝石指示点 */}
+          {/* 极简纯黑/纯白高定指针点 */}
           <circle
             cx={jewelX}
             cy={jewelY}
-            r="6.2"
-            fill={isDark ? "#0F1116" : "#FFFFFF"}
-            stroke="#F59E0B"
-            strokeWidth="2.5"
-            style={{ filter: "drop-shadow(0 2px 6px rgba(245,158,11,0.55))" }}
+            r="5.2"
+            fill={isDark ? "#141416" : "#FFFFFF"}
+            stroke={isDark ? "#FFFFFF" : "#141416"}
+            strokeWidth="2.4"
           />
-          <circle cx={jewelX} cy={jewelY} r="2.1" fill={isDark ? "#FEF3C7" : "#0F172A"} />
+          <circle cx={jewelX} cy={jewelY} r="1.6" fill={isDark ? "#FFFFFF" : "#141416"} />
         </svg>
 
         <div className="absolute inset-x-0 bottom-2 flex flex-col items-center pointer-events-none">
           <div className="flex items-baseline gap-0.5">
             <span
-              className={`font-mono text-[27px] font-semibold leading-none tracking-[-0.03em] ${
-                isDark ? "text-white" : "text-[#0F172A]"
+              className={`font-mono text-[30px] font-semibold leading-none tracking-[-0.03em] ${
+                isDark ? "text-white" : "text-[#141416]"
               }`}
             >
               {valueText}
             </span>
             {unitText && (
               <span
-                className={`text-[11px] font-medium ${
-                  isDark ? "text-white/60" : "text-slate-500"
+                className={`text-[12px] font-medium ${
+                  isDark ? "text-white/60" : "text-zinc-400"
                 }`}
               >
                 {unitText}
@@ -179,8 +169,8 @@ export function PantherHorizonDial({
             )}
           </div>
           <div
-            className={`text-[10.5px] font-medium mt-1 max-w-[156px] truncate ${
-              isDark ? "text-white/65" : "text-slate-600"
+            className={`text-[10.5px] font-normal mt-1.5 max-w-[156px] truncate ${
+              isDark ? "text-white/60" : "text-zinc-500"
             }`}
           >
             {subtitle}
@@ -217,14 +207,12 @@ export function SilkWavePattern() {
       <defs>
         <linearGradient id="silkStrokeA" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="rgba(255,255,255,0)" />
-          <stop offset="46%" stopColor="rgba(255,255,255,0.22)" />
-          <stop offset="78%" stopColor="rgba(56,189,248,0.28)" />
+          <stop offset="50%" stopColor="rgba(255,255,255,0.18)" />
           <stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </linearGradient>
         <linearGradient id="silkStrokeB" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="rgba(255,255,255,0)" />
-          <stop offset="44%" stopColor="rgba(245,158,11,0.22)" />
-          <stop offset="82%" stopColor="rgba(255,255,255,0.12)" />
+          <stop offset="50%" stopColor="rgba(255,255,255,0.1)" />
           <stop offset="100%" stopColor="rgba(255,255,255,0)" />
         </linearGradient>
       </defs>

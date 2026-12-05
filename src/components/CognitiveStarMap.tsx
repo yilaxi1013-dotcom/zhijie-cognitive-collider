@@ -136,44 +136,39 @@ export function CognitiveStarMap({
 
   const getColors = (kind: GraphNode["kind"], active: boolean) => {
     if (kind === "core") {
-      return { fill: "#0F1117", stroke: "#0066FF", text: "#FFFFFF", glow: "rgba(0,102,255,0.45)" };
+      return { fill: "#141416", stroke: "#141416", text: "#FFFFFF", glow: "rgba(20,20,22,0.16)" };
     }
     if (kind === "hot") {
       return {
-        fill: active ? "#0066FF" : "#EFF6FF",
-        stroke: "#0066FF",
-        text: active ? "#FFFFFF" : "#0052CC",
-        glow: "rgba(0,102,255,0.35)",
+        fill: active ? "#141416" : "#FFFFFF",
+        stroke: "#141416",
+        text: active ? "#FFFFFF" : "#141416",
+        glow: "rgba(20,20,22,0.14)",
       };
     }
     if (kind === "collision") {
       return {
-        fill: active ? "#D97706" : "#FFFBEB",
-        stroke: "#F59E0B",
-        text: active ? "#FFFFFF" : "#B45309",
-        glow: "rgba(245,158,11,0.38)",
+        fill: active ? "#141416" : "#F4F4F5",
+        stroke: "#52525B",
+        text: active ? "#FFFFFF" : "#27272A",
+        glow: "rgba(20,20,22,0.14)",
       };
     }
     return {
-      fill: active ? "#059669" : "#ECFDF5",
-      stroke: "#10B981",
-      text: active ? "#FFFFFF" : "#047857",
-      glow: "rgba(16,185,129,0.35)",
+      fill: active ? "#141416" : "#FAFAFA",
+      stroke: "#A1A1AA",
+      text: active ? "#FFFFFF" : "#52525B",
+      glow: "rgba(20,20,22,0.12)",
     };
   };
 
   return (
-    <div className="crystal-card rounded-[24px] p-3.5 space-y-2.5 overflow-hidden">
+    <div className="crystal-card rounded-[24px] p-4 space-y-3 overflow-hidden">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#0066FF]" />
-            <span className="text-[12.5px] font-semibold text-[#0F172A]">话题关系星图</span>
-          </div>
-          <p className="text-[10px] text-slate-500 mt-0.5">
-            {linkMode
-              ? "点选任意 2 个话题节点，让 AI 跨界撞出新洞察"
-              : "蓝=知乎热榜 · 橙=已破盲区 · 绿=海外参考，点圆点可查看"}
+          <div className="text-[13px] font-semibold text-[#141416]">话题关系图</div>
+          <p className="text-[10.5px] text-zinc-400 mt-0.5">
+            {linkMode ? "点选 2 个圆点，发起跨界对撞" : "点击圆点查看详情，或开启双题跨界"}
           </p>
         </div>
         {onCrossCollide && (
@@ -183,34 +178,26 @@ export function CognitiveStarMap({
               setLinkMode((v) => !v);
               setPickedIds([]);
             }}
-            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press transition ${
+            className={`px-3 py-1 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press transition ${
               linkMode
-                ? "bg-[#0066FF] text-white shadow-sm"
-                : "bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#0066FF]"
+                ? "bg-[#141416] text-white"
+                : "bg-[#F4F4F5] hover:bg-zinc-200 text-[#141416]"
             }`}
           >
             <GitCompareArrows className="w-3 h-3" />
-            <span>{linkMode ? "退出连线" : "双题跨界"}</span>
+            <span>{linkMode ? "退出" : "双题跨界"}</span>
           </button>
         )}
       </div>
 
-      {/* 交互式神经拓扑 SVG 画布 */}
-      <div className="relative rounded-[18px] bg-gradient-to-b from-slate-50/90 via-white to-blue-50/40 border border-slate-200/70 overflow-hidden">
-        <svg viewBox="0 0 344 256" className="w-full h-[232px] select-none">
-          {/* 背景极细星轨环 */}
-          <circle cx="172" cy="128" r="56" fill="none" stroke="rgba(15,23,42,0.05)" strokeDasharray="3 4" />
-          <circle cx="172" cy="128" r="102" fill="none" stroke="rgba(0,102,255,0.07)" strokeDasharray="3 5" />
+      {/* 极简黑白拓扑 SVG */}
+      <div className="relative rounded-[18px] bg-[#FAFAFB] border border-black/[0.05] overflow-hidden">
+        <svg viewBox="0 0 344 256" className="w-full h-[228px] select-none">
+          <circle cx="172" cy="128" r="56" fill="none" stroke="rgba(20,20,22,0.05)" strokeDasharray="3 4" />
+          <circle cx="172" cy="128" r="102" fill="none" stroke="rgba(20,20,22,0.06)" strokeDasharray="3 5" />
 
-          {/* 节点突触连线 */}
           {nodes.slice(1).map((n) => {
             const isSel = selected.id === n.id || selected.id === "core" || pickedIds.includes(n.id);
-            const strokeColor =
-              n.kind === "hot"
-                ? "rgba(0,102,255,0.45)"
-                : n.kind === "collision"
-                ? "rgba(245,158,11,0.5)"
-                : "rgba(16,185,129,0.45)";
             return (
               <line
                 key={`edge_${n.id}`}
@@ -218,27 +205,25 @@ export function CognitiveStarMap({
                 y1={128}
                 x2={n.x}
                 y2={n.y}
-                stroke={isSel ? strokeColor : "rgba(148,163,184,0.22)"}
-                strokeWidth={selected.id === n.id || pickedIds.includes(n.id) ? 2 : 1.1}
+                stroke={isSel ? "rgba(20,20,22,0.38)" : "rgba(20,20,22,0.12)"}
+                strokeWidth={selected.id === n.id || pickedIds.includes(n.id) ? 1.8 : 1}
                 strokeDasharray={n.kind === "global" ? "4 3" : undefined}
               />
             );
           })}
 
-          {/* 双节点跨界合成闪电连线 */}
           {pickedNodes.length === 2 && (
             <line
               x1={pickedNodes[0].x}
               y1={pickedNodes[0].y}
               x2={pickedNodes[1].x}
               y2={pickedNodes[1].y}
-              stroke="#0066FF"
-              strokeWidth="2.6"
+              stroke="#141416"
+              strokeWidth="2.4"
               strokeDasharray="6 4"
             />
           )}
 
-          {/* 可点击发光节点 */}
           {nodes.map((n) => {
             const isPicked = pickedIds.includes(n.id);
             const active = selected.id === n.id || isPicked;
@@ -250,29 +235,23 @@ export function CognitiveStarMap({
                 className="cursor-pointer transition-transform"
               >
                 {active && (
-                  <circle
-                    cx={n.x}
-                    cy={n.y}
-                    r={n.r + 6}
-                    fill={isPicked ? "rgba(0,102,255,0.28)" : c.glow}
-                    className="animate-pulse"
-                  />
+                  <circle cx={n.x} cy={n.y} r={n.r + 5} fill={c.glow} />
                 )}
                 <circle
                   cx={n.x}
                   cy={n.y}
                   r={n.r}
                   fill={c.fill}
-                  stroke={isPicked ? "#0066FF" : c.stroke}
-                  strokeWidth={active ? 2.2 : 1.3}
+                  stroke={isPicked ? "#141416" : c.stroke}
+                  strokeWidth={active ? 2 : 1.2}
                 />
                 <text
                   x={n.x}
                   y={n.kind === "core" ? n.y + 3 : n.y + n.r + 12}
                   textAnchor="middle"
-                  fill={n.kind === "core" ? "#FFFFFF" : "#0F172A"}
+                  fill={n.kind === "core" ? "#FFFFFF" : "#141416"}
                   fontSize={n.kind === "core" ? "9.5" : "9"}
-                  fontWeight={active || n.kind === "core" ? "700" : "500"}
+                  fontWeight={active || n.kind === "core" ? "600" : "400"}
                 >
                   {n.label}
                 </text>
@@ -282,10 +261,10 @@ export function CognitiveStarMap({
                     y={n.y + 3.5}
                     textAnchor="middle"
                     fill={c.text}
-                    fontSize="9"
-                    fontWeight="700"
+                    fontSize="8.5"
+                    fontWeight="600"
                   >
-                    {isPicked ? "✓" : n.kind === "hot" ? "热" : n.kind === "collision" ? "⚡" : "🌐"}
+                    {isPicked ? "✓" : n.kind === "hot" ? "热" : n.kind === "collision" ? "撞" : "外"}
                   </text>
                 )}
               </g>
@@ -294,22 +273,16 @@ export function CognitiveStarMap({
         </svg>
       </div>
 
-      {/* 双题跨界碰撞栏（连线模式）或单节点检视操作栏 */}
       {linkMode ? (
-        <div className="rounded-[16px] bg-blue-50/80 border border-blue-200/80 p-3 flex items-center justify-between gap-2.5">
+        <div className="rounded-[16px] bg-[#F4F4F5] p-3 flex items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[11.5px] font-semibold text-[#0052CC]">
+            <div className="text-[11.5px] font-medium text-[#141416] truncate">
               {pickedNodes.length === 0
-                ? "请点击图中第 1 个话题圆点"
+                ? "请点选第 1 个话题圆点"
                 : pickedNodes.length === 1
-                ? `已选「${pickedNodes[0].label}」，再点第 2 个圆点`
-                : `跨界组合：${pickedNodes[0].label} × ${pickedNodes[1].label}`}
+                ? `已选「${pickedNodes[0].label}」，再点第 2 个`
+                : `${pickedNodes[0].label} × ${pickedNodes[1].label}`}
             </div>
-            <p className="text-[10px] text-slate-600 line-clamp-1">
-              {pickedNodes.length === 2
-                ? "把这两个话题丢进三方圆桌，看看能撞出什么普通人想不到的机会"
-                : "任意组合「知乎热榜 / 已破盲区 / 海外参考」都能发起跨界推演"}
-            </p>
           </div>
           <button
             type="button"
@@ -321,18 +294,18 @@ export function CognitiveStarMap({
                 setPickedIds([]);
               }
             }}
-            className="px-3 py-1.5 rounded-full bg-[#0066FF] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press disabled:opacity-40"
+            className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium shrink-0 tactile-press disabled:opacity-40"
           >
-            <Zap className="w-3 h-3 text-amber-300" /> 跨界对撞
+            跨界对撞
           </button>
         </div>
       ) : (
-        <div className="rounded-[16px] bg-slate-50 border border-slate-200/80 p-3 flex items-start justify-between gap-2.5">
+        <div className="rounded-[16px] bg-[#F6F6F7] p-3 flex items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[12px] font-semibold text-[#0F172A] line-clamp-1">
+            <div className="text-[12px] font-medium text-[#141416] line-clamp-1">
               {selected.fullTitle}
             </div>
-            <p className="text-[10.5px] text-slate-500 leading-relaxed line-clamp-2">
+            <p className="text-[10.5px] text-zinc-400 line-clamp-1">
               {selected.subtitle}
             </p>
           </div>
@@ -341,18 +314,18 @@ export function CognitiveStarMap({
             <button
               type="button"
               onClick={() => onStartCollision(selected.hotItem!)}
-              className="px-2.5 py-1.5 rounded-full bg-[#0066FF] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press"
+              className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium shrink-0 tactile-press"
             >
-              <Zap className="w-3 h-3 text-amber-300" /> 进圆桌
+              进圆桌
             </button>
           )}
           {selected.collision && (
             <button
               type="button"
               onClick={() => onOpenCollision(selected.collision!)}
-              className="px-2.5 py-1.5 rounded-full bg-[#111318] text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press"
+              className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium shrink-0 tactile-press"
             >
-              <Flame className="w-3 h-3 text-amber-300" /> 看对撞
+              看对撞
             </button>
           )}
           {selected.resource && (
@@ -360,9 +333,9 @@ export function CognitiveStarMap({
               href={selected.resource.url}
               target="_blank"
               rel="noreferrer"
-              className="px-2.5 py-1.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-semibold inline-flex items-center gap-1 shrink-0 tactile-press"
+              className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press"
             >
-              <Globe className="w-3 h-3" /> 直达 <ExternalLink className="w-2.5 h-2.5" />
+              直达 <ExternalLink className="w-2.5 h-2.5" />
             </a>
           )}
         </div>
