@@ -6,10 +6,12 @@
   color-scheme: light;
 }
 
-/* 桌面端：极简建筑黑白画廊灰底（零彩色光雾，聚焦内容本身） */
+/* 桌面端：苹果展厅级极简中性银灰背景 */
 body {
-  background-color: #e9e9eb;
-  background-image: linear-gradient(155deg, #f0f0f2 0%, #e4e4e7 100%);
+  background-color: #e9e9ec;
+  background-image:
+    radial-gradient(ellipse 68% 55% at 50% 0%, rgba(255, 255, 255, 0.78) 0%, transparent 72%),
+    linear-gradient(160deg, #f1f1f3 0%, #e4e4e7 100%);
   color: #141416;
   min-height: 100dvh;
   overflow-x: hidden;
@@ -20,91 +22,140 @@ body {
 
 @media (max-width: 639px) {
   body {
-    background: #f6f6f7;
+    background: #f5f5f7;
     background-image: none;
   }
 }
 
-/* 极简黑白色系主画布：干净纯粹暖灰白 #F6F6F7，零杂色干扰 */
+/* 苹果式极净浅灰白主画布 (#F5F5F7 — Apple Store 官方同款中性底色) */
 .panther-canvas {
-  background-color: #f6f6f7;
+  background-color: #f5f5f7;
 }
 
-/* 纯白极简卡片 */
+/* 纯白极简卡片（微景深 + 细腻高光顶边） */
 .crystal-card {
   position: relative;
   background: #ffffff;
   border: 1px solid rgba(20, 20, 22, 0.055);
   box-shadow:
-    0 8px 24px -14px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.03);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px -16px rgba(0, 0, 0, 0.09),
+    0 1px 3px rgba(0, 0, 0, 0.025);
+  transition:
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 画廊纯白卡片（与曜黑主卡构成克制黑白撞色） */
 .crystal-card-bright {
   position: relative;
   background: #ffffff;
   border: 1px solid rgba(20, 20, 22, 0.06);
   box-shadow:
-    0 10px 26px -14px rgba(0, 0, 0, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 14px 32px -16px rgba(0, 0, 0, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+/* 苹果式实体微浮雕圆盘（用于表盘中心） */
+.apple-tactile-disc {
+  background: radial-gradient(circle at 38% 28%, #ffffff 0%, #f8f8fa 100%);
+  box-shadow:
+    0 14px 30px -12px rgba(0, 0, 0, 0.13),
+    0 2px 6px rgba(0, 0, 0, 0.04),
+    inset 0 1px 1px rgba(255, 255, 255, 1);
 }
 
 /* 浅底纯白圆钮 */
 .crystal-orb {
-  background: #ffffff;
-  border: 1px solid rgba(20, 20, 22, 0.07);
-  box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.09);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(20, 20, 22, 0.065);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 14px -6px rgba(0, 0, 0, 0.09);
 }
 
-/* 曜黑顶冠内极简半透圆钮 */
+/* 曜黑顶冠内极简半透玻璃圆钮 */
 .crystal-orb-dark {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-/* 极简浅灰分段轨道 */
+/* 苹果式分段控制轨道 */
 .crystal-track {
-  background: #efeff1;
+  background: #ececef;
   border: 1px solid rgba(20, 20, 22, 0.04);
 }
 
-/* 轨道内纯白选中胶囊 */
 .crystal-pill-active {
   background: #ffffff;
   box-shadow:
-    0 2px 8px -2px rgba(0, 0, 0, 0.1),
+    0 3px 10px -3px rgba(0, 0, 0, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
-/* 极简纯黑主按钮 */
+/* 极简纯黑主按钮（带极轻苹果金属高光顶线） */
 .apple-white-cta {
-  background: #141416;
+  background: linear-gradient(180deg, #222226 0%, #141416 100%);
   color: #ffffff;
   border: 1px solid #141416;
-  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 22px -10px rgba(0, 0, 0, 0.38);
 }
 .apple-white-cta:hover {
-  background: #000000;
+  background: linear-gradient(180deg, #1a1a1d 0%, #09090b 100%);
 }
 
-/* 桌面端哑光纯黑真机边框 */
+/* 桌面端哑光纯黑钛金属真机边框 */
 .titanium-chassis {
   box-shadow:
-    0 40px 96px -24px rgba(0, 0, 0, 0.28),
-    0 12px 28px -12px rgba(0, 0, 0, 0.14),
-    0 0 0 1px rgba(0, 0, 0, 0.16);
+    0 46px 108px -26px rgba(0, 0, 0, 0.3),
+    0 14px 32px -12px rgba(0, 0, 0, 0.14),
+    0 0 0 1px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+/* 苹果式曜黑卡克制流光扫过特效 */
+@keyframes cardSheen {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.obsidian-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.065) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+  animation: cardSheen 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .tactile-press {
   transition:
-    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    opacity 0.16s ease;
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.2s ease,
+    opacity 0.18s ease;
 }
 .tactile-press:active {
-  transform: scale(0.972);
+  transform: scale(0.968);
 }
 
 @keyframes radarSweep {
@@ -117,21 +168,21 @@ body {
 }
 
 .animate-radar-sweep {
-  animation: radarSweep 11s linear infinite;
+  animation: radarSweep 14s linear infinite;
 }
 
 .app-sheet {
-  animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sheetUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px) scale(0.992);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 

@@ -36,7 +36,6 @@ export function PantherHorizonDial({
   const arcLen = Math.PI * rArc;
   const dashOffset = arcLen * (1 - clamped / 100);
   const gradId = isDark ? "pantherDialSweepDark" : "pantherDialSweepLight";
-  const haloId = isDark ? "pantherDialHaloDark" : "pantherDialHaloLight";
 
   const ticks = Array.from({ length: 45 }, (_, i) => {
     const ratio = i / 44;
@@ -68,26 +67,22 @@ export function PantherHorizonDial({
         onClick ? "cursor-pointer tactile-press group" : ""
       }`}
     >
-      <div className={`relative mx-auto ${compact ? "max-w-[230px]" : "max-w-[252px]"}`}>
-        <svg viewBox="0 0 260 128" className="w-full h-auto overflow-visible">
+      <div className={`relative mx-auto ${compact ? "max-w-[238px]" : "max-w-[258px]"}`}>
+        {/* 苹果实体浮雕白圆盘（严格呼应参考图左下 21°c 温控盘景深！） */}
+        {!isDark && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 bottom-0 -translate-x-1/2 w-[142px] h-[94px] rounded-t-full apple-tactile-disc border border-black/[0.03]"
+          />
+        )}
+
+        <svg viewBox="0 0 260 128" className="relative z-10 w-full h-auto overflow-visible">
           <defs>
-            <radialGradient id={haloId} cx="50%" cy="94%" r="58%">
-              <stop
-                offset="0%"
-                stopColor={isDark ? "rgba(255,255,255,0.08)" : "rgba(20,20,22,0.04)"}
-              />
-              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-            </radialGradient>
             <linearGradient id={gradId} x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor={isDark ? "#E4E4E7" : "#52525B"} />
+              <stop offset="0%" stopColor={isDark ? "#D4D4D8" : "#71717A"} />
               <stop offset="100%" stopColor={isDark ? "#FFFFFF" : "#141416"} />
             </linearGradient>
           </defs>
-
-          <path
-            d={`M ${cx - rArc} ${cy} A ${rArc} ${rArc} 0 0 1 ${cx + rArc} ${cy} Z`}
-            fill={`url(#${haloId})`}
-          />
 
           {ticks.map((t, idx) => (
             <line
@@ -106,10 +101,10 @@ export function PantherHorizonDial({
                   : t.isPassed
                   ? t.isMajor
                     ? "#141416"
-                    : "rgba(20,20,22,0.58)"
+                    : "rgba(20,20,22,0.55)"
                   : t.isMajor
-                  ? "rgba(20,20,22,0.2)"
-                  : "rgba(20,20,22,0.1)"
+                  ? "rgba(20,20,22,0.18)"
+                  : "rgba(20,20,22,0.09)"
               }
               strokeWidth={t.isMajor ? 1.5 : 0.9}
               strokeLinecap="round"
@@ -119,8 +114,8 @@ export function PantherHorizonDial({
           <path
             d={`M ${cx - rArc} ${cy} A ${rArc} ${rArc} 0 0 1 ${cx + rArc} ${cy}`}
             fill="none"
-            stroke={isDark ? "rgba(255,255,255,0.12)" : "rgba(20,20,22,0.07)"}
-            strokeWidth="3.5"
+            stroke={isDark ? "rgba(255,255,255,0.12)" : "rgba(20,20,22,0.06)"}
+            strokeWidth="3"
             strokeLinecap="round"
           />
 
@@ -128,31 +123,35 @@ export function PantherHorizonDial({
             d={`M ${cx - rArc} ${cy} A ${rArc} ${rArc} 0 0 1 ${cx + rArc} ${cy}`}
             fill="none"
             stroke={`url(#${gradId})`}
-            strokeWidth="3.5"
+            strokeWidth="3"
             strokeLinecap="round"
             strokeDasharray={arcLen}
             strokeDashoffset={dashOffset}
             style={{
-              transition: "stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: "stroke-dashoffset 0.72s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           />
 
-          {/* 极简纯黑/纯白高定指针点 */}
+          {/* 极简实体精密指针 */}
           <circle
             cx={jewelX}
             cy={jewelY}
             r="5.2"
             fill={isDark ? "#141416" : "#FFFFFF"}
             stroke={isDark ? "#FFFFFF" : "#141416"}
-            strokeWidth="2.4"
+            strokeWidth="2.3"
+            style={{
+              filter: isDark ? undefined : "drop-shadow(0 2px 4px rgba(0,0,0,0.18))",
+              transition: "cx 0.72s cubic-bezier(0.22, 1, 0.36, 1), cy 0.72s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
           />
-          <circle cx={jewelX} cy={jewelY} r="1.6" fill={isDark ? "#FFFFFF" : "#141416"} />
+          <circle cx={jewelX} cy={jewelY} r="1.5" fill={isDark ? "#FFFFFF" : "#141416"} />
         </svg>
 
-        <div className="absolute inset-x-0 bottom-2 flex flex-col items-center pointer-events-none">
+        <div className="absolute z-20 inset-x-0 bottom-2.5 flex flex-col items-center pointer-events-none">
           <div className="flex items-baseline gap-0.5">
             <span
-              className={`font-mono text-[30px] font-semibold leading-none tracking-[-0.03em] ${
+              className={`font-mono text-[31px] font-semibold leading-none tracking-[-0.04em] ${
                 isDark ? "text-white" : "text-[#141416]"
               }`}
             >
@@ -161,7 +160,7 @@ export function PantherHorizonDial({
             {unitText && (
               <span
                 className={`text-[12px] font-medium ${
-                  isDark ? "text-white/60" : "text-zinc-400"
+                  isDark ? "text-white/55" : "text-zinc-400"
                 }`}
               >
                 {unitText}
@@ -169,7 +168,7 @@ export function PantherHorizonDial({
             )}
           </div>
           <div
-            className={`text-[10.5px] font-normal mt-1.5 max-w-[156px] truncate ${
+            className={`text-[10.5px] font-normal mt-1.5 max-w-[144px] truncate ${
               isDark ? "text-white/60" : "text-zinc-500"
             }`}
           >
@@ -181,7 +180,7 @@ export function PantherHorizonDial({
       {(leftFoot || rightFoot) && (
         <div
           className={`flex items-center justify-between px-3 -mt-0.5 text-[10px] font-mono ${
-            isDark ? "text-white/45" : "text-slate-400"
+            isDark ? "text-white/45" : "text-zinc-400"
           }`}
         >
           <span>{leftFoot}</span>
@@ -259,12 +258,10 @@ export function LedEnergyArray({
         const ratio = i / Math.max(1, segments - 1);
         const litClass =
           clamped <= 20
-            ? "bg-amber-400"
-            : ratio < 0.4
-            ? "bg-emerald-400"
-            : ratio < 0.78
-            ? "bg-sky-400"
-            : "bg-amber-300 shadow-[0_0_6px_rgba(251,191,36,0.65)]";
+            ? "bg-white/60"
+            : ratio < 0.75
+            ? "bg-white/85"
+            : "bg-white shadow-[0_0_6px_rgba(255,255,255,0.45)]";
         return (
           <span
             key={i}
@@ -279,7 +276,7 @@ export function LedEnergyArray({
 }
 
 /**
- * 定制页亮白极简同心水晶雷达（宝石蓝扫描线 + 翡翠/琥珀星点）
+ * 极简黑白同心雷达微动效
  */
 export function ObservatoryRadarArt() {
   return (
@@ -288,13 +285,6 @@ export function ObservatoryRadarArt() {
       className="w-full h-full pointer-events-none select-none"
       aria-hidden="true"
     >
-      <defs>
-        <radialGradient id="lightRadarGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="rgba(37,99,235,0.14)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0)" />
-        </radialGradient>
-      </defs>
-      <circle cx="110" cy="110" r="102" fill="url(#lightRadarGlow)" />
       {[34, 64, 94].map((r) => (
         <circle
           key={r}
@@ -302,7 +292,7 @@ export function ObservatoryRadarArt() {
           cy="110"
           r={r}
           fill="none"
-          stroke="rgba(15,23,42,0.14)"
+          stroke="rgba(20,20,22,0.12)"
           strokeWidth="0.85"
           strokeDasharray={r === 64 ? "2 5" : undefined}
         />
@@ -313,14 +303,14 @@ export function ObservatoryRadarArt() {
           y1="110"
           x2="110"
           y2="16"
-          stroke="#2563EB"
-          strokeWidth="1.25"
-          strokeOpacity="0.88"
+          stroke="#141416"
+          strokeWidth="1.2"
+          strokeOpacity="0.85"
         />
       </g>
-      <circle cx="148" cy="68" r="3.2" fill="#F59E0B" />
-      <circle cx="76" cy="144" r="2.6" fill="#10B981" />
-      <circle cx="110" cy="110" r="2.8" fill="#0F172A" />
+      <circle cx="148" cy="68" r="3" fill="#141416" />
+      <circle cx="76" cy="144" r="2.4" fill="#71717A" />
+      <circle cx="110" cy="110" r="2.8" fill="#141416" />
     </svg>
   );
 }

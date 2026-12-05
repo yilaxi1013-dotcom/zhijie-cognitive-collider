@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Drawer } from "vaul";
 import {
   Check,
@@ -18,6 +19,8 @@ import {
   ShieldCheck,
   Sparkles,
   ThumbsUp,
+  Volume2,
+  VolumeX,
   X,
   Zap,
 } from "lucide-react";
@@ -192,32 +195,32 @@ function FactCheckAuditList({
     if (s === "verified") {
       return {
         label: "已实证",
-        cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        dot: "bg-emerald-500",
+        cls: "bg-[#141416] text-white border-[#141416]",
+        dot: "bg-white",
       };
     }
     if (s === "disputed") {
       return {
         label: "存在争议",
-        cls: "bg-amber-50 text-amber-700 border-amber-200",
-        dot: "bg-amber-500",
+        cls: "bg-[#F4F4F5] text-[#141416] border-black/[0.08]",
+        dot: "bg-[#141416]",
       };
     }
     return {
-      label: "证据不足·不硬猜",
-      cls: "bg-slate-100 text-slate-600 border-slate-200",
-      dot: "bg-slate-400",
+      label: "证据不足",
+      cls: "bg-white text-zinc-500 border-black/[0.08]",
+      dot: "bg-zinc-400",
     };
   };
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-[11.5px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+        <span className="text-[11.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#141416]" />
           Self-Ask 断言逐条查证
         </span>
-        <span className="text-[9.5px] text-slate-400">无实据就诚实标缺口</span>
+        <span className="text-[9.5px] text-zinc-400">无实据不硬猜</span>
       </div>
       <div className="space-y-2">
         {checks.map((fc, idx) => {
@@ -226,26 +229,26 @@ function FactCheckAuditList({
           return (
             <div
               key={fc.claim + idx}
-              className="rounded-[16px] bg-white border border-slate-200/80 p-3 space-y-1.5"
+              className="rounded-[16px] bg-white border border-black/[0.06] p-3 space-y-1.5"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="text-[11.5px] font-semibold text-[#0F172A] leading-snug">
+                <div className="text-[11.5px] font-semibold text-[#141416] leading-snug">
                   {fc.claim}
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9.5px] font-semibold shrink-0 ${st.cls}`}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9.5px] font-medium shrink-0 ${st.cls}`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                   {st.label}
                 </span>
               </div>
-              <p className="text-[10.5px] leading-[1.58] text-slate-600">{fc.evidence}</p>
+              <p className="text-[10.5px] leading-[1.58] text-zinc-600">{fc.evidence}</p>
               {refSrc && (
                 <a
                   href={refSrc.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[9.5px] font-medium text-[#0066FF] hover:underline"
+                  className="inline-flex items-center gap-1 text-[9.5px] font-medium text-[#141416] hover:underline"
                 >
                   依据 [{fc.source_idx}] {refSrc.title.slice(0, 26)}…
                   <ExternalLink className="w-2.5 h-2.5" />
@@ -383,7 +386,7 @@ function FiveDimCognitiveRadar({ scores }: { scores: CognitiveRadarScores }) {
     .join(" ");
 
   return (
-    <div className="rounded-[20px] bg-slate-50 border border-slate-200/80 p-3 flex items-center justify-between gap-2">
+    <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-3 flex items-center justify-between gap-2">
       <svg viewBox="0 0 220 184" className="w-[162px] h-[136px] shrink-0">
         {[0.33, 0.66, 1].map((r) => (
           <polygon
@@ -495,6 +498,7 @@ export function RoundtableTheaterDrawer({
 }) {
   const [copied, setCopied] = useState(false);
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"debate" | "graph" | "worlds">("debate");
   const [challengeRole, setChallengeRole] = useState<"contrarian" | "mainstream" | "global">("contrarian");
   const [challengeText, setChallengeText] = useState("");
@@ -505,7 +509,37 @@ export function RoundtableTheaterDrawer({
   useEffect(() => {
     setPosterUrl(null);
     setDrawerTab("debate");
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+    }
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, [collision?.id, open]);
+
+  const handleToggleSpeech = () => {
+    if (!collision || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      onToast("当前浏览器不支持语音播报");
+      return;
+    }
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const script = `知界 30 秒语音速览。议题：${collision.topic}。核心结论：${collision.insight_quote}。主流派认为：${collision.mainstream_view}。知乎亲历者提醒：${collision.contrarian_view}。海外观察员补充：${collision.global_gap_view}。`;
+    const utter = new SpeechSynthesisUtterance(script);
+    utter.lang = "zh-CN";
+    utter.rate = 1.08;
+    utter.onend = () => setSpeaking(false);
+    utter.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utter);
+  };
 
   const effectiveTurns: DebateTurn[] =
     liveTurns.length > 0
@@ -736,39 +770,31 @@ export function RoundtableTheaterDrawer({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-[30px] bg-white/95 backdrop-blur-3xl border border-white shadow-[0_24px_64px_rgba(15,23,42,0.28)] outline-none flex flex-col overflow-hidden text-[#0F172A]">
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-[30px] bg-white/95 backdrop-blur-3xl border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.24)] outline-none flex flex-col overflow-hidden text-[#141416]">
           <div className="pt-3 pb-2 shrink-0 flex justify-center">
-            <div className="w-9 h-1 rounded-full bg-slate-300" />
+            <div className="w-9 h-1 rounded-full bg-zinc-300" />
           </div>
 
-          {/* 顶栏 */}
-          <div className="px-5 pb-3 flex items-start justify-between gap-2 shrink-0 border-b border-slate-200/70">
+          {/* 极简黑白顶栏 */}
+          <div className="px-5 pb-3 flex items-start justify-between gap-2 shrink-0 border-b border-black/[0.05]">
             <div className="min-w-0 space-y-1 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9.5px] font-semibold ${
-                    streaming
-                      ? "bg-blue-50 text-[#0066FF] border border-blue-200"
-                      : collision?.is_live_ai
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-amber-50 text-amber-700 border border-amber-200"
-                  }`}
-                >
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F4F4F5] font-mono text-[9.5px] font-medium text-[#141416]">
                   <Radio className={`w-2.5 h-2.5 ${streaming ? "animate-ping" : ""}`} />
                   {streaming
-                    ? "多智能体实时检索辩论中"
+                    ? "多智能体实时检索中"
                     : collision?.is_live_ai
-                    ? `AI圆桌 · ${collision.provider}`
+                    ? `AI 圆桌 · ${collision.provider}`
                     : "AI 圆桌档案"}
                 </span>
                 {collision?.blindspot_tag && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100 text-[9.5px] font-semibold">
-                    ⚡ {collision.blindspot_tag}
+                  <span className="px-2 py-0.5 rounded-full bg-[#141416] text-white text-[9.5px] font-medium">
+                    {collision.blindspot_tag}
                   </span>
                 )}
               </div>
-              <Drawer.Title className="text-[14.5px] font-semibold leading-[1.35] text-[#0F172A] line-clamp-2">
+              <Drawer.Title className="text-[14.5px] font-semibold leading-[1.35] text-[#141416] line-clamp-2">
                 {collision?.topic || streamingTopic}
               </Drawer.Title>
               <Drawer.Description className="sr-only">
@@ -778,7 +804,7 @@ export function RoundtableTheaterDrawer({
             <button
               type="button"
               onClick={onClose}
-              className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-[#0F172A] shrink-0"
+              className="w-7 h-7 rounded-full bg-[#F4F4F5] flex items-center justify-center text-zinc-500 hover:text-[#141416] shrink-0"
               aria-label="关闭圆桌剧场"
             >
               <X className="w-3.5 h-3.5" />
@@ -789,9 +815,9 @@ export function RoundtableTheaterDrawer({
           <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-3.5 space-y-4 no-scrollbar">
             {/* 阶段 1：AI 实时查证过程可视化 */}
             {liveSteps.length > 0 && (
-              <div className="rounded-[18px] bg-slate-950 text-white p-3 space-y-2">
-                <div className="flex items-center justify-between text-[10px] text-sky-300">
-                  <span className="inline-flex items-center gap-1 font-semibold">
+              <div className="rounded-[18px] bg-[#141416] text-white p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-[10px] text-white/65">
+                  <span className="inline-flex items-center gap-1 font-medium">
                     <Search className="w-3 h-3" /> AI 实时查证 · 真实引用不编造
                   </span>
                   <span className="font-mono">{effectiveSources.length} 条原帖</span>
@@ -802,11 +828,11 @@ export function RoundtableTheaterDrawer({
                       <span
                         className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${
                           idx === liveSteps.length - 1 && streaming
-                            ? "bg-amber-400 animate-ping"
-                            : "bg-emerald-400"
+                            ? "bg-white animate-ping"
+                            : "bg-white/70"
                         }`}
                       />
-                      <div className="min-w-0 leading-relaxed text-white/80">
+                      <div className="min-w-0 leading-relaxed text-white/75">
                         <span className="font-semibold text-white">{st.agent}：</span>
                         {st.message}
                       </div>
@@ -820,11 +846,11 @@ export function RoundtableTheaterDrawer({
             {effectiveSources.length > 0 && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-[10.5px]">
-                  <span className="font-semibold text-slate-600 inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    严格实证溯源（{effectiveSources.length} 条真实原帖可点查）
+                  <span className="font-medium text-zinc-500 inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#141416]" />
+                    实证溯源（{effectiveSources.length} 条真实原帖）
                   </span>
-                  <span className="text-[9.5px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.5 rounded-full shrink-0">
+                  <span className="text-[9.5px] font-medium text-zinc-500 bg-[#F4F4F5] px-2 py-0.5 rounded-full shrink-0">
                     防幻觉校验
                   </span>
                 </div>
@@ -835,30 +861,22 @@ export function RoundtableTheaterDrawer({
                       href={src.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="shrink-0 w-[184px] rounded-[14px] bg-slate-50 hover:bg-blue-50/60 border border-slate-200/80 p-2.5 space-y-1 transition"
+                      className="shrink-0 w-[184px] rounded-[14px] bg-[#F6F6F7] hover:bg-zinc-200/70 border border-black/[0.05] p-2.5 space-y-1 transition"
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-semibold truncate ${
-                            src.source_kind === "zhihu" || src.url.includes("zhihu.com")
-                              ? "bg-blue-50 text-[#0066FF]"
-                              : src.region === "global"
-                              ? "bg-indigo-50 text-indigo-600"
-                              : "bg-emerald-50 text-emerald-700"
-                          }`}
-                        >
+                        <span className="px-1.5 py-0.5 rounded bg-white text-[#141416] text-[9px] font-medium truncate">
                           [{i + 1}] {src.badge}
                         </span>
-                        <ExternalLink className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                        <ExternalLink className="w-2.5 h-2.5 text-zinc-400 shrink-0" />
                       </div>
-                      <div className="text-[11px] font-semibold text-[#0F172A] line-clamp-1">
+                      <div className="text-[11px] font-medium text-[#141416] line-clamp-1">
                         {src.title}
                       </div>
                       {(src.author_name || src.vote_up_count) && (
-                        <div className="flex items-center gap-1.5 text-[9.5px] text-slate-500 truncate">
+                        <div className="flex items-center gap-1.5 text-[9.5px] text-zinc-500 truncate">
                           {src.author_name && <span>@{src.author_name}</span>}
                           {src.vote_up_count && (
-                            <span className="inline-flex items-center gap-0.5 text-[#0066FF] font-mono">
+                            <span className="inline-flex items-center gap-0.5 text-[#141416] font-mono">
                               <ThumbsUp className="w-2.5 h-2.5" /> {src.vote_up_count}
                             </span>
                           )}
@@ -870,9 +888,9 @@ export function RoundtableTheaterDrawer({
               </div>
             )}
 
-            {/* 三视角技术剖析切换栏（圆桌交锋 | 论证与核查 | 中英两个世界） */}
+            {/* 三视角技术剖析弹簧切换栏（圆桌交锋 | 论证与核查 | 中英两个世界） */}
             {collision && !streaming && (
-              <div className="crystal-track rounded-full p-1 grid grid-cols-3 gap-1">
+              <div className="relative p-1 rounded-full bg-[#EFEFF1] grid grid-cols-3">
                 {(
                   [
                     { id: "debate" as const, label: "圆桌交锋" },
@@ -884,12 +902,19 @@ export function RoundtableTheaterDrawer({
                     key={t.id}
                     type="button"
                     onClick={() => setDrawerTab(t.id)}
-                    className={`py-1.5 rounded-full text-[11px] transition tactile-press ${
+                    className={`relative z-10 py-1.5 rounded-full text-[11px] transition-colors ${
                       drawerTab === t.id
-                        ? "crystal-pill-active text-[#0F172A] font-semibold"
-                        : "text-slate-500 hover:text-[#0F172A]"
+                        ? "text-[#141416] font-semibold"
+                        : "text-zinc-500 hover:text-[#141416]"
                     }`}
                   >
+                    {drawerTab === t.id && (
+                      <motion.span
+                        layoutId="theaterTabPill"
+                        transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
+                      />
+                    )}
                     {t.label}
                   </button>
                 ))}
@@ -917,13 +942,12 @@ export function RoundtableTheaterDrawer({
             {(streaming || drawerTab === "debate") && effectiveTurns.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12px] font-semibold text-[#0F172A] inline-flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#0066FF]" />
-                    三方 AI 专家圆桌实时交锋
+                  <span className="text-[12px] font-semibold text-[#141416]">
+                    三方专家交锋
                   </span>
                   {collision && (
-                    <span className="font-mono text-[10px] text-slate-500">
-                      共识 {collision.consensus_pct}% / 反共识 {collision.contrarian_pct}%
+                    <span className="font-mono text-[10px] text-zinc-400">
+                      支持 {collision.consensus_pct}% · 反对 {collision.contrarian_pct}%
                     </span>
                   )}
                 </div>
@@ -937,14 +961,14 @@ export function RoundtableTheaterDrawer({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${st.badge}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${st.badge}`}
                         >
                           {st.icon}
                           {turn.name}
                         </span>
                         <span
-                          className={`text-[9.5px] font-medium truncate ${
-                            turn.role === "user" ? "text-white/65" : "text-slate-500"
+                          className={`text-[9.5px] font-normal truncate ${
+                            turn.role === "user" ? "text-white/60" : "text-zinc-400"
                           }`}
                         >
                           {turn.stance}
@@ -952,7 +976,7 @@ export function RoundtableTheaterDrawer({
                       </div>
                       <p
                         className={`text-[12px] leading-[1.68] ${
-                          turn.role === "user" ? "text-white" : "text-slate-800"
+                          turn.role === "user" ? "text-white" : "text-zinc-700"
                         }`}
                       >
                         {turn.speech}
@@ -963,23 +987,39 @@ export function RoundtableTheaterDrawer({
               </div>
             )}
 
-            {/* 阶段 4：5 维认知诊断雷达图 + 曜黑裁决金句卡 + 微行动 */}
+            {/* 阶段 4：5 维认知诊断雷达图 + 曜黑裁决金句卡（含语音速览 / 海报 / 知乎体） + 微行动 */}
             {collision && !streaming && drawerTab === "debate" && (
               <div className="space-y-3 app-sheet">
                 {effectiveRadar && <FiveDimCognitiveRadar scores={effectiveRadar} />}
 
-                <div className="rounded-[20px] bg-gradient-to-br from-[#161923] via-[#10131A] to-[#0B0D12] p-4 text-white space-y-3 shadow-md">
+                <div className="relative overflow-hidden rounded-[22px] bg-[#141416] p-4 text-white space-y-3 obsidian-sheen shadow-md">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-300 shrink-0">
-                      <Zap className="w-3 h-3" /> 圆桌核心金句
+                    <span className="text-[10.5px] font-medium text-white/60 shrink-0">
+                      核心金句
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleToggleSpeech}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/12 hover:bg-white/20 text-[10px] font-medium text-white tactile-press"
+                        title="语音朗读 30 秒核心结论"
+                      >
+                        {speaking ? (
+                          <>
+                            <VolumeX className="w-3 h-3" /> 停止
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="w-3 h-3" /> 朗读
+                          </>
+                        )}
+                      </button>
                       <button
                         type="button"
                         onClick={handleGeneratePoster}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[#141416] text-[10px] font-semibold tactile-press"
                       >
-                        <ImageIcon className="w-3 h-3" /> 存海报
+                        <ImageIcon className="w-3 h-3" /> 海报
                       </button>
                       <button
                         type="button"
@@ -988,32 +1028,32 @@ export function RoundtableTheaterDrawer({
                       >
                         {copied ? (
                           <>
-                            <Check className="w-3 h-3 text-emerald-400" /> 已复制
+                            <Check className="w-3 h-3" /> 已复制
                           </>
                         ) : (
                           <>
-                            <Copy className="w-3 h-3" /> 复制知乎体
+                            <Copy className="w-3 h-3" /> 复制
                           </>
                         )}
                       </button>
                     </div>
                   </div>
-                  <p className="text-[13px] font-medium leading-[1.6] text-white">
+                  <p className="text-[13.5px] font-medium leading-[1.62] text-white">
                     “{collision.insight_quote}”
                   </p>
                 </div>
 
-                {/* 一键生成的高清洞察长图海报预览与下载 */}
+                {/* 一键生成的高清黑白洞察海报预览与下载 */}
                 {posterUrl && (
-                  <div className="rounded-[20px] bg-slate-50 border border-blue-200/80 p-3 space-y-2.5 app-sheet">
+                  <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.06] p-3 space-y-2.5 app-sheet">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#0052CC] inline-flex items-center gap-1">
-                        <ImageIcon className="w-3.5 h-3.5" /> 高清认知洞察海报（可直接配图发知乎）
+                      <span className="text-[11px] font-semibold text-[#141416] inline-flex items-center gap-1">
+                        <ImageIcon className="w-3.5 h-3.5" /> 高清洞察海报（可直接发知乎）
                       </span>
                       <button
                         type="button"
                         onClick={() => setPosterUrl(null)}
-                        className="text-[10px] text-slate-400 hover:text-slate-700"
+                        className="text-[10px] text-zinc-400 hover:text-[#141416]"
                       >
                         收起
                       </button>
@@ -1021,7 +1061,7 @@ export function RoundtableTheaterDrawer({
                     <img
                       src={posterUrl}
                       alt="知界认知洞察长图海报"
-                      className="w-full rounded-[14px] border border-slate-200/80 shadow-sm"
+                      className="w-full rounded-[14px] border border-black/[0.06] shadow-sm"
                     />
                     <button
                       type="button"
@@ -1037,13 +1077,13 @@ export function RoundtableTheaterDrawer({
                   type="button"
                   onClick={() => void onToggleAction(collision.id, !collision.action_done)}
                   className={`w-full text-left rounded-[18px] p-3 flex items-start gap-2.5 tactile-press ${
-                    collision.action_done ? "bg-slate-100 text-slate-400" : "apple-white-cta"
+                    collision.action_done ? "bg-[#F4F4F5] text-zinc-400" : "apple-white-cta"
                   }`}
                 >
                   <span
                     className={`w-4 h-4 rounded-full border-[1.8px] flex items-center justify-center shrink-0 mt-0.5 ${
                       collision.action_done
-                        ? "bg-emerald-500 border-emerald-500 text-white"
+                        ? "bg-[#141416] border-[#141416] text-white"
                         : "border-white/50"
                     }`}
                   >
@@ -1064,9 +1104,9 @@ export function RoundtableTheaterDrawer({
             )}
           </div>
 
-          {/* 底部互动条：用户亲自下场质问任意一位 AI 专家！ */}
+          {/* 底部互动条：用户亲自下场质问任意一位 AI 专家 */}
           {!streaming && collision && (
-            <div className="px-4 pt-2.5 pb-4 border-t border-slate-200/80 bg-white/95 space-y-2 shrink-0">
+            <div className="px-4 pt-2.5 pb-4 border-t border-black/[0.06] bg-white space-y-2 shrink-0">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {[
                   {
@@ -1090,9 +1130,9 @@ export function RoundtableTheaterDrawer({
                     type="button"
                     disabled={challenging}
                     onClick={() => void handleSubmitChallenge(q.role, q.prompt)}
-                    className="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-[#0066FF] text-[10px] font-medium text-slate-600 transition tactile-press disabled:opacity-45"
+                    className="shrink-0 px-2.5 py-1 rounded-full bg-[#F4F4F5] hover:bg-[#141416] hover:text-white text-[10px] font-medium text-zinc-600 transition tactile-press disabled:opacity-45"
                   >
-                    ⚡ {q.label}
+                    {q.label}
                   </button>
                 ))}
               </div>
@@ -1104,13 +1144,13 @@ export function RoundtableTheaterDrawer({
                     setChallengeRole(e.target.value as "contrarian" | "mainstream" | "global")
                   }
                   aria-label="选择质问对象"
-                  className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1.5 text-[10.5px] font-semibold text-[#0F172A] focus:outline-none shrink-0"
+                  className="rounded-full bg-[#F4F4F5] border border-black/[0.06] px-2.5 py-1.5 text-[10.5px] font-medium text-[#141416] focus:outline-none shrink-0"
                 >
                   <option value="contrarian">问反方</option>
                   <option value="mainstream">问主流</option>
                   <option value="global">问国际</option>
                 </select>
-                <div className="flex-1 rounded-full bg-slate-100 border border-slate-200 pl-3 pr-1 py-1 flex items-center gap-1.5">
+                <div className="flex-1 rounded-full bg-[#F4F4F5] border border-black/[0.06] pl-3 pr-1 py-1 flex items-center gap-1.5">
                   <input
                     value={challengeText}
                     onChange={(e) => setChallengeText(e.target.value)}
@@ -1119,7 +1159,7 @@ export function RoundtableTheaterDrawer({
                     }}
                     placeholder={challenging ? "AI 专家正在检索反驳中..." : "亲自插嘴质问圆桌专家..."}
                     disabled={challenging}
-                    className="flex-1 min-w-0 bg-transparent text-[11.5px] text-[#0F172A] placeholder:text-slate-400 focus:outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-[11.5px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
                   />
                   <button
                     type="button"
