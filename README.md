@@ -7,6 +7,7 @@
 **让观点相遇，让认知进化 — 2026 知乎黑客松 S3「AI × 知识与探索」参赛作品**
 
 [![在线公网体验](https://img.shields.io/badge/在线体验-edxmlfg9fxgj.aiworks.site-2563EB?style=for-the-badge)](https://edxmlfg9fxgj.aiworks.site)
+[![完整演示视频](https://img.shields.io/badge/演示视频-1080P_高清讲解-10B981?style=for-the-badge)](https://www.zhihu.com/pin/2113077078094525776)
 [![知乎 AI Works](https://img.shields.io/badge/知乎_AI_Works-项目详情_825-0066FF?style=for-the-badge)](https://www.zhihu.com/project/detail/825)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15_App_Router-111827?style=for-the-badge)](#技术架构)
 [![Three.js 3D](https://img.shields.io/badge/Three.js-昼夜双态3D地球-0EA5E9?style=for-the-badge)](#核心能力)
@@ -22,6 +23,7 @@
 **《知界 · 认知对撞机》** 深度结合 **知乎开放平台专业问答生态** 与 **全球多源实时情报**，打造面向深度探索者与超级个体（OPC）的 AI 认知破壁与决策行动台：
 
 - **免登录秒开体验**：已部署于知乎 AI Works（腾讯云 CloudBase），国内直连无需代理与账号即可体验完整功能：[https://edxmlfg9fxgj.aiworks.site](https://edxmlfg9fxgj.aiworks.site)
+- **1080P 高清演示视频**：完整功能解说与实机演示：[https://www.zhihu.com/pin/2113077078094525776](https://www.zhihu.com/pin/2113077078094525776)
 - **双主题 × 沉浸交互**：默认「白天鲜活版」搭配流光轨道加载动画与北极狐「刘看山」4 步新手引导，顶部一键切换「黑夜静谧版」，3D 地球同步昼夜变身。
 
 ---
