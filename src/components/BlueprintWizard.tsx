@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import type { BlueprintDraft, CoachTone, SavedBlueprintRecord } from "@/lib/types";
 import { SpotlightCard, TactileGlowIntensityControl } from "./MotionPrimitives";
+import { useAppTheme } from "./ThemeContext";
 
 const PERSONA_PRESETS = [
   {
@@ -126,6 +127,7 @@ export function BlueprintWizard({
   onConfirmed: () => Promise<void>;
   onToast: (msg: string) => void;
 }) {
+  const { isDark } = useAppTheme();
   const [rawInput, setRawInput] = useState(initialRawInput || "");
   const [newsScope, setNewsScope] = useState<NewsScope>("dual");
   const [intensity, setIntensity] = useState<StudyIntensity>("standard");
@@ -255,7 +257,7 @@ export function BlueprintWizard({
     blueprint?.recommended_resources?.filter((r) => r.region === "global").length ?? 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 light-adapt">
       {/* 极简无废话顶栏 */}
       <div className="flex items-center justify-between gap-2 pt-0.5">
         <h1 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-white">
@@ -267,7 +269,7 @@ export function BlueprintWizard({
             onClick={onOpenAiSettings}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full crystal-orb font-mono text-[10px] text-white/80 hover:text-white tactile-press"
           >
-            <Cpu className="w-3 h-3 text-[#6EE7A8] shrink-0" />
+            <Cpu className={`w-3 h-3 shrink-0 ${isDark ? "text-[#8EB3A4]" : "text-[#059669]"}`} />
             <span className="max-w-[130px] truncate">
               {isRealLlm ? "云端引擎" : "配置模型"}
             </span>
@@ -285,14 +287,14 @@ export function BlueprintWizard({
               setRawInput(p.text);
               void handleAnalyze(p.text);
             }}
-            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-white/85 hover:bg-[#6EE7A8] hover:text-[#06070A] transition tactile-press"
+            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-white/85 transition tactile-press"
           >
             {p.tag}
           </button>
         ))}
       </div>
 
-      {/* 暗夜磨砂玻璃输入卡 + 物理调光强度控台 */}
+      {/* 磨砂玻璃输入卡 + 物理调光强度控台 */}
       <div className="crystal-card rounded-[24px] p-4 space-y-3">
         <textarea
           value={rawInput}
@@ -326,14 +328,18 @@ export function BlueprintWizard({
           </div>
         </div>
 
-        {/* 参考图 1 右下角：触控发光灯柱强度档位控制（实时绑定投入强度参数！） */}
+        {/* 触控发光灯柱强度档位控制 */}
         <TactileGlowIntensityControl value={intensity} onChange={setIntensity} />
 
         <button
           type="button"
           disabled={analyzing}
           onClick={() => void handleAnalyze()}
-          className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#06070A] text-[13px] font-bold shadow-[0_12px_26px_-8px_rgba(91,217,158,0.55)] tactile-press flex items-center justify-center gap-1.5 disabled:opacity-60"
+          className={`w-full py-2.5 rounded-full text-[13px] font-bold tactile-press flex items-center justify-center gap-1.5 disabled:opacity-60 keep-dark ${
+            isDark
+              ? "bg-[#E4E7EE] text-[#090B10]"
+              : "bg-gradient-to-r from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#06070A] shadow-[0_12px_26px_-8px_rgba(91,217,158,0.55)]"
+          }`}
         >
           <Sparkles className={`w-3.5 h-3.5 ${analyzing ? "animate-spin" : ""}`} />
           <span>

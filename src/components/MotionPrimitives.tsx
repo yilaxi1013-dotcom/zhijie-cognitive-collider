@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { useAppTheme } from "./ThemeContext";
 
 /**
  * 精密数字滚轮动画（Apple Stock / Watch 级丝滑数字跳动）
@@ -258,12 +259,18 @@ export function PixelLedSwitch({
   rightGlyph?: keyof typeof PIXEL_ICONS;
   compact?: boolean;
 }) {
+  const { isDark } = useAppTheme();
+
   return (
     <div
       role="group"
       aria-label={`${leftLabel} / ${rightLabel}`}
-      className={`relative rounded-[20px] bg-[#040508] border border-white/[0.12] p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] grid grid-cols-2 items-center ${
+      className={`relative rounded-[20px] p-1 grid grid-cols-2 items-center transition-colors ${
         compact ? "h-[40px]" : "h-[46px]"
+      } ${
+        isDark
+          ? "bg-[#050609] border border-white/[0.1] shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)]"
+          : "bg-[#EAECEF] border border-black/[0.06] shadow-[inset_0_1px_4px_rgba(15,23,42,0.08)]"
       }`}
     >
       {/* 左选项 */}
@@ -279,10 +286,25 @@ export function PixelLedSwitch({
             className="absolute inset-0 rounded-[15px] led-knob-blue -z-10"
           />
         )}
-        <PixelMatrixGlyph kind={leftGlyph} glowColor={!isRight ? "#C7D2FE" : "#64748B"} />
+        <PixelMatrixGlyph
+          kind={leftGlyph}
+          glowColor={
+            !isRight
+              ? isDark
+                ? "#CBD5E1"
+                : "#E0E7FF"
+              : isDark
+              ? "#64748B"
+              : "#94A3B8"
+          }
+        />
         <span
           className={`text-[12px] tracking-[-0.01em] ${
-            !isRight ? "font-semibold text-white" : "font-medium text-white/45 hover:text-white/75"
+            !isRight
+              ? "font-semibold text-white"
+              : isDark
+              ? "font-medium text-white/45 hover:text-white/75"
+              : "font-medium text-[#525866] hover:text-[#0E1016]"
           }`}
         >
           {leftLabel}
@@ -302,10 +324,25 @@ export function PixelLedSwitch({
             className="absolute inset-0 rounded-[15px] led-knob-mint -z-10"
           />
         )}
-        <PixelMatrixGlyph kind={rightGlyph} glowColor={isRight ? "#A7F3D0" : "#64748B"} />
+        <PixelMatrixGlyph
+          kind={rightGlyph}
+          glowColor={
+            isRight
+              ? isDark
+                ? "#A7C8BA"
+                : "#D1FAE5"
+              : isDark
+              ? "#64748B"
+              : "#94A3B8"
+          }
+        />
         <span
           className={`text-[12px] tracking-[-0.01em] ${
-            isRight ? "font-semibold text-white" : "font-medium text-white/45 hover:text-white/75"
+            isRight
+              ? "font-semibold text-white"
+              : isDark
+              ? "font-medium text-white/45 hover:text-white/75"
+              : "font-medium text-[#525866] hover:text-[#0E1016]"
           }`}
         >
           {rightLabel}
@@ -316,8 +353,9 @@ export function PixelLedSwitch({
 }
 
 /**
- * 多巴胺色彩物理叠层手风琴卡（精准复刻参考图 1 下排 Smart Home 酸橙/珊瑚/薄荷/电光紫叠层卡片组！）
- * 每张卡片都是真实业务入口，点击卡身弹簧展开实时预览，点击右侧黑曜圆钮直达功能。
+ * 多巴胺叠层手风琴卡：
+ * - 白天模式：高饱和酸橙 / 珊瑚橙 / 薄荷绿 / 电光紫鲜活卡片叠
+ * - 黑夜模式：极简低饱和哑光钛灰 / 静谧青石 / 雾松灰 / 暮紫灰（零刺眼鲜艳色！）
  */
 export interface StackedDeckItem {
   id: string;
@@ -331,44 +369,99 @@ export interface StackedDeckItem {
   onAction: () => void;
 }
 
-const DECK_TONE_STYLES: Record<
+const DECK_TONE_LIGHT: Record<
   StackedDeckItem["tone"],
-  { bg: string; badge: string; text: string; sub: string }
+  { bg: string; border: string; badge: string; text: string; sub: string; iconBg: string; cta: string }
 > = {
   lime: {
     bg: "bg-gradient-to-br from-[#DEF96E] via-[#C8F14B] to-[#AEE22D]",
+    border: "border border-black/[0.06]",
     badge: "bg-black/10 text-[#090B10]",
     text: "text-[#090B10]",
     sub: "text-[#090B10]/75",
+    iconBg: "bg-black/[0.11] text-[#090B10]",
+    cta: "bg-[#090B10] text-white",
   },
   coral: {
     bg: "bg-gradient-to-br from-[#FF864E] via-[#FB6B35] to-[#EA5426]",
+    border: "border border-black/[0.06]",
     badge: "bg-black/15 text-[#090B10]",
     text: "text-[#090B10]",
     sub: "text-[#090B10]/80",
+    iconBg: "bg-black/[0.12] text-[#090B10]",
+    cta: "bg-[#090B10] text-white",
   },
   mint: {
     bg: "bg-gradient-to-br from-[#7CEFB7] via-[#5BD99E] to-[#3AC286]",
+    border: "border border-black/[0.06]",
     badge: "bg-black/10 text-[#090B10]",
     text: "text-[#090B10]",
     sub: "text-[#090B10]/75",
+    iconBg: "bg-black/[0.11] text-[#090B10]",
+    cta: "bg-[#090B10] text-white",
   },
   violet: {
     bg: "bg-gradient-to-br from-[#B89EFF] via-[#9D7DFA] to-[#8360F2]",
+    border: "border border-black/[0.06]",
     badge: "bg-black/15 text-[#090B10]",
     text: "text-[#090B10]",
     sub: "text-[#090B10]/80",
+    iconBg: "bg-black/[0.12] text-[#090B10]",
+    cta: "bg-[#090B10] text-white",
+  },
+};
+
+const DECK_TONE_DARK: Record<
+  StackedDeckItem["tone"],
+  { bg: string; border: string; badge: string; text: string; sub: string; iconBg: string; cta: string }
+> = {
+  lime: {
+    bg: "bg-gradient-to-br from-[#1C1F27] to-[#13151B]",
+    border: "border border-white/[0.09]",
+    badge: "bg-white/[0.08] text-white/75",
+    text: "text-[#EDF0F5]",
+    sub: "text-white/55",
+    iconBg: "bg-white/[0.08] text-white/80",
+    cta: "bg-[#E4E7EE] text-[#0A0B0F]",
+  },
+  coral: {
+    bg: "bg-gradient-to-br from-[#1E1A1E] to-[#141216]",
+    border: "border border-white/[0.09]",
+    badge: "bg-white/[0.08] text-white/75",
+    text: "text-[#EDF0F5]",
+    sub: "text-white/55",
+    iconBg: "bg-white/[0.08] text-white/80",
+    cta: "bg-[#E4E7EE] text-[#0A0B0F]",
+  },
+  mint: {
+    bg: "bg-gradient-to-br from-[#161E1D] to-[#101616]",
+    border: "border border-white/[0.09]",
+    badge: "bg-white/[0.08] text-white/75",
+    text: "text-[#EDF0F5]",
+    sub: "text-white/55",
+    iconBg: "bg-white/[0.08] text-white/80",
+    cta: "bg-[#E4E7EE] text-[#0A0B0F]",
+  },
+  violet: {
+    bg: "bg-gradient-to-br from-[#1B1A24] to-[#121219]",
+    border: "border border-white/[0.09]",
+    badge: "bg-white/[0.08] text-white/75",
+    text: "text-[#EDF0F5]",
+    sub: "text-white/55",
+    iconBg: "bg-white/[0.08] text-white/80",
+    cta: "bg-[#E4E7EE] text-[#0A0B0F]",
   },
 };
 
 export function StackedColorDeck({ items }: { items: StackedDeckItem[] }) {
+  const { isDark } = useAppTheme();
   const [expandedId, setExpandedId] = useState<string>(items[0]?.id ?? "");
 
   return (
     <div className="relative pt-0.5">
       {items.map((item, idx) => {
         const isOpen = expandedId === item.id;
-        const st = DECK_TONE_STYLES[item.tone];
+        const st = isDark ? DECK_TONE_DARK[item.tone] : DECK_TONE_LIGHT[item.tone];
         return (
           <motion.div
             key={item.id}
@@ -376,13 +469,17 @@ export function StackedColorDeck({ items }: { items: StackedDeckItem[] }) {
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             onClick={() => setExpandedId(item.id)}
             style={{ zIndex: idx + 1 }}
-            className={`relative rounded-[24px] px-4 transition-shadow cursor-pointer select-none shadow-[0_-10px_24px_-12px_rgba(0,0,0,0.62)] ${
-              idx > 0 ? "-mt-3.5" : ""
-            } ${isOpen ? "py-3.5 pb-6" : "py-3 pb-5 hover:-translate-y-1"} ${st.bg}`}
+            className={`relative rounded-[24px] px-4 transition-shadow cursor-pointer select-none ${
+              isDark
+                ? "shadow-[0_-10px_22px_-12px_rgba(0,0,0,0.78)]"
+                : "shadow-[0_-8px_20px_-12px_rgba(15,23,42,0.22)]"
+            } ${idx > 0 ? "-mt-3.5" : ""} ${
+              isOpen ? "py-3.5 pb-6" : "py-3 pb-5 hover:-translate-y-1"
+            } ${st.bg} ${st.border}`}
           >
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-7 h-7 rounded-full bg-black/[0.11] flex items-center justify-center shrink-0 text-[#090B10]">
+                <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${st.iconBg}`}>
                   {item.icon}
                 </span>
                 <div className="min-w-0">
@@ -406,7 +503,7 @@ export function StackedColorDeck({ items }: { items: StackedDeckItem[] }) {
                 }}
                 aria-label={item.actionLabel}
                 title={item.actionLabel}
-                className="w-8 h-8 rounded-full bg-[#090B10] text-white flex items-center justify-center shrink-0 shadow-[0_6px_14px_rgba(0,0,0,0.35)] tactile-press disabled:opacity-45"
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-sm tactile-press disabled:opacity-45 ${st.cta}`}
               >
                 <ArrowUpRight className="w-4 h-4" />
               </button>
@@ -432,7 +529,7 @@ export function StackedColorDeck({ items }: { items: StackedDeckItem[] }) {
                         e.stopPropagation();
                         item.onAction();
                       }}
-                      className="px-2.5 py-1 rounded-full bg-[#090B10] text-white text-[10.5px] font-semibold shrink-0 tactile-press disabled:opacity-45"
+                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold shrink-0 tactile-press disabled:opacity-45 ${st.cta}`}
                     >
                       {item.actionLabel}
                     </button>
@@ -448,7 +545,7 @@ export function StackedColorDeck({ items }: { items: StackedDeckItem[] }) {
 }
 
 /**
- * 触控发光灯罩档位滑块（灵感：参考图 1 右下角物理调光台灯滑块，绑定真实探索投入强度！）
+ * 触控发光灯罩档位滑块（黑夜克制月银/青钢/暖砂，白天鲜活薄荷/电光紫/落日金！）
  */
 export function TactileGlowIntensityControl({
   value,
@@ -457,48 +554,89 @@ export function TactileGlowIntensityControl({
   value: "light" | "standard" | "sprint";
   onChange: (next: "light" | "standard" | "sprint") => void;
 }) {
+  const { isDark } = useAppTheme();
+
   const levels: Array<{
     id: "light" | "standard" | "sprint";
     label: string;
     pct: number;
     glow: string;
     bar: string;
-  }> = [
-    {
-      id: "light",
-      label: "轻量 30m",
-      pct: 36,
-      glow: "rgba(110, 231, 168, 0.45)",
-      bar: "from-[#34D399] to-[#6EE7A8]",
-    },
-    {
-      id: "standard",
-      label: "标准 1-2h",
-      pct: 68,
-      glow: "rgba(167, 139, 250, 0.58)",
-      bar: "from-[#6366F1] to-[#A78BFA]",
-    },
-    {
-      id: "sprint",
-      label: "冲刺 3h+",
-      pct: 100,
-      glow: "rgba(251, 146, 60, 0.65)",
-      bar: "from-[#FB7185] via-[#FB923C] to-[#FDE047]",
-    },
-  ];
+  }> = isDark
+    ? [
+        {
+          id: "light",
+          label: "轻量 30m",
+          pct: 36,
+          glow: "rgba(148, 179, 166, 0.25)",
+          bar: "from-[#5A756B] to-[#87A89B]",
+        },
+        {
+          id: "standard",
+          label: "标准 1-2h",
+          pct: 68,
+          glow: "rgba(148, 163, 184, 0.3)",
+          bar: "from-[#64748B] to-[#A6B4C8]",
+        },
+        {
+          id: "sprint",
+          label: "冲刺 3h+",
+          pct: 100,
+          glow: "rgba(196, 174, 140, 0.32)",
+          bar: "from-[#8C7B63] to-[#C9B69A]",
+        },
+      ]
+    : [
+        {
+          id: "light",
+          label: "轻量 30m",
+          pct: 36,
+          glow: "rgba(52, 211, 153, 0.45)",
+          bar: "from-[#34D399] to-[#6EE7A8]",
+        },
+        {
+          id: "standard",
+          label: "标准 1-2h",
+          pct: 68,
+          glow: "rgba(139, 92, 246, 0.5)",
+          bar: "from-[#6366F1] to-[#A78BFA]",
+        },
+        {
+          id: "sprint",
+          label: "冲刺 3h+",
+          pct: 100,
+          glow: "rgba(251, 146, 60, 0.55)",
+          bar: "from-[#FB7185] via-[#FB923C] to-[#FBBF24]",
+        },
+      ];
+
   const cur = levels.find((l) => l.id === value) ?? levels[1];
 
   return (
-    <div className="rounded-[20px] bg-[#0B0D14] border border-white/[0.09] p-3 flex items-center gap-3">
+    <div
+      className={`rounded-[20px] p-3 flex items-center gap-3 border transition-colors ${
+        isDark
+          ? "bg-[#0C0E14] border-white/[0.08]"
+          : "bg-[#F5F6FA] border-black/[0.06]"
+      }`}
+    >
       {/* 动态物理发光微缩灯柱 */}
-      <div className="relative w-10 h-12 rounded-[14px] bg-[#141724] border border-white/10 flex flex-col items-center justify-end p-1 overflow-hidden shrink-0">
+      <div
+        className={`relative w-10 h-12 rounded-[14px] border flex flex-col items-center justify-end p-1 overflow-hidden shrink-0 ${
+          isDark ? "bg-[#151822] border-white/10" : "bg-white border-black/[0.07]"
+        }`}
+      >
         <motion.div
           animate={{ height: `${cur.pct}%` }}
           transition={{ type: "spring", stiffness: 360, damping: 28 }}
-          style={{ boxShadow: `0 0 18px ${cur.glow}` }}
+          style={{ boxShadow: `0 0 14px ${cur.glow}` }}
           className={`w-full rounded-[10px] bg-gradient-to-t ${cur.bar}`}
         />
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-[9.5px] font-bold text-white drop-shadow">
+        <span
+          className={`absolute inset-0 flex items-center justify-center font-mono text-[9.5px] font-bold drop-shadow ${
+            isDark ? "text-white" : "text-[#0E1016]"
+          }`}
+        >
           {cur.pct}%
         </span>
       </div>
@@ -506,10 +644,20 @@ export function TactileGlowIntensityControl({
       {/* 右侧三档触控滑轨 */}
       <div className="flex-1 min-w-0 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-white/60">投入强度</span>
-          <span className="font-mono text-[11px] font-semibold text-white">{cur.label}</span>
+          <span className={`text-[11px] font-medium ${isDark ? "text-white/55" : "text-[#5A6170]"}`}>
+            投入强度
+          </span>
+          <span className={`font-mono text-[11px] font-semibold ${isDark ? "text-white" : "text-[#0E1016]"}`}>
+            {cur.label}
+          </span>
         </div>
-        <div className="grid grid-cols-3 gap-1.5 bg-white/[0.05] p-1 rounded-full border border-white/[0.08]">
+        <div
+          className={`grid grid-cols-3 gap-1.5 p-1 rounded-full border ${
+            isDark
+              ? "bg-white/[0.05] border-white/[0.08]"
+              : "bg-white border-black/[0.06]"
+          }`}
+        >
           {levels.map((lv) => {
             const active = lv.id === value;
             return (
@@ -518,7 +666,13 @@ export function TactileGlowIntensityControl({
                 type="button"
                 onClick={() => onChange(lv.id)}
                 className={`relative py-1 rounded-full text-[10.5px] transition-colors isolate ${
-                  active ? "text-[#06070A] font-bold" : "text-white/60 hover:text-white font-medium"
+                  active
+                    ? isDark
+                      ? "text-[#08090C] font-bold"
+                      : "text-white font-bold"
+                    : isDark
+                    ? "text-white/60 hover:text-white font-medium"
+                    : "text-[#5A6170] hover:text-[#0E1016] font-medium"
                 }`}
               >
                 {active && (

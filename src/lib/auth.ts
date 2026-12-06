@@ -185,6 +185,122 @@ export async function getOrCreateSessionUser() {
     },
   });
 
+  // 为首次进入软件的用户预置清爽、零杂乱的「开箱即体验」初始状态：
+  // 3 条核心信源雷达 + 2 条高信号每日微行动 + 1 项 7 天入门冲刺（带 3 颗点阵日历里程碑）
+  const nowMs = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  await prisma.radar.createMany({
+    data: [
+      {
+        id: `rad_${crypto.randomBytes(4).toString("hex")}`,
+        userId: created.id,
+        title: "AI · OPC 全球前沿日报",
+        category: "AI 前沿",
+        keywordsJson: JSON.stringify(["Qwen", "Anthropic", "Mistral", "FLUX", "Agent"]),
+        whyItMatters: "直击中美欧一线模型开源、推理基建与超级个体工具更新",
+        targetUrl: "https://news.ycombinator.com/",
+        enabled: true,
+      },
+      {
+        id: `rad_${crypto.randomBytes(4).toString("hex")}`,
+        userId: created.id,
+        title: "知乎深度干货与高潜好问",
+        category: "知乎干货",
+        keywordsJson: JSON.stringify(["工作流", "开源模型", "学习方法", "行业复盘"]),
+        whyItMatters: "自动滤除吃瓜水文，只保留有实操数据与亲历者复盘的高价值问题",
+        targetUrl: "https://www.zhihu.com/hot",
+        enabled: true,
+      },
+      {
+        id: `rad_${crypto.randomBytes(4).toString("hex")}`,
+        userId: created.id,
+        title: "国际一手工程博客与研究",
+        category: "国际信源",
+        keywordsJson: JSON.stringify(["Engineering", "Benchmarks", "Evals", "Workflow"]),
+        whyItMatters: "对照国内热议补齐海外一线团队的真实评测与避坑结论",
+        targetUrl: "https://www.anthropic.com/engineering",
+        enabled: true,
+      },
+    ],
+  });
+
+  await prisma.briefingItem.createMany({
+    data: [
+      {
+        id: `brf_${crypto.randomBytes(4).toString("hex")}`,
+        userId: created.id,
+        urgency: "high",
+        categoryLabel: "AI 前沿 · 杭州",
+        title: "千问开放 Qwen4-35B-A3B 权重，原生图文视频与百万上下文落地",
+        factSummary:
+          "350 亿总参、38 亿激活的 MoE 架构，采用 Apache 2.0 协议并附带 GGUF 量化版，个人工作站即可体验高性价比多模态推理。",
+        whyForYou: "相比追逐封闭 API，了解开源轻量激活架构能帮超级个体显著压低长期 Token 成本。",
+        actionItem: "体验首页 3D 地球「全球日报」，点杭州/旧金山坐标查看事件并复制今日日报",
+        actionDone: false,
+        sourceName: "OPC 全球前沿 · 杭州",
+        sourceUrl: "https://huggingface.co/Qwen",
+        searchProvider: "zhijie_starter",
+      },
+      {
+        id: `brf_${crypto.randomBytes(4).toString("hex")}`,
+        userId: created.id,
+        urgency: "trend",
+        categoryLabel: "国际一手 · 旧金山",
+        title: "海外一线团队实测：可核验的固定工作流远胜盲目囤积 AI 神器",
+        factSummary:
+          "Anthropic 与多家工程团队复盘显示，把 AI 嵌入明确步骤并配合事实信源校验，比频繁切换新模型更能稳定产出。",
+        whyForYou: "避免陷入“收藏即学会”的工具焦虑，直接从本周最耗时的一件事切入最有效。",
+        actionItem: "去「探索」页输入 1 个你最想搞懂的方向，调好投入强度生成专属行动计划",
+        actionDone: false,
+        sourceName: "Anthropic Engineering",
+        sourceUrl: "https://www.anthropic.com/engineering/building-effective-agents",
+        searchProvider: "zhijie_starter",
+      },
+    ],
+  });
+
+  await prisma.campaign.create({
+    data: {
+      id: `cmp_${crypto.randomBytes(4).toString("hex")}`,
+      userId: created.id,
+      title: "知界 7 日认知升级冲刺",
+      category: "认知与效率",
+      targetDate: new Date(nowMs + 7 * dayMs),
+      goalSummary: "每天 15 分钟：用全球地理日报建立信息差，用三方圆桌拆解 1 个真实问题，并完成 1 次复盘。",
+      currentFocus: "建立高信噪比情报流与个人工作流闭环",
+      active: true,
+      milestones: {
+        create: [
+          {
+            id: `ms_${crypto.randomBytes(4).toString("hex")}`,
+            title: "完成首次 3D 全球日报定制与三方圆桌对撞",
+            dueDate: new Date(nowMs + 1 * dayMs),
+            alertLevel: "high",
+            note: "挑 1 条你最关心的行业或热点议题，对比主流、反共识与国际视角",
+            completed: false,
+          },
+          {
+            id: `ms_${crypto.randomBytes(4).toString("hex")}`,
+            title: "在「探索」页生成个人专属国内外资源方案",
+            dueDate: new Date(nowMs + 3 * dayMs),
+            alertLevel: "normal",
+            note: "设置好投入强度，一键固化国内外博主、工具清单与周计划",
+            completed: false,
+          },
+          {
+            id: `ms_${crypto.randomBytes(4).toString("hex")}`,
+            title: "在「计划」页记录 10 秒复盘并导出认知护照",
+            dueDate: new Date(nowMs + 6 * dayMs),
+            alertLevel: "red_alert",
+            note: "沉淀本周最高价值洞察，形成可复用的个人知识资产",
+            completed: false,
+          },
+        ],
+      },
+    },
+  });
+
   return { user: created, isNew };
 }
 

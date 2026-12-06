@@ -206,7 +206,7 @@ export function AiAdvisorDrawer({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 32, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="relative z-10 w-full max-w-[386px] h-[min(640px,82dvh)] rounded-ios-xl aurora-drawer outline-none flex flex-col overflow-hidden text-white"
+            className="relative z-10 w-full max-w-[386px] h-[min(640px,82dvh)] rounded-ios-xl aurora-drawer light-adapt outline-none flex flex-col overflow-hidden text-white"
           >
             <div className="pt-3 pb-2 shrink-0 flex justify-center">
               <div className="w-9 h-1 rounded-full bg-white/20" />
@@ -341,7 +341,7 @@ export function AiAdvisorDrawer({
                         className={`space-y-2 ${m.role === "user" ? "flex justify-end" : ""}`}
                       >
                         {m.role === "user" ? (
-                          <div className="max-w-[84%] rounded-ios-lg rounded-tr-[6px] bg-gradient-to-br from-[#3B82F6] to-[#4F46E5] text-white px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
+                          <div className="max-w-[84%] rounded-ios-lg rounded-tr-[6px] bg-gradient-to-br from-[#3B82F6] to-[#4F46E5] text-white keep-dark px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
                             {m.content}
                           </div>
                         ) : (

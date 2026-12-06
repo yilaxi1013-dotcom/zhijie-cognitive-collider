@@ -117,7 +117,7 @@ function ArgumentAttackGraph({
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   return (
-    <div className="rounded-ios-lg bg-[#0B0E17] border border-white/10 p-3.5 space-y-2.5">
+    <div className="rounded-ios-lg bg-[#0B0E17] border border-white/10 p-3.5 space-y-2.5 keep-dark">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] font-semibold text-white">论证攻防图</span>
         <span className="text-[10px] font-mono text-white/45">点击节点查看依据</span>
@@ -510,7 +510,7 @@ function FiveDimCognitiveRadar({ scores }: { scores: CognitiveRadarScores }) {
     .join(" ");
 
   return (
-    <div className="rounded-ios-lg bg-[#0B0E17] border border-white/10 p-3 flex items-center justify-between gap-2">
+    <div className="rounded-ios-lg bg-[#0B0E17] border border-white/10 p-3 flex items-center justify-between gap-2 keep-dark">
       <svg viewBox="0 0 220 184" className="w-[162px] h-[136px] shrink-0">
         {[0.33, 0.66, 1].map((r) => (
           <polygon
@@ -880,7 +880,7 @@ export function RoundtableTheaterDrawer({
       };
     }
     return {
-      card: "bg-gradient-to-br from-[#3B82F6] to-[#4F46E5] text-white border-[#93C5FD]/35",
+      card: "bg-gradient-to-br from-[#3B82F6] to-[#4F46E5] text-white border-[#93C5FD]/35 keep-dark",
       badge: "bg-white/20 text-white",
       icon: <MessageSquarePlus className="w-3 h-3" />,
     };
@@ -895,7 +895,7 @@ export function RoundtableTheaterDrawer({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-ios-xl aurora-drawer outline-none flex flex-col overflow-hidden text-white">
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-ios-xl aurora-drawer light-adapt outline-none flex flex-col overflow-hidden text-white">
           <div className="pt-3 pb-2 shrink-0 flex justify-center">
             <div className="w-9 h-1 rounded-full bg-white/20" />
           </div>

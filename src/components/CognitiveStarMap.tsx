@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ExternalLink, Flame, GitCompareArrows, Globe, Sparkles, Zap } from "lucide-react";
+import { ExternalLink, GitCompareArrows } from "lucide-react";
 import type {
   CognitiveCollisionView,
   DomainResourceLink,
   ZhihuHotItem,
 } from "@/lib/types";
+import { useAppTheme } from "./ThemeContext";
 
 interface GraphNode {
   id: string;
@@ -116,6 +117,7 @@ export function CognitiveStarMap({
     return list;
   }, [coreTitle, hotSignals, collisions, resources]);
 
+  const { isDark } = useAppTheme();
   const [selectedId, setSelectedId] = useState<string>("core");
   const [linkMode, setLinkMode] = useState<boolean>(false);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
@@ -135,29 +137,57 @@ export function CognitiveStarMap({
   };
 
   const getColors = (kind: GraphNode["kind"], active: boolean) => {
+    if (isDark) {
+      if (kind === "core") {
+        return { fill: "#283040", stroke: "#CBD5E1", text: "#FFFFFF", glow: "rgba(203,213,225,0.2)" };
+      }
+      if (kind === "hot") {
+        return {
+          fill: active ? "#7F97B8" : "#181E29",
+          stroke: "#8DA4C2",
+          text: active ? "#08090C" : "#CBD5E1",
+          glow: "rgba(141,164,194,0.22)",
+        };
+      }
+      if (kind === "collision") {
+        return {
+          fill: active ? "#B87C86" : "#22181B",
+          stroke: "#B87C86",
+          text: active ? "#08090C" : "#D6B0B7",
+          glow: "rgba(184,124,134,0.22)",
+        };
+      }
+      return {
+        fill: active ? "#79A393" : "#15201D",
+        stroke: "#79A393",
+        text: active ? "#08090C" : "#B2CFC4",
+        glow: "rgba(121,163,147,0.22)",
+      };
+    }
+
     if (kind === "core") {
-      return { fill: "#3B82F6", stroke: "#93C5FD", text: "#FFFFFF", glow: "rgba(59,130,246,0.35)" };
+      return { fill: "#0E1016", stroke: "#60A5FA", text: "#FFFFFF", glow: "rgba(37,99,235,0.25)" };
     }
     if (kind === "hot") {
       return {
-        fill: active ? "#3B82F6" : "#151B2C",
-        stroke: "#60A5FA",
-        text: active ? "#FFFFFF" : "#93C5FD",
-        glow: "rgba(96,165,250,0.3)",
+        fill: active ? "#2563EB" : "#EFF6FF",
+        stroke: "#3B82F6",
+        text: active ? "#FFFFFF" : "#1D4ED8",
+        glow: "rgba(59,130,246,0.28)",
       };
     }
     if (kind === "collision") {
       return {
-        fill: active ? "#F43F5E" : "#221521",
+        fill: active ? "#E11D48" : "#FFF1F2",
         stroke: "#FB7185",
-        text: active ? "#FFFFFF" : "#FDA4AF",
-        glow: "rgba(251,113,133,0.3)",
+        text: active ? "#FFFFFF" : "#BE123C",
+        glow: "rgba(251,113,133,0.28)",
       };
     }
     return {
-      fill: active ? "#10B981" : "#112220",
+      fill: active ? "#10B981" : "#ECFDF5",
       stroke: "#34D399",
-      text: active ? "#090B12" : "#6EE7B7",
+      text: active ? "#FFFFFF" : "#047857",
       glow: "rgba(52,211,153,0.28)",
     };
   };
@@ -166,9 +196,11 @@ export function CognitiveStarMap({
     <div className="crystal-card rounded-ios-lg p-4 space-y-3 overflow-hidden">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[13px] font-semibold text-white">神经认知星图</div>
-          <p className="text-[10.5px] text-white/45 mt-0.5">
-            {linkMode ? "点选 2 个发光星点，发起跨界对撞" : "点击星点查看详情，或开启双题跨界"}
+          <div className={`text-[13px] font-semibold ${isDark ? "text-white" : "text-[#0E1016]"}`}>
+            神经认知星图
+          </div>
+          <p className={`text-[10.5px] mt-0.5 ${isDark ? "text-white/45" : "text-[#646B7A]"}`}>
+            {linkMode ? "点选 2 个星点，发起跨界对撞" : "点击星点查看详情，或开启双题跨界"}
           </p>
         </div>
         {onCrossCollide && (
@@ -181,7 +213,9 @@ export function CognitiveStarMap({
             className={`px-3 py-1 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press transition ${
               linkMode
                 ? "apple-white-cta"
-                : "bg-white/10 hover:bg-white/15 border border-white/[0.12] text-white"
+                : isDark
+                ? "bg-white/10 hover:bg-white/15 border border-white/[0.12] text-white"
+                : "bg-[#F1F3F7] hover:bg-[#E5E8EF] border border-black/[0.06] text-[#0E1016]"
             }`}
           >
             <GitCompareArrows className="w-3 h-3" />
@@ -190,26 +224,47 @@ export function CognitiveStarMap({
         )}
       </div>
 
-      {/* 深空霓虹拓扑 SVG */}
-      <div className="relative rounded-ios-md bg-[#0B0E17] border border-white/[0.08] overflow-hidden">
+      {/* 认知拓扑 SVG */}
+      <div
+        className={`relative rounded-ios-md border overflow-hidden ${
+          isDark ? "bg-[#090B0F] border-white/[0.08]" : "bg-[#F8F9FC] border-black/[0.06]"
+        }`}
+      >
         <svg viewBox="0 0 344 256" className="w-full h-[228px] select-none">
-          <circle cx="172" cy="128" r="56" fill="none" stroke="rgba(148,163,184,0.12)" strokeDasharray="3 4" />
-          <circle cx="172" cy="128" r="102" fill="none" stroke="rgba(148,163,184,0.1)" strokeDasharray="3 5" />
+          <circle
+            cx="172"
+            cy="128"
+            r="56"
+            fill="none"
+            stroke={isDark ? "rgba(148,163,184,0.12)" : "rgba(15,23,42,0.09)"}
+            strokeDasharray="3 4"
+          />
+          <circle
+            cx="172"
+            cy="128"
+            r="102"
+            fill="none"
+            stroke={isDark ? "rgba(148,163,184,0.1)" : "rgba(15,23,42,0.07)"}
+            strokeDasharray="3 5"
+          />
 
           {nodes.slice(1).map((n) => {
             const isSel = selected.id === n.id || selected.id === "core" || pickedIds.includes(n.id);
-            const edgeColor =
-              n.kind === "hot"
-                ? isSel
-                  ? "rgba(96,165,250,0.65)"
-                  : "rgba(96,165,250,0.22)"
-                : n.kind === "collision"
-                ? isSel
-                  ? "rgba(251,113,133,0.65)"
-                  : "rgba(251,113,133,0.22)"
-                : isSel
-                ? "rgba(52,211,153,0.6)"
-                : "rgba(52,211,153,0.2)";
+            const edgeColor = isDark
+              ? isSel
+                ? "rgba(203,213,225,0.45)"
+                : "rgba(148,163,184,0.18)"
+              : n.kind === "hot"
+              ? isSel
+                ? "rgba(59,130,246,0.65)"
+                : "rgba(59,130,246,0.24)"
+              : n.kind === "collision"
+              ? isSel
+                ? "rgba(244,63,94,0.65)"
+                : "rgba(244,63,94,0.24)"
+              : isSel
+              ? "rgba(16,185,129,0.6)"
+              : "rgba(16,185,129,0.22)";
             return (
               <line
                 key={`edge_${n.id}`}
@@ -230,7 +285,7 @@ export function CognitiveStarMap({
               y1={pickedNodes[0].y}
               x2={pickedNodes[1].x}
               y2={pickedNodes[1].y}
-              stroke="#FBBF24"
+              stroke={isDark ? "#CBD5E1" : "#F59E0B"}
               strokeWidth="2.4"
               strokeDasharray="6 4"
             />
@@ -252,14 +307,20 @@ export function CognitiveStarMap({
                   cy={n.y}
                   r={n.r}
                   fill={c.fill}
-                  stroke={isPicked ? "#FBBF24" : c.stroke}
+                  stroke={isPicked ? (isDark ? "#E2E8F0" : "#F59E0B") : c.stroke}
                   strokeWidth={active ? 2 : 1.3}
                 />
                 <text
                   x={n.x}
                   y={n.kind === "core" ? n.y + 3 : n.y + n.r + 12}
                   textAnchor="middle"
-                  fill={n.kind === "core" ? "#FFFFFF" : "rgba(244,246,251,0.88)"}
+                  fill={
+                    n.kind === "core"
+                      ? "#FFFFFF"
+                      : isDark
+                      ? "rgba(237,240,245,0.85)"
+                      : "#1E2430"
+                  }
                   fontSize={n.kind === "core" ? "9.5" : "9"}
                   fontWeight={active || n.kind === "core" ? "600" : "400"}
                 >
@@ -284,9 +345,13 @@ export function CognitiveStarMap({
       </div>
 
       {linkMode ? (
-        <div className="rounded-ios-md bg-white/[0.06] border border-white/[0.08] p-3 flex items-center justify-between gap-2.5">
+        <div
+          className={`rounded-ios-md border p-3 flex items-center justify-between gap-2.5 ${
+            isDark ? "bg-white/[0.05] border-white/[0.08]" : "bg-[#F4F5F9] border-black/[0.06]"
+          }`}
+        >
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[11.5px] font-medium text-white truncate">
+            <div className={`text-[11.5px] font-medium truncate ${isDark ? "text-white" : "text-[#0E1016]"}`}>
               {pickedNodes.length === 0
                 ? "请点选第 1 个话题星点"
                 : pickedNodes.length === 1
@@ -310,12 +375,18 @@ export function CognitiveStarMap({
           </button>
         </div>
       ) : (
-        <div className="rounded-ios-md bg-white/[0.06] border border-white/[0.08] p-3 flex items-center justify-between gap-2.5">
+        <div
+          className={`rounded-ios-md border p-3 flex items-center justify-between gap-2.5 ${
+            isDark ? "bg-white/[0.05] border-white/[0.08]" : "bg-[#F4F5F9] border-black/[0.06]"
+          }`}
+        >
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[12px] font-medium text-white line-clamp-1">
+            <div className={`text-[12px] font-medium line-clamp-1 ${isDark ? "text-white" : "text-[#0E1016]"}`}>
               {selected.fullTitle}
             </div>
-            <p className="text-[10.5px] text-white/50 line-clamp-1">{selected.subtitle}</p>
+            <p className={`text-[10.5px] line-clamp-1 ${isDark ? "text-white/50" : "text-[#5A6170]"}`}>
+              {selected.subtitle}
+            </p>
           </div>
 
           {selected.hotItem && (

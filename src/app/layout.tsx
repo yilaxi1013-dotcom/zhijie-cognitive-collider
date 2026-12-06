@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { ThemeProvider } from "@/components/ThemeContext";
 import "./globals.css";
 
 const inter = Inter({
@@ -47,9 +48,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans antialiased text-[#F4F6FB] selection:bg-[#3B82F6]/30">
-        {children}
+    <html
+      lang="zh-CN"
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="font-sans antialiased selection:bg-[#3B82F6]/25">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

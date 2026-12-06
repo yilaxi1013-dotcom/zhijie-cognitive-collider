@@ -22,6 +22,7 @@ import type {
   ZhihuIntegrationConfig,
 } from "@/lib/types";
 import { NumberTicker } from "./MotionPrimitives";
+import { useAppTheme } from "./ThemeContext";
 
 const KANSHAN_VIEWS = [
   { src: "/images/kanshan-hero.png", label: "3/4 招牌" },
@@ -58,6 +59,7 @@ export function CognitivePassportPanel({
   pushSchedule,
   onSelectCollision,
   onOpenAiSettings,
+  onReplayTour,
   onRefresh,
   onToast,
 }: {
@@ -79,9 +81,11 @@ export function CognitivePassportPanel({
   pushSchedule: string;
   onSelectCollision: (c: CognitiveCollisionView) => void;
   onOpenAiSettings: () => void;
+  onReplayTour?: () => void;
   onRefresh: () => Promise<void>;
   onToast: (msg: string) => void;
 }) {
+  const { isDark } = useAppTheme();
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [zhTokenInput, setZhTokenInput] = useState("");
   const [zhBaseInput, setZhBaseInput] = useState(zhihuConfig.api_base || "");
@@ -174,13 +178,27 @@ export function CognitivePassportPanel({
 
   return (
     <div className="space-y-5">
-      {/* 1. iOS 26 真实液态玻璃折射身份卡 × 可交互 360° 刘看山三视图（精准复刻参考图 2 Pink Sky 质感！） */}
-      <section className="relative rounded-[32px] overflow-hidden p-3.5 border border-white/15 shadow-[0_26px_60px_-18px_rgba(0,0,0,0.78)]">
-        {/* 底层动态暖霞与极光云雾（穿过液态玻璃形成真实光学折射！） */}
-        <div className="pointer-events-none absolute inset-0 bg-[#1B1420]">
-          <div className="absolute -top-10 -left-10 w-52 h-52 rounded-full bg-gradient-to-br from-[#FF8C5A] via-[#F472B6] to-[#FB923C] blur-[46px] opacity-80 cloud-drift-a" />
-          <div className="absolute -bottom-12 -right-8 w-56 h-56 rounded-full bg-gradient-to-tr from-[#6366F1] via-[#38BDF8] to-[#C084FC] blur-[50px] opacity-70 cloud-drift-b" />
-          <div className="absolute top-1/3 right-1/4 w-36 h-36 rounded-full bg-[#FDE68A]/55 blur-[42px] opacity-60" />
+      {/* 1. iOS 26 液态玻璃折射身份卡 × 360° 刘看山三视图（黑夜采用静谧银雾，白天采用暖霞极光云！） */}
+      <section
+        className={`relative rounded-[32px] overflow-hidden p-3.5 border transition-colors ${
+          isDark
+            ? "border-white/10 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.82)]"
+            : "border-white/40 shadow-[0_24px_52px_-18px_rgba(15,23,42,0.22)]"
+        }`}
+      >
+        <div className={`pointer-events-none absolute inset-0 ${isDark ? "bg-[#0F1117]" : "bg-[#2C2434]"}`}>
+          {isDark ? (
+            <>
+              <div className="absolute -top-10 -left-10 w-52 h-52 rounded-full bg-gradient-to-br from-[#3C465C] via-[#2C3344] to-[#232836] blur-[46px] opacity-85 cloud-drift-a" />
+              <div className="absolute -bottom-12 -right-8 w-56 h-56 rounded-full bg-gradient-to-tr from-[#263834] via-[#2A3346] to-[#343848] blur-[50px] opacity-80 cloud-drift-b" />
+            </>
+          ) : (
+            <>
+              <div className="absolute -top-10 -left-10 w-52 h-52 rounded-full bg-gradient-to-br from-[#FF8C5A] via-[#F472B6] to-[#FB923C] blur-[44px] opacity-90 cloud-drift-a" />
+              <div className="absolute -bottom-12 -right-8 w-56 h-56 rounded-full bg-gradient-to-tr from-[#6366F1] via-[#38BDF8] to-[#C084FC] blur-[48px] opacity-85 cloud-drift-b" />
+              <div className="absolute top-1/3 right-1/4 w-36 h-36 rounded-full bg-[#FDE68A]/70 blur-[40px] opacity-70" />
+            </>
+          )}
         </div>
 
         {/* 前景双层折射高光液态玻璃壳 */}
@@ -284,6 +302,7 @@ export function CognitivePassportPanel({
       </section>
 
       {/* 2. 我的洞察卡包 */}
+      <div className="space-y-5 light-adapt">
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-[15px] font-semibold text-white">对撞卡包</h2>
@@ -519,20 +538,32 @@ export function CognitivePassportPanel({
         </section>
       )}
 
-      <footer className="pt-1 pb-2 flex flex-col items-center gap-2 text-[10.5px] text-white/40">
+      <footer className="pt-1 pb-2 flex flex-col items-center gap-2 text-[10.5px] opacity-70">
         <div className="flex items-center gap-3">
+          {onReplayTour && (
+            <>
+              <button
+                type="button"
+                onClick={onReplayTour}
+                className="inline-flex items-center gap-1 font-medium hover:underline"
+              >
+                <Sparkles className="w-2.5 h-2.5" /> 新手引导
+              </button>
+              <span>·</span>
+            </>
+          )}
           <a
             href="https://hackathon-s3.event.zhihu.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[#93C5FD] hover:text-white"
+            className="inline-flex items-center gap-1 hover:underline"
           >
             知乎黑客松 S3 <ExternalLink className="w-2.5 h-2.5" />
           </a>
           <span>·</span>
-          <a href="/privacy" className="hover:text-white">隐私</a>
+          <a href="/privacy" className="hover:underline">隐私</a>
           <span>·</span>
-          <a href="/terms" className="hover:text-white">协议</a>
+          <a href="/terms" className="hover:underline">协议</a>
         </div>
         {!confirmReset ? (
           <button
@@ -562,6 +593,7 @@ export function CognitivePassportPanel({
           </div>
         )}
       </footer>
+      </div>
     </div>
   );
 }

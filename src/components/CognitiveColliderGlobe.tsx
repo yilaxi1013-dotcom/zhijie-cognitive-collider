@@ -2,21 +2,45 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Minus, Plus, RotateCcw } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  MapPin,
+  Minus,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import { NumberTicker, PixelLedSwitch } from "./MotionPrimitives";
+import { useAppTheme } from "./ThemeContext";
+
+export interface GeoDigestInputItem {
+  id: string;
+  title: string;
+  summary: string;
+  sourceName?: string;
+  category?: string;
+  url?: string;
+}
 
 export interface ColliderGlobeProps {
   mode: "globe" | "filter";
   onModeChange: (mode: "globe" | "filter") => void;
-  // 观点分歧模式数据
+  preferredChannel?: "all" | "opc" | "zhihu" | "growth";
+  // 全球知识日报真实数据流
+  briefings?: GeoDigestInputItem[];
+  hotItems?: GeoDigestInputItem[];
+  onCollideTopic?: (topic: string, excerpt?: string, url?: string) => void;
+  onToast?: (msg: string) => void;
+  // 观点分歧基础指标
   topicTitle?: string;
   consensusPct: number;
   contrarianPct: number;
   blindspotTag?: string;
   insightQuote?: string;
-  mainstreamView?: string;
-  contrarianView?: string;
-  globalGapView?: string;
   evidenceGrade?: "A" | "B" | "C" | "D";
   onOpenCollision?: () => void;
   // 热榜去水模式数据
@@ -26,57 +50,192 @@ export interface ColliderGlobeProps {
   hotSignalCount: number;
 }
 
-interface LatLon {
+interface GeoCitySpec {
+  city: string;
+  country: string;
   lat: number;
   lon: number;
 }
 
-interface GlobeCity {
+interface GeoDigestEntry {
   id: string;
-  label: string;
-  metric: string;
+  emoji: string;
+  channel: "opc" | "zhihu" | "growth";
+  title: string;
+  summary: string;
+  city: string;
+  country: string;
   lat: number;
   lon: number;
-  color: string;
-  glow: string;
-  kind: "blue" | "rose";
+  sourceTag: string;
+  url?: string;
 }
 
-interface GlobeArc {
-  from: LatLon;
-  to: LatLon;
-  color: string;
-  glow: string;
-  phaseOffset: number;
+const CITY_GEO_RULES: Array<{ pattern: RegExp; geo: GeoCitySpec; emoji: string }> = [
+  {
+    pattern: /千问|Qwen|阿里|通义|阿里云|杭州|DeepSeek|宇树/i,
+    geo: { city: "杭州", country: "中国", lat: 30.27, lon: 120.15 },
+    emoji: "🧩",
+  },
+  {
+    pattern: /腾讯|华为|大湾区|深圳|香港|比亚迪|大疆/i,
+    geo: { city: "深圳", country: "中国", lat: 22.54, lon: 114.06 },
+    emoji: "⚡",
+  },
+  {
+    pattern: /自然资源|发改委|广电|教育部|研招|北京|字节|百度|智谱|Kimi|知乎|两部门|政策/i,
+    geo: { city: "北京", country: "中国", lat: 39.9, lon: 116.4 },
+    emoji: "🌐",
+  },
+  {
+    pattern: /上海|MiniMax|阶跃|商汤|浦东/i,
+    geo: { city: "上海", country: "中国", lat: 31.23, lon: 121.47 },
+    emoji: "🏙️",
+  },
+  {
+    pattern: /Mistral|Crashtral|法国|巴黎|DELF|法语/i,
+    geo: { city: "巴黎", country: "法国", lat: 48.86, lon: 2.35 },
+    emoji: "🚗",
+  },
+  {
+    pattern: /Black Forest|FLUX|德国|慕尼黑|柏林/i,
+    geo: { city: "慕尼黑", country: "德国", lat: 48.14, lon: 11.58 },
+    emoji: "🎨",
+  },
+  {
+    pattern: /剑桥|雅思|IELTS|伦敦|BBC|DeepMind|英国/i,
+    geo: { city: "伦敦", country: "英国", lat: 51.51, lon: -0.13 },
+    emoji: "🎓",
+  },
+  {
+    pattern: /Anthropic|纳斯达克|华尔街|纽约|美股|ETS/i,
+    geo: { city: "纽约", country: "美国", lat: 40.71, lon: -74.01 },
+    emoji: "📈",
+  },
+  {
+    pattern: /Baseten|OpenAI|英伟达|NVIDIA|硅谷|旧金山|GitHub|Hacker News|Google|Meta|YouTube/i,
+    geo: { city: "旧金山", country: "美国", lat: 37.77, lon: -122.42 },
+    emoji: "💰",
+  },
+  {
+    pattern: /东京|日本|索尼|任天堂/i,
+    geo: { city: "东京", country: "日本", lat: 35.68, lon: 139.69 },
+    emoji: "🗾",
+  },
+  {
+    pattern: /新加坡|东南亚|跨境/i,
+    geo: { city: "新加坡", country: "新加坡", lat: 1.35, lon: 103.82 },
+    emoji: "🧭",
+  },
+];
+
+// 精选全球每日知识标杆条目（OPC / AI / 产业一线），与实时知乎热榜/个人简报融合
+const CURATED_OPC_DIGEST: GeoDigestEntry[] = [
+  {
+    id: "opc-qwen",
+    emoji: "🧩",
+    channel: "opc",
+    title: "千问开放 Qwen4-35B-A3B 权重",
+    summary: "350 亿总参、38 亿激活，Apache 2.0 协议，原生图文视频输入、百万上下文，附 GGUF 量化版。",
+    city: "杭州",
+    country: "中国",
+    lat: 30.27,
+    lon: 120.15,
+    sourceTag: "AI 开源",
+  },
+  {
+    id: "opc-baseten",
+    emoji: "💰",
+    channel: "opc",
+    title: "推理 Infra 公司 Baseten 完成 30 亿美元 G 轮",
+    summary: "投后估值 300 亿美元，Sands 与 Altimeter 领投，英伟达、CapitalG 参投；年化营收翻三倍。",
+    city: "旧金山",
+    country: "美国",
+    lat: 37.77,
+    lon: -122.42,
+    sourceTag: "海外融资",
+  },
+  {
+    id: "opc-mistral",
+    emoji: "🚗",
+    channel: "opc",
+    title: "Mistral 发布首个物理基础模型 Crashtral",
+    summary: "面向整车碰撞仿真，秒级预测结构形变，泛化到新车型可省近半模拟次数；计划明年 1 月开源。",
+    city: "巴黎",
+    country: "法国",
+    lat: 48.86,
+    lon: 2.35,
+    sourceTag: "欧洲前沿",
+  },
+  {
+    id: "opc-anthropic",
+    emoji: "📈",
+    channel: "opc",
+    title: "Anthropic 将纳入纳斯达克 100 指数",
+    summary: "按快速纳入机制生效，标志 AI 头部基础模型正式进入全球主流科技权重股行列。",
+    city: "纽约",
+    country: "美国",
+    lat: 40.71,
+    lon: -74.01,
+    sourceTag: "资本市场",
+  },
+  {
+    id: "opc-policy",
+    emoji: "🌐",
+    channel: "opc",
+    title: "两部门印发「AI + 自然资源」实施意见",
+    summary: "自然资源部、发改委布局「5+8+1」应用体系，2028 年建成重点数据集、大模型与智能体。",
+    city: "北京",
+    country: "中国",
+    lat: 39.9,
+    lon: 116.4,
+    sourceTag: "国内政策",
+  },
+  {
+    id: "opc-flux",
+    emoji: "🎨",
+    channel: "opc",
+    title: "Black Forest Labs 发布 FLUX 3.1 Image",
+    summary: "支持蒙版局部编辑：框选区域再描述修改，区域外像素保持不变，支持 4K 输出。",
+    city: "慕尼黑",
+    country: "德国",
+    lat: 48.14,
+    lon: 11.58,
+    sourceTag: "视觉生成",
+  },
+];
+
+function inferGeo(text: string, fallbackIdx: number): { geo: GeoCitySpec; emoji: string } {
+  for (const rule of CITY_GEO_RULES) {
+    if (rule.pattern.test(text)) {
+      return { geo: rule.geo, emoji: rule.emoji };
+    }
+  }
+  const defaults: Array<{ geo: GeoCitySpec; emoji: string }> = [
+    { geo: { city: "北京", country: "中国", lat: 39.9, lon: 116.4 }, emoji: "🔥" },
+    { geo: { city: "深圳", country: "中国", lat: 22.54, lon: 114.06 }, emoji: "⚡" },
+    { geo: { city: "上海", country: "中国", lat: 31.23, lon: 121.47 }, emoji: "💡" },
+    { geo: { city: "旧金山", country: "美国", lat: 37.77, lon: -122.42 }, emoji: "🌍" },
+  ];
+  return defaults[fallbackIdx % defaults.length];
 }
 
 /**
- * 确定性大陆点云（涵盖欧亚、东亚、北美、欧洲、澳洲核心轮廓，让 3D 地球一眼真实震撼！）
+ * 确定性大陆点云（涵盖欧亚、东亚、北美、欧洲、澳洲核心轮廓）
  */
 function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright: boolean; size: number }> {
   const pts: Array<{ x: number; y: number; z: number; bright: boolean; size: number }> = [];
-
-  // 更精细的全球陆地热区轮廓 [latMin, latMax, lonMin, lonMax, density]
   const regions: Array<[number, number, number, number, number]> = [
-    // 中国 / 东亚核心带（知乎主场，致密城市群灯火）
     [18, 45, 96, 128, 0.92],
     [30, 44, 126, 144, 0.78],
-    // 东南亚 & 印度次大陆
     [6, 30, 68, 106, 0.84],
     [-8, 10, 96, 134, 0.52],
-    // 欧洲（伦敦 / 巴黎 / 柏林 / 罗马）
     [36, 62, -10, 38, 0.88],
-    // 欧亚大陆腹地
     [44, 68, 34, 136, 0.62],
-    // 中东 & 北非
     [14, 37, -14, 60, 0.66],
-    // 非洲中南部
     [-34, 14, 10, 44, 0.6],
-    // 北美（硅谷 / 纽约 / 芝加哥 / 多伦多）
     [24, 58, -126, -68, 0.86],
-    // 南美
     [-46, 12, -80, -35, 0.62],
-    // 澳洲
     [-38, -12, 114, 154, 0.68],
   ];
 
@@ -86,7 +245,6 @@ function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright
     return seed / 4294967296;
   };
 
-  // 1. 高密度经纬微点云（仿 NASA 夜间地球卫星质感）
   for (let lat = -72; lat <= 72; lat += 4.5) {
     const cosLat = Math.cos((lat * Math.PI) / 180);
     const stepLon = Math.max(4.5, Math.round(5.5 / Math.max(0.24, cosLat)));
@@ -118,26 +276,23 @@ function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright
     }
   }
 
-  // 2. 全球大都市星光集群（北京/上海/大湾区/东京/新加坡/印度/欧洲/美西/美东）
   const hubs: Array<[number, number, number]> = [
     [39.9, 116.4, 24],
-    [31.2, 121.5, 26],
-    [22.5, 114.1, 24],
-    [30.6, 104.1, 16],
-    [35.7, 139.7, 22],
+    [30.3, 120.2, 22],
+    [22.5, 114.1, 22],
+    [35.7, 139.7, 20],
     [1.3, 103.8, 16],
-    [28.6, 77.2, 22],
-    [19.0, 72.8, 18],
-    [51.5, -0.1, 24],
-    [48.8, 2.3, 20],
-    [52.5, 13.4, 18],
-    [37.7, -122.4, 22],
+    [28.6, 77.2, 18],
+    [51.5, -0.1, 22],
+    [48.8, 2.3, 22],
+    [48.1, 11.6, 18],
+    [37.7, -122.4, 24],
     [40.7, -74.0, 24],
   ];
   for (const [hLat, hLon, count] of hubs) {
     for (let k = 0; k < count; k++) {
-      const lat = hLat + (rand() - 0.5) * 6.5;
-      const lon = hLon + (rand() - 0.5) * 8.5;
+      const lat = hLat + (rand() - 0.5) * 6.0;
+      const lon = hLon + (rand() - 0.5) * 7.8;
       const phi = ((90 - lat) * Math.PI) / 180;
       const theta = ((lon + 180) * Math.PI) / 180;
       pts.push({
@@ -145,11 +300,10 @@ function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright
         y: Math.cos(phi),
         z: Math.sin(phi) * Math.sin(theta),
         bright: true,
-        size: 0.9 + rand() * 0.8,
+        size: 0.9 + rand() * 0.78,
       });
     }
   }
-
   return pts;
 }
 
@@ -182,30 +336,39 @@ function rotatePoint(
 }
 
 /**
- * 60fps 2x Retina 交互式 3D 地球对撞仪（拖拽旋转 + 惯性回弹 + 脉冲弧线 + 光子传输）
+ * 60fps 2x Retina 全球地理知识地球仪（点哪条知识，地球精准飞转到发布/发生城市，点亮脉冲坐标与跨洲弧线！）
  */
-function InteractiveGlobeCanvas({
-  consensusPct,
-  contrarianPct,
+function InteractiveGeoGlobeCanvas({
+  entries,
+  activeEntryId,
   zoom,
   resetSignal,
-  focusLens,
+  restrainedNight,
 }: {
-  consensusPct: number;
-  contrarianPct: number;
+  entries: GeoDigestEntry[];
+  activeEntryId: string;
   zoom: number;
   resetSignal: number;
-  focusLens: "contrarian" | "mainstream" | "global";
+  restrainedNight: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const earthPoints = useMemo(() => buildEarthPointCloud(), []);
 
-  // 初始朝向精准正对欧亚大陆 + 中国知乎主场（lon ~85°E 居球体正中央，蓝红双弧正面霸屏！）
-  const rotYRef = useRef(-3.02);
-  const rotXRef = useRef(0.46);
-  const anchorRotRef = useRef<{ y: number; x: number }>({ y: -3.02, x: 0.46 });
+  const activeEntry = entries.find((e) => e.id === activeEntryId) ?? entries[0];
+
+  const calcAnchorFor = (lat: number, lon: number) => {
+    // 精准数学公式：rotY = -(lon + 90)° 让经度 lon 居球体正中央！
+    const y = -((lon + 90) * Math.PI) / 180;
+    const x = Math.max(-0.45, Math.min(0.62, (lat * Math.PI) / 180 * 0.78));
+    return { y, x };
+  };
+
+  const initialAnchor = calcAnchorFor(activeEntry?.lat ?? 30.27, activeEntry?.lon ?? 120.15);
+  const rotYRef = useRef(initialAnchor.y);
+  const rotXRef = useRef(initialAnchor.x);
+  const anchorRotRef = useRef(initialAnchor);
   const manualFreeRef = useRef(false);
-  const velYRef = useRef(0.0);
+  const velYRef = useRef(0);
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
     lastX: 0,
@@ -215,119 +378,16 @@ function InteractiveGlobeCanvas({
   zoomRef.current = zoom;
 
   useEffect(() => {
-    anchorRotRef.current = { y: -3.02, x: 0.46 };
-    rotYRef.current = -3.02;
-    rotXRef.current = 0.46;
+    if (!activeEntry) return;
     manualFreeRef.current = false;
     velYRef.current = 0;
-  }, [resetSignal]);
-
-  // 点击不同视角镜头时，平滑飞行旋转 3D 地球到对应地理坐标中心，并保持核心弧线永不漂出正面视野！
-  useEffect(() => {
-    manualFreeRef.current = false;
-    velYRef.current = 0;
-    if (focusLens === "contrarian") {
-      anchorRotRef.current = { y: -3.14, x: 0.48 };
-    } else if (focusLens === "mainstream") {
-      anchorRotRef.current = { y: -2.84, x: 0.44 };
-    } else {
-      anchorRotRef.current = { y: -2.38, x: 0.50 };
-    }
-  }, [focusLens]);
-
-  const cities: GlobeCity[] = useMemo(
-    () => [
-      {
-        id: "zhihu",
-        label: "知乎反面",
-        metric: `${contrarianPct}%`,
-        lat: 31.2,
-        lon: 118.5,
-        color: "#FB7185",
-        glow: "rgba(244, 63, 94, 0.9)",
-        kind: "rose",
-      },
-      {
-        id: "mainstream",
-        label: "中文主流",
-        metric: `${consensusPct}%`,
-        lat: 21.5,
-        lon: 78.0,
-        color: "#FB7185",
-        glow: "rgba(244, 63, 94, 0.85)",
-        kind: "rose",
-      },
-      {
-        id: "europe",
-        label: "欧洲实证",
-        metric: "EU",
-        lat: 48.5,
-        lon: 16.5,
-        color: "#60A5FA",
-        glow: "rgba(59, 130, 246, 0.9)",
-        kind: "blue",
-      },
-      {
-        id: "eurasia",
-        label: "海外前沿",
-        metric: "GLOBAL",
-        lat: 52.0,
-        lon: 82.0,
-        color: "#60A5FA",
-        glow: "rgba(96, 165, 250, 0.85)",
-        kind: "blue",
-      },
-      {
-        id: "us",
-        label: "硅谷原版",
-        metric: "HN",
-        lat: 37.7,
-        lon: -122.4,
-        color: "#38BDF8",
-        glow: "rgba(56, 189, 248, 0.85)",
-        kind: "blue",
-      },
-    ],
-    [consensusPct, contrarianPct]
-  );
-
-  const arcs: GlobeArc[] = useMemo(
-    () => [
-      // 欧洲实证 -> 知乎反面（主电光蓝大弧线，横贯正面半球）
-      {
-        from: { lat: 48.5, lon: 16.5 },
-        to: { lat: 31.2, lon: 118.5 },
-        color: "#60A5FA",
-        glow: "rgba(59, 130, 246, 0.95)",
-        phaseOffset: 0.0,
-      },
-      // 欧洲实证 -> 海外前沿（上方电光蓝双弧，致敬 Dashcube 经典双弧构图！）
-      {
-        from: { lat: 48.5, lon: 16.5 },
-        to: { lat: 52.0, lon: 82.0 },
-        color: "#38BDF8",
-        glow: "rgba(56, 189, 248, 0.92)",
-        phaseOffset: 0.25,
-      },
-      // 中文主流 -> 知乎反面（下方霓虹赤红警示对撞弧）
-      {
-        from: { lat: 21.5, lon: 78.0 },
-        to: { lat: 31.2, lon: 118.5 },
-        color: "#FB7185",
-        glow: "rgba(244, 63, 94, 0.95)",
-        phaseOffset: 0.45,
-      },
-      // 知乎 <-> 硅谷 HN 跨太平洋长弧
-      {
-        from: { lat: 31.2, lon: 118.5 },
-        to: { lat: 37.7, lon: -122.4 },
-        color: "#818CF8",
-        glow: "rgba(129, 140, 248, 0.82)",
-        phaseOffset: 0.72,
-      },
-    ],
-    []
-  );
+    const target = calcAnchorFor(activeEntry.lat, activeEntry.lon);
+    // 选择最短旋转弧度，避免地球多转半圈
+    let diff = target.y - rotYRef.current;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    anchorRotRef.current = { y: rotYRef.current + diff, x: target.x };
+  }, [activeEntry?.id, activeEntry?.lat, activeEntry?.lon, resetSignal]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -338,10 +398,18 @@ function InteractiveGlobeCanvas({
     let rafId = 0;
     let time = 0;
 
+    // 柔和黑夜配色 vs 白天鲜活高能配色
+    const activeArcColor = restrainedNight ? "#9BB2CE" : "#60A5FA";
+    const activeArcGlow = restrainedNight ? "rgba(155, 178, 206, 0.55)" : "rgba(59, 130, 246, 0.9)";
+    const activeBeaconColor = restrainedNight ? "#C7B299" : "#FB7185";
+    const secondaryBeaconColor = restrainedNight ? "#83A89A" : "#34D399";
+    const cityStarColor = restrainedNight ? "226, 224, 212" : "254, 240, 138";
+    const landDotColor = restrainedNight ? "172, 184, 202" : "186, 210, 245";
+
     const render = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const width = canvas.clientWidth || 330;
-      const height = canvas.clientHeight || 226;
+      const height = canvas.clientHeight || 208;
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
@@ -356,15 +424,12 @@ function InteractiveGlobeCanvas({
         if (manualFreeRef.current) {
           rotYRef.current += velYRef.current;
           velYRef.current *= 0.94;
-          if (Math.abs(velYRef.current) < 0.0008) {
-            velYRef.current = 0.0008;
-          }
+          if (Math.abs(velYRef.current) < 0.0006) velYRef.current = 0.0006;
         } else {
-          // 围绕当前视角锚点优雅微幅 3D 呼吸摆动，始终让欧亚大陆与蓝红双弧居球体正中！
-          const desiredY = anchorRotRef.current.y + Math.sin(time * 0.35) * 0.16;
-          const desiredX = anchorRotRef.current.x + Math.cos(time * 0.26) * 0.04;
-          rotYRef.current += (desiredY - rotYRef.current) * 0.075;
-          rotXRef.current += (desiredX - rotXRef.current) * 0.075;
+          const desiredY = anchorRotRef.current.y + Math.sin(time * 0.34) * 0.12;
+          const desiredX = anchorRotRef.current.x + Math.cos(time * 0.24) * 0.03;
+          rotYRef.current += (desiredY - rotYRef.current) * 0.085;
+          rotXRef.current += (desiredX - rotXRef.current) * 0.085;
         }
       }
 
@@ -372,17 +437,19 @@ function InteractiveGlobeCanvas({
       const cy = height / 2 + 2;
       const radius = Math.min(width, height) * 0.44 * zoomRef.current;
 
-      // 1. 球体深空外大气辉光（参照 Dashcube 深邃蓝紫大气环）
-      const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 1.28);
-      outerHalo.addColorStop(0, "rgba(59, 130, 246, 0.22)");
-      outerHalo.addColorStop(0.55, "rgba(99, 102, 241, 0.08)");
+      // 1. 球体大气辉光
+      const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.74, cx, cy, radius * 1.26);
+      outerHalo.addColorStop(
+        0,
+        restrainedNight ? "rgba(148, 163, 184, 0.14)" : "rgba(59, 130, 246, 0.26)"
+      );
       outerHalo.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = outerHalo;
       ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2);
+      ctx.arc(cx, cy, radius * 1.26, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. 暗黑球体本底（拟物光学球面渐变）
+      // 2. 暗黑球体本底
       const sphereGrad = ctx.createRadialGradient(
         cx - radius * 0.28,
         cy - radius * 0.32,
@@ -391,27 +458,28 @@ function InteractiveGlobeCanvas({
         cy,
         radius
       );
-      sphereGrad.addColorStop(0, "#2A3248");
-      sphereGrad.addColorStop(0.56, "#151A28");
-      sphereGrad.addColorStop(1, "#090B12");
+      sphereGrad.addColorStop(0, restrainedNight ? "#222631" : "#28334E");
+      sphereGrad.addColorStop(0.58, restrainedNight ? "#12151C" : "#141A2C");
+      sphereGrad.addColorStop(1, "#080A0F");
       ctx.fillStyle = sphereGrad;
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // 细腻球体大气边缘反光
-      ctx.strokeStyle = "rgba(147, 197, 253, 0.24)";
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = restrainedNight
+        ? "rgba(203, 213, 225, 0.16)"
+        : "rgba(147, 197, 253, 0.28)";
+      ctx.lineWidth = 1;
       ctx.stroke();
 
-      // 3. 经纬扫描微细网格线（仅前半球极轻显示）
+      // 3. 经纬线与陆地星光点云
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.clip();
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.065)";
-      ctx.lineWidth = 0.75;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+      ctx.lineWidth = 0.7;
       for (let lat = -45; lat <= 45; lat += 30) {
         ctx.beginPath();
         let started = false;
@@ -433,162 +501,144 @@ function InteractiveGlobeCanvas({
         ctx.stroke();
       }
 
-      // 4. 3D 陆地与城市星光点云（景深透明度 + NASA 夜间城市微金灯火）
       for (let i = 0; i < earthPoints.length; i++) {
         const pt = earthPoints[i];
         const r = rotatePoint(pt, rotYRef.current, rotXRef.current);
         if (r.z < -0.12) continue;
-
         const px = cx + r.x * radius;
         const py = cy - r.y * radius;
         const depth = Math.max(0, (r.z + 0.12) / 1.12);
 
         if (pt.bright) {
-          const twinkle = 0.78 + 0.22 * Math.sin(time * 2.4 + i);
-          ctx.fillStyle = `rgba(254, 240, 138, ${(0.55 + depth * 0.45) * twinkle})`;
+          const twinkle = 0.8 + 0.2 * Math.sin(time * 2.2 + i);
+          ctx.fillStyle = `rgba(${cityStarColor}, ${(0.46 + depth * 0.48) * twinkle})`;
           ctx.beginPath();
-          ctx.arc(px, py, pt.size * (0.78 + depth * 0.58), 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (0.74 + depth * 0.54), 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = `rgba(186, 210, 245, ${0.22 + depth * 0.42})`;
+          ctx.fillStyle = `rgba(${landDotColor}, ${0.2 + depth * 0.38})`;
           ctx.beginPath();
-          ctx.arc(px, py, pt.size * (0.72 + depth * 0.48), 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (0.68 + depth * 0.45), 0, Math.PI * 2);
           ctx.fill();
         }
       }
       ctx.restore();
 
-      // 5. 3D 高空大圆发光弧线 + 实时飞行光子（核心视觉震撼！）
-      for (const arc of arcs) {
-        const v1 = latLonToVec3(arc.from.lat, arc.from.lon);
-        const v2 = latLonToVec3(arc.to.lat, arc.to.lon);
-        const steps = 34;
-        const projected: Array<{ x: number; y: number; z: number }> = [];
-
-        for (let s = 0; s <= steps; s++) {
-          const t = s / steps;
-          // 球面线性插值 + 高空弧度隆起
-          const ix = v1.x * (1 - t) + v2.x * t;
-          const iy = v1.y * (1 - t) + v2.y * t;
-          const iz = v1.z * (1 - t) + v2.z * t;
-          const len = Math.hypot(ix, iy, iz) || 1;
-          const lift = 1 + Math.sin(t * Math.PI) * 0.34;
-          const r = rotatePoint(
-            { x: (ix / len) * lift, y: (iy / len) * lift, z: (iz / len) * lift },
-            rotYRef.current,
-            rotXRef.current
-          );
-          projected.push({
-            x: cx + r.x * radius,
-            y: cy - r.y * radius,
-            z: r.z,
-          });
-        }
-
-        // 绘制光弧轨迹（只绘前景可见段，带霓虹阴影发光）
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.shadowColor = arc.glow;
-        ctx.shadowBlur = 16;
-        ctx.strokeStyle = arc.color;
-        ctx.lineWidth = 2.05;
-        ctx.beginPath();
-        let penDown = false;
-        for (let s = 0; s < projected.length; s++) {
-          const p = projected[s];
-          if (p.z > -0.18) {
-            if (!penDown) {
-              ctx.moveTo(p.x, p.y);
-              penDown = true;
-            } else {
-              ctx.lineTo(p.x, p.y);
-            }
-          } else {
-            penDown = false;
+      // 4. 从当前选中知识城市向其他情报节点连出高空弧线
+      const focusItem = entries.find((e) => e.id === activeEntryId) ?? entries[0];
+      if (focusItem) {
+        const peers = entries.filter((e) => e.id !== focusItem.id).slice(0, 3);
+        const vFrom = latLonToVec3(focusItem.lat, focusItem.lon);
+        peers.forEach((peer, pIdx) => {
+          const vTo = latLonToVec3(peer.lat, peer.lon);
+          const steps = 32;
+          const projected: Array<{ x: number; y: number; z: number }> = [];
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const ix = vFrom.x * (1 - t) + vTo.x * t;
+            const iy = vFrom.y * (1 - t) + vTo.y * t;
+            const iz = vFrom.z * (1 - t) + vTo.z * t;
+            const len = Math.hypot(ix, iy, iz) || 1;
+            const lift = 1 + Math.sin(t * Math.PI) * 0.3;
+            const r = rotatePoint(
+              { x: (ix / len) * lift, y: (iy / len) * lift, z: (iz / len) * lift },
+              rotYRef.current,
+              rotXRef.current
+            );
+            projected.push({ x: cx + r.x * radius, y: cy - r.y * radius, z: r.z });
           }
-        }
-        ctx.stroke();
 
-        // 实时沿弧线飞驰的高亮光子脉冲
-        const pulseT = (time * 0.42 + arc.phaseOffset) % 1;
-        const idx = Math.min(steps - 1, Math.floor(pulseT * steps));
-        const photon = projected[idx];
-        if (photon && photon.z > -0.1) {
-          ctx.shadowBlur = 16;
-          ctx.shadowColor = "#FFFFFF";
-          ctx.fillStyle = "#FFFFFF";
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.shadowColor = activeArcGlow;
+          ctx.shadowBlur = restrainedNight ? 8 : 14;
+          ctx.strokeStyle = pIdx === 0 ? activeBeaconColor : activeArcColor;
+          ctx.lineWidth = pIdx === 0 ? 1.9 : 1.35;
+          ctx.globalAlpha = pIdx === 0 ? 0.92 : 0.6;
           ctx.beginPath();
-          ctx.arc(photon.x, photon.y, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+          let down = false;
+          for (const p of projected) {
+            if (p.z > -0.15) {
+              if (!down) {
+                ctx.moveTo(p.x, p.y);
+                down = true;
+              } else {
+                ctx.lineTo(p.x, p.y);
+              }
+            } else {
+              down = false;
+            }
+          }
+          ctx.stroke();
+
+          const pulseT = (time * 0.4 + pIdx * 0.31) % 1;
+          const pt = projected[Math.min(steps - 1, Math.floor(pulseT * steps))];
+          if (pt && pt.z > -0.05) {
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
       }
 
-      // 6. 重点城市同心雷达波纹环 + 微标签（参照 Dashcube 声呐圆环！）
-      for (let i = 0; i < cities.length; i++) {
-        const city = cities[i];
-        const r = rotatePoint(latLonToVec3(city.lat, city.lon), rotYRef.current, rotXRef.current);
-        if (r.z < 0.08) continue;
+      // 5. 标注所有可见知识发生地坐标点（当前选中城市高亮声呐脉冲！）
+      const uniqueCities = new Map<string, { entry: GeoDigestEntry; isFocused: boolean }>();
+      entries.forEach((e) => {
+        const prev = uniqueCities.get(e.city);
+        const isFocused = e.id === activeEntryId;
+        if (!prev || isFocused) uniqueCities.set(e.city, { entry: e, isFocused });
+      });
+
+      let idx = 0;
+      uniqueCities.forEach(({ entry, isFocused }) => {
+        idx++;
+        const r = rotatePoint(latLonToVec3(entry.lat, entry.lon), rotYRef.current, rotXRef.current);
+        if (r.z < 0.06) return;
 
         const px = cx + r.x * radius;
         const py = cy - r.y * radius;
-        const alpha = Math.min(1, (r.z - 0.08) / 0.45);
-        const ripple = (time * 0.8 + i * 0.27) % 1;
+        const alpha = Math.min(1, (r.z - 0.06) / 0.4);
+        const ripple = (time * 0.85 + idx * 0.23) % 1;
+        const dotColor = isFocused ? activeBeaconColor : secondaryBeaconColor;
 
         ctx.save();
-        ctx.globalAlpha = alpha;
-
-        // 扩散脉冲外环
-        ctx.strokeStyle = city.color;
-        ctx.lineWidth = 1;
-        ctx.globalAlpha = alpha * (1 - ripple) * 0.72;
+        ctx.globalAlpha = alpha * (1 - ripple) * (isFocused ? 0.85 : 0.5);
+        ctx.strokeStyle = dotColor;
+        ctx.lineWidth = isFocused ? 1.4 : 1;
         ctx.beginPath();
-        ctx.arc(px, py, 5 + ripple * 16, 0, Math.PI * 2);
+        ctx.arc(px, py, (isFocused ? 5 : 3.5) + ripple * (isFocused ? 18 : 11), 0, Math.PI * 2);
         ctx.stroke();
 
-        // 精密双层固定同心环
-        ctx.globalAlpha = alpha * 0.42;
-        ctx.beginPath();
-        ctx.arc(px, py, 10, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // 核心发光点
         ctx.globalAlpha = alpha;
-        ctx.shadowColor = city.glow;
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = city.color;
+        ctx.fillStyle = dotColor;
         ctx.beginPath();
-        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.arc(px, py, isFocused ? 4 : 2.6, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#FFFFFF";
-        ctx.beginPath();
-        ctx.arc(px, py, 1.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 微型浮动数据胶囊
-        if (r.z > 0.25) {
-          ctx.shadowBlur = 0;
-          ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
-          const tagText = `${city.label.slice(0, 4)} ${city.metric}`;
-          const tw = ctx.measureText(tagText).width;
-          const bx = px - tw / 2 - 5;
+        if (isFocused || r.z > 0.35) {
+          const label = `${entry.emoji} ${entry.city}`;
+          ctx.font = isFocused ? "600 10px sans-serif" : "500 9px sans-serif";
+          const tw = ctx.measureText(label).width;
+          const bw = tw + 12;
+          const bh = 17;
+          const bx = px - bw / 2;
           const by = py - 24;
-          ctx.fillStyle = "rgba(15, 17, 23, 0.76)";
+          ctx.fillStyle = isFocused ? "rgba(12, 14, 20, 0.9)" : "rgba(12, 14, 20, 0.68)";
+          ctx.strokeStyle = isFocused ? dotColor : "rgba(255,255,255,0.18)";
+          ctx.lineWidth = isFocused ? 1.1 : 0.7;
           ctx.beginPath();
-          ctx.roundRect(bx, by, tw + 10, 15, 7);
+          ctx.roundRect(bx, by, bw, bh, 8.5);
           ctx.fill();
-          ctx.strokeStyle =
-            city.kind === "rose" ? "rgba(251,113,133,0.45)" : "rgba(96,165,250,0.4)";
-          ctx.lineWidth = 0.75;
           ctx.stroke();
-          ctx.fillStyle = "rgba(255,255,255,0.92)";
-          ctx.textAlign = "center";
-          ctx.fillText(tagText, px, by + 10.5);
-        }
 
+          ctx.fillStyle = "#FFFFFF";
+          ctx.textAlign = "center";
+          ctx.fillText(label, px, by + 11.8);
+        }
         ctx.restore();
-      }
+      });
 
       ctx.restore();
       rafId = requestAnimationFrame(render);
@@ -596,7 +646,7 @@ function InteractiveGlobeCanvas({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [earthPoints, cities, arcs]);
+  }, [earthPoints, entries, activeEntryId, restrainedNight]);
 
   return (
     <canvas
@@ -613,7 +663,7 @@ function InteractiveGlobeCanvas({
         dragRef.current.lastX = e.clientX;
         dragRef.current.lastY = e.clientY;
         rotYRef.current += dx * 0.008;
-        rotXRef.current = Math.max(-0.85, Math.min(0.85, rotXRef.current + dy * 0.007));
+        rotXRef.current = Math.max(-0.82, Math.min(0.82, rotXRef.current + dy * 0.007));
         velYRef.current = dx * 0.003;
       }}
       onPointerUp={(e) => {
@@ -627,49 +677,155 @@ function InteractiveGlobeCanvas({
       onPointerCancel={() => {
         dragRef.current.active = false;
       }}
-      className="w-full h-[222px] cursor-grab active:cursor-grabbing touch-none select-none block"
-      aria-label="3D 可拖拽知界全球认知对撞球"
+      className="w-full h-[204px] cursor-grab active:cursor-grabbing touch-none select-none block"
+      aria-label="3D 全球地理知识日报地球仪"
     />
   );
 }
 
+const CHANNEL_STORAGE_KEY = "zhijie_globe_channel_v1";
+
 /**
- * 旗舰级「知界光学仪表舱」：
- * - 模式 1（全球对撞）：Dashcube 风格 60fps 3D 可旋转星光地球仪 + 蓝红脉冲对撞弧 + 声呐环
- * - 模式 2（热榜去水）：Onero/Dashcube 风格 30 格 LED 发光过滤矩阵 + 蓝红双轨实时信号波
+ * 旗舰「全球地理知识日报 × 热榜去水」双模光学仪
+ * - 模式 1（全球日报）：可定制频道 + 每日干货地理标点（点哪条，3D 地球直飞发布/发生城市！）+ 一键复制 OPC 格式日报 + 一键对撞拆解
+ * - 模式 2（热榜去水）：黑夜低饱和哑光 / 白天鲜活薄荷绿总览 + 4 列建筑斜纹交互柱图
  */
 export function CognitiveColliderGlobe({
   mode,
   onModeChange,
-  topicTitle,
-  consensusPct,
-  contrarianPct,
-  blindspotTag,
-  insightQuote,
-  mainstreamView,
-  contrarianView,
-  globalGapView,
-  evidenceGrade,
-  onOpenCollision,
+  preferredChannel,
+  briefings = [],
+  hotItems = [],
+  onCollideTopic,
+  onToast,
   filteredHotPct,
   hotNoiseCount,
   totalHotFetched,
   hotSignalCount,
 }: ColliderGlobeProps) {
+  const { isDark } = useAppTheme();
   const [zoom, setZoom] = useState(1);
   const [resetTick, setResetTick] = useState(0);
-  const [focusLens, setFocusLens] = useState<"contrarian" | "mainstream" | "global">("contrarian");
+  const [channel, setChannel] = useState<"all" | "opc" | "zhihu" | "growth">("opc");
+  const [customKeyword, setCustomKeyword] = useState("");
+  const [showCustomize, setShowCustomize] = useState(false);
+  const [expandDigestList, setExpandDigestList] = useState(false);
+  const [copiedDigest, setCopiedDigest] = useState(false);
   const [activeBarIdx, setActiveBarIdx] = useState<number>(1);
-  const [spot, setSpot] = useState({ x: 50, y: 20, active: false });
 
-  const activeLensCopy =
-    focusLens === "contrarian"
-      ? contrarianView || insightQuote || "知乎一线亲历者拆穿隐性成本与执行盲区"
-      : focusLens === "mainstream"
-      ? mainstreamView || "主流媒体与行业普遍看好的显性趋势与红利路径"
-      : globalGapView || "对照海外英文社区（HN / GitHub / YouTube）一线实证温差";
+  useEffect(() => {
+    if (preferredChannel) {
+      setChannel(preferredChannel);
+      return;
+    }
+    try {
+      const saved = window.localStorage.getItem(CHANNEL_STORAGE_KEY);
+      if (saved === "all" || saved === "opc" || saved === "zhihu" || saved === "growth") {
+        setChannel(saved);
+      }
+    } catch {
+      // ignore
+    }
+  }, [preferredChannel]);
 
-  // 4 根建筑斜纹交互柱（灵感：参考图 1 左上 Workforce Management 薄荷斜纹柱图，100% 绑定实时热榜去水数据！）
+  const handleSelectChannel = (next: "all" | "opc" | "zhihu" | "growth") => {
+    setChannel(next);
+    try {
+      window.localStorage.setItem(CHANNEL_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  // 将真实知乎热榜、个人情报简报与精选 OPC/AI 全球知识融合成带经纬度坐标的地理知识流
+  const allEntries = useMemo<GeoDigestEntry[]>(() => {
+    const zhihuEntries: GeoDigestEntry[] = hotItems.slice(0, 4).map((item, i) => {
+      const { geo, emoji } = inferGeo(`${item.title} ${item.summary}`, i);
+      return {
+        id: `zh-${item.id}`,
+        emoji,
+        channel: "zhihu",
+        title: item.title,
+        summary: item.summary || "知乎实时高赞热议，点击右侧按钮拉起三方专家圆桌查证拆坑。",
+        city: geo.city,
+        country: geo.country,
+        lat: geo.lat,
+        lon: geo.lon,
+        sourceTag: "知乎热榜",
+        url: item.url,
+      };
+    });
+
+    const growthEntries: GeoDigestEntry[] = briefings.slice(0, 4).map((b, i) => {
+      const { geo, emoji } = inferGeo(`${b.title} ${b.summary} ${b.sourceName || ""}`, i + 2);
+      return {
+        id: `br-${b.id}`,
+        emoji,
+        channel: "growth",
+        title: b.title,
+        summary: b.summary,
+        city: geo.city,
+        country: geo.country,
+        lat: geo.lat,
+        lon: geo.lon,
+        sourceTag: b.sourceName || "专属追踪",
+        url: b.url,
+      };
+    });
+
+    return [...CURATED_OPC_DIGEST, ...zhihuEntries, ...growthEntries];
+  }, [briefings, hotItems]);
+
+  const visibleEntries = useMemo(() => {
+    let list =
+      channel === "all"
+        ? allEntries
+        : allEntries.filter((e) => e.channel === channel);
+    const kw = customKeyword.trim().toLowerCase();
+    if (kw) {
+      const matched = allEntries.filter((e) =>
+        `${e.title} ${e.summary} ${e.city} ${e.sourceTag}`.toLowerCase().includes(kw)
+      );
+      if (matched.length > 0) list = matched;
+    }
+    return list.length > 0 ? list : CURATED_OPC_DIGEST;
+  }, [allEntries, channel, customKeyword]);
+
+  const [activeEntryId, setActiveEntryId] = useState<string>(CURATED_OPC_DIGEST[0].id);
+
+  useEffect(() => {
+    if (!visibleEntries.some((e) => e.id === activeEntryId)) {
+      setActiveEntryId(visibleEntries[0]?.id ?? "");
+    }
+  }, [visibleEntries, activeEntryId]);
+
+  const activeEntry =
+    visibleEntries.find((e) => e.id === activeEntryId) ?? visibleEntries[0];
+
+  const todayMmDd = useMemo(() => {
+    const d = new Date();
+    return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  }, []);
+
+  const handleCopyDailyDigest = async () => {
+    const header = `📮 知界日报・${todayMmDd}`;
+    const body = visibleEntries
+      .slice(0, 6)
+      .map((e) => `${e.emoji} ${e.title}（📍${e.city}）\n${e.summary}`)
+      .join("\n");
+    const tags = "#知界日报 #OPC #超级个体 #AI动态 #全球视野";
+    const full = `${header}\n${body}\n${tags}`;
+    try {
+      await navigator.clipboard.writeText(full);
+      setCopiedDigest(true);
+      onToast?.("已复制今日地理知识日报！");
+      setTimeout(() => setCopiedDigest(false), 2000);
+    } catch {
+      onToast?.("复制失败，请手动展开选中");
+    }
+  };
+
+  // 4 根建筑斜纹交互柱（绑定实时热榜去水数据）
   const filterBars = useMemo(() => {
     const total = Math.max(1, totalHotFetched || 30);
     const noise = Math.max(0, hotNoiseCount);
@@ -706,34 +862,18 @@ export function CognitiveColliderGlobe({
 
   return (
     <section
-      onPointerMove={(e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setSpot({
-          x: ((e.clientX - rect.left) / rect.width) * 100,
-          y: ((e.clientY - rect.top) / rect.height) * 100,
-          active: true,
-        });
-      }}
-      onPointerLeave={() => setSpot((s) => ({ ...s, active: false }))}
-      className="relative rounded-[28px] bg-[#0B0D12] text-white border border-white/[0.09] shadow-[0_26px_54px_-18px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.1)] overflow-hidden"
+      className={`relative rounded-[28px] overflow-hidden transition-colors ${
+        isDark
+          ? "bg-[#0D0F15] text-white border border-white/[0.08] shadow-[0_20px_42px_-18px_rgba(0,0,0,0.72)]"
+          : "bg-white text-[#0E1016] border border-black/[0.07] shadow-[0_18px_40px_-16px_rgba(15,23,42,0.14)]"
+      }`}
     >
-      {/* 随动光学星云光晕 */}
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          opacity: spot.active ? 1 : 0.35,
-          background: `radial-gradient(260px circle at ${spot.x}% ${spot.y}%, ${
-            mode === "filter" ? "rgba(110,231,168,0.14)" : "rgba(129,140,248,0.16)"
-          }, transparent 68%)`,
-        }}
-      />
-
-      {/* 参考图 3：像素 LED 硬件物理拨动开关（全球对撞 ↔ 热榜去水） */}
-      <div className="relative z-10 px-3.5 pt-3.5 pb-1">
+      {/* 像素 LED 硬件物理拨动开关 */}
+      <div className="relative z-10 px-3.5 pt-3.5 pb-2">
         <PixelLedSwitch
           isRight={mode === "filter"}
           onToggle={(right) => onModeChange(right ? "filter" : "globe")}
-          leftLabel="全球对撞"
+          leftLabel="全球日报"
           rightLabel="热榜去水"
           leftGlyph="globe"
           rightGlyph="filter"
@@ -744,139 +884,323 @@ export function CognitiveColliderGlobe({
         {mode === "globe" ? (
           <motion.div
             key="globe-view"
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative"
+            exit={{ opacity: 0, scale: 0.985 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="px-3.5 pb-4 space-y-2.5"
           >
-            {/* 左上极简大字核心指标（零多余小字） */}
-            <div className="pointer-events-none absolute top-2.5 left-4 z-10 flex items-center gap-2">
-              <div className="flex items-baseline gap-0.5">
-                <NumberTicker
-                  value={contrarianPct}
-                  className="font-mono text-[30px] font-semibold leading-none tracking-[-0.04em] text-white"
-                />
-                <span className="font-mono text-[13px] text-[#FB7185] font-semibold">%</span>
-              </div>
-              {evidenceGrade && (
-                <span className="px-2 py-0.5 rounded-full bg-white/[0.08] border border-white/15 font-mono text-[10px] font-semibold text-[#6EE7A8]">
-                  {evidenceGrade}
-                </span>
-              )}
-            </div>
-
-            {/* 右侧极简缩放 / 归位浮控条 */}
-            <div className="absolute top-2.5 right-3.5 z-20 flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(1.22, Number((z + 0.1).toFixed(2))))}
-                className="w-7 h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.1] backdrop-blur-md flex items-center justify-center text-white/80 tactile-press"
-                aria-label="放大地球"
-                title="放大"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(0.84, Number((z - 0.1).toFixed(2))))}
-                className="w-7 h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.1] backdrop-blur-md flex items-center justify-center text-white/80 tactile-press"
-                aria-label="缩小地球"
-                title="缩小"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setZoom(1);
-                  setResetTick((t) => t + 1);
-                }}
-                className="w-7 h-7 rounded-full bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.1] backdrop-blur-md flex items-center justify-center text-white/80 tactile-press"
-                aria-label="复位视角"
-                title="复位视角"
-              >
-                <RotateCcw className="w-3 h-3" />
-              </button>
-            </div>
-
-            {/* 60fps 3D 可拖拽地球画布 */}
-            <InteractiveGlobeCanvas
-              consensusPct={consensusPct}
-              contrarianPct={contrarianPct}
-              zoom={zoom}
-              resetSignal={resetTick}
-              focusLens={focusLens}
-            />
-
-            {/* 交互式三视角坐标镜头 */}
-            <div className="relative z-10 px-4 pb-4 -mt-3 space-y-2.5">
-              <div className="grid grid-cols-3 gap-1.5">
+            {/* 频道定制条（用户可自选想看的每日全球知识主题） */}
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
                 {(
                   [
-                    {
-                      id: "contrarian" as const,
-                      label: `反面 ${contrarianPct}%`,
-                      dot: "bg-[#FB7185] shadow-[0_0_8px_#FB7185]",
-                      activeCls: "bg-[#FB7185]/[0.18] border-[#FB7185]/45 text-white",
-                    },
-                    {
-                      id: "mainstream" as const,
-                      label: `主流 ${consensusPct}%`,
-                      dot: "bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]",
-                      activeCls: "bg-[#3B82F6]/[0.18] border-[#60A5FA]/45 text-white",
-                    },
-                    {
-                      id: "global" as const,
-                      label: "海外对照",
-                      dot: "bg-[#6EE7A8] shadow-[0_0_8px_#6EE7A8]",
-                      activeCls: "bg-[#6EE7A8]/[0.18] border-[#6EE7A8]/45 text-white",
-                    },
+                    { id: "opc" as const, label: "AI·OPC" },
+                    { id: "zhihu" as const, label: "知乎热榜" },
+                    { id: "growth" as const, label: "专属追踪" },
+                    { id: "all" as const, label: "全部" },
                   ] as const
-                ).map((lens) => (
-                  <button
-                    key={lens.id}
-                    type="button"
-                    onClick={() => setFocusLens(lens.id)}
-                    className={`py-1.5 px-2 rounded-[12px] border text-[10.5px] font-medium flex items-center justify-center gap-1.5 transition tactile-press ${
-                      focusLens === lens.id
-                        ? lens.activeCls
-                        : "bg-white/[0.04] border-white/[0.07] text-white/60 hover:text-white"
-                    }`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${lens.dot}`} />
-                    <span className="truncate">{lens.label}</span>
-                  </button>
-                ))}
+                ).map((ch) => {
+                  const selected = channel === ch.id;
+                  return (
+                    <button
+                      key={ch.id}
+                      type="button"
+                      onClick={() => handleSelectChannel(ch.id)}
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-medium transition tactile-press ${
+                        selected
+                          ? isDark
+                            ? "bg-[#E4E7EE] text-[#090B10] font-semibold"
+                            : "bg-[#0E1016] text-white font-semibold"
+                          : isDark
+                          ? "bg-white/[0.06] text-white/55 hover:text-white"
+                          : "bg-[#F1F3F7] text-[#5A6170] hover:text-[#0E1016]"
+                      }`}
+                    >
+                      {ch.label}
+                    </button>
+                  );
+                })}
               </div>
 
-              {topicTitle && (
+              <button
+                type="button"
+                onClick={() => setShowCustomize((v) => !v)}
+                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition tactile-press ${
+                  showCustomize || customKeyword
+                    ? isDark
+                      ? "bg-[#E4E7EE] text-[#090B10]"
+                      : "bg-[#2563EB] text-white"
+                    : isDark
+                    ? "bg-white/[0.06] text-white/60 hover:text-white"
+                    : "bg-[#F1F3F7] text-[#5A6170] hover:text-[#0E1016]"
+                }`}
+                title="定制关键词筛选"
+                aria-label="定制关键词筛选"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {showCustomize && (
+              <div className="flex items-center gap-1.5 app-sheet">
+                <input
+                  value={customKeyword}
+                  onChange={(e) => setCustomKeyword(e.target.value)}
+                  placeholder="输入想筛选的关键词或城市（如：杭州 / 巴黎 / 开源）..."
+                  className={`flex-1 rounded-full px-3 py-1.5 text-[11px] focus:outline-none border ${
+                    isDark
+                      ? "bg-white/[0.06] border-white/10 text-white placeholder:text-white/35"
+                      : "bg-[#F5F6FA] border-black/[0.08] text-[#0E1016] placeholder:text-[#8C93A3]"
+                  }`}
+                />
+                {customKeyword && (
+                  <button
+                    type="button"
+                    onClick={() => setCustomKeyword("")}
+                    className={`px-2.5 py-1.5 rounded-full text-[10.5px] font-medium ${
+                      isDark ? "bg-white/10 text-white/75" : "bg-[#EAECEF] text-[#0E1016]"
+                    }`}
+                  >
+                    清空
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* 嵌装 3D 光学地球舱（白天模式像嵌入白瓷机身内的深邃徕卡光学镜窗！） */}
+            <div className="relative rounded-[22px] bg-[#090B10] overflow-hidden border border-white/[0.08]">
+              <div className="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-full bg-white/[0.1] backdrop-blur-md text-[10px] font-mono text-white/90 inline-flex items-center gap-1">
+                  <MapPin className="w-2.5 h-2.5" />
+                  {activeEntry?.city} · {activeEntry?.country}
+                </span>
+              </div>
+
+              <div className="absolute top-2.5 right-2.5 z-20 flex flex-col gap-1">
                 <button
                   type="button"
-                  onClick={onOpenCollision}
-                  className="w-full text-left rounded-[16px] bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition tactile-press"
+                  onClick={() => setZoom((z) => Math.min(1.22, Number((z + 0.1).toFixed(2))))}
+                  className="w-6 h-6 rounded-full bg-white/[0.1] hover:bg-white/[0.2] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/85 tactile-press"
+                  aria-label="放大"
                 >
+                  <Plus className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.84, Number((z - 0.1).toFixed(2))))}
+                  className="w-6 h-6 rounded-full bg-white/[0.1] hover:bg-white/[0.2] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/85 tactile-press"
+                  aria-label="缩小"
+                >
+                  <Minus className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(1);
+                    setResetTick((t) => t + 1);
+                  }}
+                  className="w-6 h-6 rounded-full bg-white/[0.1] hover:bg-white/[0.2] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/85 tactile-press"
+                  aria-label="归位"
+                >
+                  <RotateCcw className="w-2.5 h-2.5" />
+                </button>
+              </div>
+
+              <InteractiveGeoGlobeCanvas
+                entries={visibleEntries}
+                activeEntryId={activeEntry?.id ?? ""}
+                zoom={zoom}
+                resetSignal={resetTick}
+                restrainedNight={isDark}
+              />
+            </div>
+
+            {/* 城市地理坐标快选带（点击城市即驱动 3D 地球平滑飞向该地点！） */}
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {visibleEntries.slice(0, 6).map((item) => {
+                const selected = item.id === activeEntry?.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveEntryId(item.id)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1 transition tactile-press border ${
+                      selected
+                        ? isDark
+                          ? "bg-white/[0.14] border-white/30 text-white font-semibold"
+                          : "bg-[#0E1016] border-[#0E1016] text-white font-semibold shadow-sm"
+                        : isDark
+                        ? "bg-white/[0.04] border-white/[0.07] text-white/60 hover:text-white"
+                        : "bg-[#F4F5F9] border-black/[0.06] text-[#525866] hover:text-[#0E1016]"
+                    }`}
+                  >
+                    <span>{item.emoji}</span>
+                    <span>{item.city}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* 当前聚焦的地理知识卡片 */}
+            {activeEntry && (
+              <div
+                className={`rounded-[18px] p-3 border space-y-2 transition-colors ${
+                  isDark
+                    ? "bg-white/[0.04] border-white/[0.08]"
+                    : "bg-[#F6F7FB] border-black/[0.06]"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      {blindspotTag && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#6EE7A8]/20 text-[#6EE7A8] text-[9px] font-semibold shrink-0">
-                          {blindspotTag}
-                        </span>
-                      )}
-                      <span className="text-[12px] font-semibold text-white truncate">
-                        {topicTitle}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold ${
+                          isDark
+                            ? "bg-white/10 text-white/80"
+                            : "bg-[#2563EB]/10 text-[#2563EB]"
+                        }`}
+                      >
+                        📍 {activeEntry.city} · {activeEntry.sourceTag}
                       </span>
                     </div>
-                    <p className="text-[11px] leading-[1.45] text-white/70 line-clamp-2">
-                      {activeLensCopy}
+                    <div
+                      className={`text-[12.5px] font-bold leading-snug ${
+                        isDark ? "text-white" : "text-[#0E1016]"
+                      }`}
+                    >
+                      {activeEntry.emoji} {activeEntry.title}
+                    </div>
+                    <p
+                      className={`text-[11px] leading-[1.55] ${
+                        isDark ? "text-white/65" : "text-[#525866]"
+                      }`}
+                    >
+                      {activeEntry.summary}
                     </p>
                   </div>
-                  <span className="w-7 h-7 rounded-full bg-white text-[#06070A] flex items-center justify-center shrink-0">
-                    <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.4]" />
-                  </span>
-                </button>
-              )}
-            </div>
+
+                  {onCollideTopic && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onCollideTopic(activeEntry.title, activeEntry.summary, activeEntry.url)
+                      }
+                      title="针对该动态启动三方对撞"
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 tactile-press ${
+                        isDark
+                          ? "bg-[#E4E7EE] text-[#090B10]"
+                          : "bg-[#0E1016] text-white"
+                      }`}
+                    >
+                      <ArrowUpRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* 📮 每日知识日报总览折叠条（支持一键展开全部 + 一键复制 OPC 日报格式！） */}
+                <div
+                  className={`pt-2 border-t flex items-center justify-between gap-2 ${
+                    isDark ? "border-white/[0.08]" : "border-black/[0.06]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setExpandDigestList((v) => !v)}
+                    className={`inline-flex items-center gap-1 text-[11px] font-semibold transition ${
+                      isDark ? "text-white/80 hover:text-white" : "text-[#0E1016]"
+                    }`}
+                  >
+                    <span>
+                      📮 知界日报・{todayMmDd}（{visibleEntries.slice(0, 6).length} 条）
+                    </span>
+                    {expandDigestList ? (
+                      <ChevronUp className="w-3.5 h-3.5 opacity-65" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5 opacity-65" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyDailyDigest()}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium transition tactile-press ${
+                      isDark
+                        ? "bg-white/[0.08] text-white/80 hover:bg-white/15"
+                        : "bg-white border border-black/[0.08] text-[#0E1016] hover:bg-[#0E1016] hover:text-white"
+                    }`}
+                  >
+                    {copiedDigest ? (
+                      <>
+                        <Check className="w-3 h-3" /> 已复制
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" /> 复制日报
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {expandDigestList && (
+                  <div
+                    className={`pt-1 divide-y app-sheet ${
+                      isDark ? "divide-white/[0.06]" : "divide-black/[0.06]"
+                    }`}
+                  >
+                    {visibleEntries.slice(0, 6).map((item) => {
+                      const isCur = item.id === activeEntry.id;
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => setActiveEntryId(item.id)}
+                          className={`py-2 cursor-pointer flex items-start justify-between gap-2 rounded-lg px-1.5 transition ${
+                            isCur
+                              ? isDark
+                                ? "bg-white/[0.06]"
+                                : "bg-white"
+                              : ""
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div
+                              className={`text-[11.5px] font-semibold leading-snug ${
+                                isDark ? "text-white" : "text-[#0E1016]"
+                              }`}
+                            >
+                              {item.emoji} {item.title}
+                            </div>
+                            <p
+                              className={`text-[10.5px] leading-[1.5] line-clamp-2 ${
+                                isDark ? "text-white/55" : "text-[#5A6170]"
+                              }`}
+                            >
+                              {item.summary}
+                            </p>
+                          </div>
+                          <span
+                            className={`shrink-0 px-1.5 py-0.5 rounded font-mono text-[9.5px] ${
+                              isDark
+                                ? "bg-white/[0.08] text-white/70"
+                                : "bg-[#EAECEF] text-[#0E1016]"
+                            }`}
+                          >
+                            {item.city}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    <div
+                      className={`pt-2 text-[9.5px] font-mono ${
+                        isDark ? "text-white/40" : "text-[#8C93A3]"
+                      }`}
+                    >
+                      #OPC #一人公司 #超级个体 #AI日报 #全球坐标
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </motion.div>
         ) : (
           <motion.div
@@ -884,14 +1208,24 @@ export function CognitiveColliderGlobe({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 px-4 pt-3 pb-4 space-y-3.5"
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 px-4 pt-2 pb-4 space-y-3.5"
           >
-            {/* 参考图 1 左上：高饱和薄荷绿大字主卡（视觉极强冲击力，极简信息密度） */}
-            <div className="rounded-[22px] bg-gradient-to-br from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#090B10] p-4 space-y-3 shadow-[0_14px_30px_-10px_rgba(91,217,158,0.45)]">
+            {/* 净水总览卡：黑夜克制哑光钛灰，白天鲜活薄荷绿！ */}
+            <div
+              className={`rounded-[22px] p-4 space-y-3 transition-colors ${
+                isDark
+                  ? "bg-gradient-to-br from-[#1A1F24] to-[#12161B] text-[#EDF0F5] border border-white/[0.09]"
+                  : "bg-gradient-to-br from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#06070A] shadow-[0_14px_28px_-12px_rgba(58,194,134,0.45)]"
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold tracking-tight opacity-75">热榜净水总览</span>
-                <span className="px-2 py-0.5 rounded-full bg-black/10 font-mono text-[10px] font-bold">
+                <span
+                  className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-bold ${
+                    isDark ? "bg-white/[0.08] text-white/80" : "bg-black/10 text-[#06070A]"
+                  }`}
+                >
                   {hotNoiseCount}/{totalHotFetched} 过滤
                 </span>
               </div>
@@ -899,7 +1233,7 @@ export function CognitiveColliderGlobe({
                 <div className="flex items-baseline gap-1">
                   <NumberTicker
                     value={filteredHotPct}
-                    className="font-mono text-[42px] font-bold leading-none tracking-[-0.04em] text-[#090B10]"
+                    className="font-mono text-[42px] font-bold leading-none tracking-[-0.04em]"
                   />
                   <span className="font-mono text-[16px] font-bold">%</span>
                 </div>
@@ -908,19 +1242,23 @@ export function CognitiveColliderGlobe({
                     <span>干货 {hotSignalCount}条</span>
                     <span>+{Math.round(filteredHotPct * 0.14)}dB</span>
                   </div>
-                  <div className="h-2 rounded-full bg-black/15 overflow-hidden">
+                  <div
+                    className={`h-2 rounded-full overflow-hidden ${
+                      isDark ? "bg-white/10" : "bg-black/15"
+                    }`}
+                  >
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.max(12, filteredHotPct)}%` }}
                       transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                      className="h-full rounded-full bg-[#090B10]"
+                      className={`h-full rounded-full ${isDark ? "bg-[#8EB3A4]" : "bg-[#06070A]"}`}
                     />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 参考图 1 左下：4 列可点击建筑斜纹柱图（点击任意柱切换薄荷绿斜纹高亮并读明细！） */}
+            {/* 4 列建筑斜纹交互柱图 */}
             <div className="space-y-2">
               <div className="grid grid-cols-4 gap-2 items-end h-[112px] pt-2">
                 {filterBars.map((bar, idx) => {
@@ -935,8 +1273,12 @@ export function CognitiveColliderGlobe({
                       <span
                         className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full transition ${
                           active
-                            ? "bg-[#6EE7A8] text-[#090B10]"
-                            : "text-white/50 group-hover:text-white"
+                            ? isDark
+                              ? "bg-[#E4E7EE] text-[#090B10]"
+                              : "bg-[#34D399] text-[#06070A]"
+                            : isDark
+                            ? "text-white/45 group-hover:text-white"
+                            : "text-[#8C93A3] group-hover:text-[#0E1016]"
                         }`}
                       >
                         {bar.valueText}
@@ -948,14 +1290,24 @@ export function CognitiveColliderGlobe({
                           transition={{ type: "spring", stiffness: 320, damping: 26 }}
                           className={`w-full rounded-[14px] border transition-colors ${
                             active
-                              ? "hatch-mint border-[#6EE7A8]/70 shadow-[0_0_20px_-4px_rgba(110,231,168,0.5)]"
-                              : "hatch-dark border-white/[0.08] group-hover:border-white/20"
+                              ? isDark
+                                ? "hatch-mint border-[#8EB3A4]/50"
+                                : "hatch-mint border-[#34D399]"
+                              : isDark
+                              ? "hatch-dark border-white/[0.07] group-hover:border-white/20"
+                              : "hatch-dark border-black/[0.06] group-hover:border-black/20"
                           }`}
                         />
                       </div>
                       <span
                         className={`text-[10px] truncate transition ${
-                          active ? "text-white font-semibold" : "text-white/45"
+                          active
+                            ? isDark
+                              ? "text-white font-semibold"
+                              : "text-[#0E1016] font-semibold"
+                            : isDark
+                            ? "text-white/45"
+                            : "text-[#8C93A3]"
                         }`}
                       >
                         {bar.label}
@@ -965,7 +1317,13 @@ export function CognitiveColliderGlobe({
                 })}
               </div>
 
-              <div className="rounded-[14px] bg-white/[0.05] border border-white/[0.08] px-3 py-2 text-[11px] text-white/75 leading-relaxed">
+              <div
+                className={`rounded-[14px] border px-3 py-2 text-[11px] leading-relaxed ${
+                  isDark
+                    ? "bg-white/[0.04] border-white/[0.08] text-white/70"
+                    : "bg-[#F5F6FA] border-black/[0.06] text-[#525866]"
+                }`}
+              >
                 {filterBars[activeBarIdx]?.desc}
               </div>
             </div>
