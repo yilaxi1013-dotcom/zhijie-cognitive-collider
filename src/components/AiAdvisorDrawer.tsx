@@ -242,41 +242,27 @@ export function AiAdvisorDrawer({
               </div>
 
             <div className="flex items-center gap-1.5">
-              <div className="relative bg-white/[0.08] border border-white/10 rounded-full p-0.5 flex items-center text-[11px]">
+              <div className="bg-white/[0.08] border border-white/10 rounded-full p-0.5 flex items-center text-[11px]">
                 <button
                   type="button"
                   onClick={() => setMode("chat")}
-                  className={`relative z-10 px-2.5 py-1 rounded-full transition-colors ${
+                  className={`px-2.5 py-1 rounded-full transition-all ${
                     mode === "chat"
-                      ? "text-[#090B12] font-semibold"
-                      : "text-white/60 hover:text-white"
+                      ? "bg-white text-[#06070A] font-semibold shadow-sm"
+                      : "text-white/65 hover:text-white"
                   }`}
                 >
-                  {mode === "chat" && (
-                    <motion.span
-                      layoutId="advisorModePill"
-                      transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                      className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
-                    />
-                  )}
                   参谋
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode("model")}
-                  className={`relative z-10 px-2.5 py-1 rounded-full transition-colors inline-flex items-center gap-1 ${
+                  className={`px-2.5 py-1 rounded-full transition-all inline-flex items-center gap-1 ${
                     mode === "model"
-                      ? "text-[#090B12] font-semibold"
-                      : "text-white/60 hover:text-white"
+                      ? "bg-white text-[#06070A] font-semibold shadow-sm"
+                      : "text-white/65 hover:text-white"
                   }`}
                 >
-                  {mode === "model" && (
-                    <motion.span
-                      layoutId="advisorModePill"
-                      transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                      className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
-                    />
-                  )}
                   <Sliders className="w-2.5 h-2.5" />
                   模型
                 </button>
