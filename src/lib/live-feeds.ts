@@ -4,14 +4,14 @@ import type { RawSearchHit } from "./ai-engine";
 import { isSafeExternalUrl } from "./url-guard";
 
 const rssParser = new Parser({
-  timeout: 4500,
+  timeout: 4200,
   headers: {
-    "User-Agent": "WatchOwl-Xiaotan/2.0 (+https://watchowl.ai)",
+    "User-Agent": "ZhiJie-ZhihuHackathonS3/4.0 (+https://developer.zhihu.com)",
     Accept: "application/rss+xml, application/xml, text/xml, */*",
   },
 });
 
-// 精选公开「国内 + 国际」双轨一手 RSS 情报源
+// 扩充精选公开「国内 + 国际」双轨一手 RSS 情报源（14 大垂直与综合源）
 const CURATED_RSS_FEEDS: Array<{
   name: string;
   url: string;
@@ -19,13 +19,20 @@ const CURATED_RSS_FEEDS: Array<{
   categories: string[];
 }> = [
   // 国内精选一手源
-  { name: "少数派", url: "https://sspai.com/feed", region: "domestic", categories: ["industry", "custom", "exam", "job", "competition"] },
   { name: "36氪快讯", url: "https://36kr.com/feed", region: "domestic", categories: ["industry", "competition", "policy", "job", "custom"] },
-  { name: "虎嗅网", url: "https://www.huxiu.com/rss/0.xml", region: "domestic", categories: ["industry", "policy", "custom"] },
+  { name: "少数派", url: "https://sspai.com/feed", region: "domestic", categories: ["industry", "custom", "exam", "job", "competition"] },
+  { name: "虎嗅网", url: "https://www.huxiu.com/rss/0.xml", region: "domestic", categories: ["industry", "policy", "custom", "job"] },
+  { name: "IT之家", url: "https://www.ithome.com/rss/", region: "domestic", categories: ["industry", "competition", "custom"] },
   { name: "阮一峰周刊", url: "https://www.ruanyifeng.com/blog/atom.xml", region: "domestic", categories: ["industry", "competition", "job"] },
+  { name: "爱范儿", url: "https://www.ifanr.com/feed", region: "domestic", categories: ["industry", "custom"] },
   // 国际一手权威源
+  { name: "Hacker News", url: "https://hnrss.org/frontpage?count=12", region: "global", categories: ["industry", "competition", "job", "custom"] },
+  { name: "TechCrunch", url: "https://techcrunch.com/feed/", region: "global", categories: ["industry", "competition", "job", "policy"] },
+  { name: "The Verge", url: "https://www.theverge.com/rss/index.xml", region: "global", categories: ["industry", "custom"] },
   { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", region: "global", categories: ["exam", "policy", "industry", "custom"] },
-  { name: "Hacker News", url: "https://hnrss.org/frontpage?count=10", region: "global", categories: ["industry", "competition", "job"] },
+  { name: "Nature News", url: "https://www.nature.com/nature.rss", region: "global", categories: ["exam", "industry", "policy"] },
+  { name: "MIT Tech Review", url: "https://www.technologyreview.com/feed/", region: "global", categories: ["industry", "policy", "competition"] },
+  { name: "GQ Style", url: "https://www.gq.com/feed/style/rss", region: "global", categories: ["custom"] },
   { name: "Runner's World", url: "https://www.runnersworld.com/rss/all.xml/", region: "global", categories: ["competition", "custom"] },
 ];
 
@@ -76,7 +83,7 @@ export async function monitorTargetUrl(params: {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
     const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; WatchOwl/2.0)" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; ZhiJie/4.0)" },
       signal: ctrl.signal,
     });
     clearTimeout(timer);
@@ -133,13 +140,13 @@ export async function fetchCuratedLiveRssHits(params: {
       })
     );
 
-  // 2. 并行拉取精选「国内 + 国际」公开源（各取 2 个，单个源 4.5s 超时保护，互不阻塞）
+  // 2. 并行拉取精选「国内 + 国际」公开源（各取 3 个，单源 4.2s 超时保护，全面扩大内容获取范围！）
   const activeCategories = new Set(params.radars.map((r) => r.category));
   const matchFeeds = CURATED_RSS_FEEDS.filter(
     (f) => f.categories.some((c) => activeCategories.has(c)) || activeCategories.size === 0
   );
-  const domesticFeeds = matchFeeds.filter((f) => f.region === "domestic").slice(0, 2);
-  const globalFeeds = matchFeeds.filter((f) => f.region === "global").slice(0, 2);
+  const domesticFeeds = matchFeeds.filter((f) => f.region === "domestic").slice(0, 3);
+  const globalFeeds = matchFeeds.filter((f) => f.region === "global").slice(0, 3);
   const candidateFeeds = [...domesticFeeds, ...globalFeeds];
 
   const feedPromises = candidateFeeds.map(async (feedMeta) => {

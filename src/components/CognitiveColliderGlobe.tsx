@@ -27,11 +27,26 @@ export interface GeoDigestInputItem {
   url?: string;
 }
 
+export interface LiveDailyDigestInput {
+  id: string;
+  emoji: string;
+  title: string;
+  summary: string;
+  city: string;
+  country: string;
+  lat: number;
+  lon: number;
+  sourceTag: string;
+  url?: string;
+  publishedLabel?: string;
+}
+
 export interface ColliderGlobeProps {
   mode: "globe" | "filter";
   onModeChange: (mode: "globe" | "filter") => void;
   preferredChannel?: "all" | "opc" | "global_lane" | "zhihu" | "growth";
-  // 全球知识日报真实数据流
+  // 全球知识日报真实数据流（优先当日实时抓取新闻）
+  liveDigest?: LiveDailyDigestInput[];
   briefings?: GeoDigestInputItem[];
   hotItems?: GeoDigestInputItem[];
   onCollideTopic?: (topic: string, excerpt?: string, url?: string) => void;
@@ -315,6 +330,7 @@ export function CognitiveColliderGlobe({
   mode,
   onModeChange,
   preferredChannel,
+  liveDigest = [],
   briefings = [],
   hotItems = [],
   onCollideTopic,
@@ -364,8 +380,30 @@ export function CognitiveColliderGlobe({
     }
   };
 
-  // 将真实知乎热榜、个人情报简报与精选 OPC/AI 全球知识融合成带经纬度坐标的地理知识流
+  // 将当日实时全网新闻、知乎热榜、环球路径与个人情报简报融合成带经纬度坐标的地理知识流
   const allEntries = useMemo<GeoDigestEntry[]>(() => {
+    const todayLiveOpcEntries: GeoDigestEntry[] =
+      liveDigest.length > 0
+        ? [
+            ...liveDigest.slice(0, 7).map((item) => ({
+              id: item.id,
+              emoji: item.emoji || "🌐",
+              channel: "opc" as const,
+              title: item.title,
+              summary: item.summary,
+              city: item.city,
+              country: item.country,
+              lat: item.lat,
+              lon: item.lon,
+              sourceTag: item.sourceTag,
+              url: item.url,
+            })),
+            ...(liveDigest.length < 5
+              ? CURATED_OPC_DIGEST.slice(0, 6 - liveDigest.length)
+              : []),
+          ]
+        : CURATED_OPC_DIGEST;
+
     const zhihuEntries: GeoDigestEntry[] = hotItems.slice(0, 4).map((item, i) => {
       const { geo, emoji } = inferGeo(`${item.title} ${item.summary}`, i);
       return {
@@ -401,12 +439,12 @@ export function CognitiveColliderGlobe({
     });
 
     return [
-      ...CURATED_OPC_DIGEST,
+      ...todayLiveOpcEntries,
       ...CURATED_GLOBAL_LANE_DIGEST,
       ...zhihuEntries,
       ...growthEntries,
     ];
-  }, [briefings, hotItems]);
+  }, [liveDigest, briefings, hotItems]);
 
   const visibleEntries = useMemo(() => {
     let list =
@@ -733,13 +771,26 @@ export function CognitiveColliderGlobe({
                         📍 {activeEntry.city} · {activeEntry.sourceTag}
                       </span>
                     </div>
-                    <div
-                      className={`text-[12.5px] font-bold leading-snug ${
-                        isDark ? "text-white" : "text-[#0E1016]"
-                      }`}
-                    >
-                      {activeEntry.emoji} {activeEntry.title}
-                    </div>
+                    {activeEntry.url ? (
+                      <a
+                        href={activeEntry.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`block text-[12.5px] font-bold leading-snug hover:underline ${
+                          isDark ? "text-white" : "text-[#0E1016]"
+                        }`}
+                      >
+                        {activeEntry.emoji} {activeEntry.title}
+                      </a>
+                    ) : (
+                      <div
+                        className={`text-[12.5px] font-bold leading-snug ${
+                          isDark ? "text-white" : "text-[#0E1016]"
+                        }`}
+                      >
+                        {activeEntry.emoji} {activeEntry.title}
+                      </div>
+                    )}
                     <p
                       className={`text-[11px] leading-[1.55] ${
                         isDark ? "text-white/65" : "text-[#525866]"

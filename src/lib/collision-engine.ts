@@ -8,7 +8,11 @@ import type {
   EvidenceIntegrityAudit,
   FactCheckClaim,
 } from "./types";
-import { searchZhihuDiscussions, type ZhihuRuntimeConfig } from "./zhihu-adapter";
+import {
+  fetchZhihuQuestionAnswers,
+  searchZhihuDiscussions,
+  type ZhihuRuntimeConfig,
+} from "./zhihu-adapter";
 
 /**
  * 计算《知界》证据完整度审计分（服务端确定性，不经大模型）。
@@ -179,13 +183,16 @@ export async function runCognitiveCollision(params: {
 }> {
   const cleanTopic = params.topic.trim().slice(0, 120);
 
-  // 第 1 步：并行实时检索「知乎站内高赞问答」+「国内与国际一手网页」
-  const [zhihuRes, webRes] = await Promise.all([
+  // 第 1 步：并行实时检索「知乎站内高赞问答」+「原题官方回答摘要」+「国内与国际多源一手网页」
+  const [zhihuRes, questionAnswers, webRes] = await Promise.all([
     searchZhihuDiscussions(cleanTopic, params.zhihuConfig, 4).catch(() => ({
       via: "zhihu_site_live" as const,
       directAnswer: undefined as string | undefined,
       items: [] as DomainResourceLink[],
     })),
+    params.hotUrl && /zhihu\.com\/question\/\d+/i.test(params.hotUrl)
+      ? fetchZhihuQuestionAnswers(params.hotUrl, params.zhihuConfig, 3).catch(() => [] as DomainResourceLink[])
+      : Promise.resolve([] as DomainResourceLink[]),
     searchLiveWebForTopic(cleanTopic, { scope: "dual" }).catch(() => ({
       results: [],
       zhQuery: cleanTopic,
@@ -193,7 +200,7 @@ export async function runCognitiveCollision(params: {
     })),
   ]);
 
-  // 合并核验信源（知乎原热榜问题放第 1 位，其余去重保留）
+  // 合并核验信源（知乎原热榜问题放第 1 位，其官方高赞回答摘要紧随其后，其余去重保留）
   const sources: DomainResourceLink[] = [];
   const seenUrls = new Set<string>();
   const addSource = (s: DomainResourceLink) => {
@@ -213,10 +220,13 @@ export async function runCognitiveCollision(params: {
       source_kind: "zhihu",
     });
   }
+  for (const ans of questionAnswers) {
+    addSource(ans);
+  }
   for (const z of zhihuRes.items) {
     addSource(z);
   }
-  for (const w of webRes.results.slice(0, 5)) {
+  for (const w of webRes.results.slice(0, 7)) {
     addSource({
       title: w.title.slice(0, 48),
       url: w.url,

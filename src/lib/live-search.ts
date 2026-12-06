@@ -70,6 +70,7 @@ export function buildDualSearchQueries(rawInput: string): {
   const enHints: string[] = [...enTokens];
   const mappings: Array<[RegExp, string]> = [
     [/服装搭配|穿搭|衣品|造型|配色|时尚|风格/, "minimalist fashion styling outfit lookbook YouTube Pinterest"],
+    [/海外|出国|打工度假|whv|机会卡|工签|数字游民|环球小径|签证|留学/i, "working holiday visa 462 Germany Chancenkarte digital nomad official guide"],
     [/英语口语|学英语|英语听力|英语博主|背单词/, "English speaking fluency YouTube channels native podcast"],
     [/提示词注入|越狱|安全漏洞|隐私上报|CLI/i, "AI CLI prompt injection security audit"],
     [/蒸馏|开源模型|国模|SOTA|大模型|LLM|Agent/i, "LLM open weights benchmarks agent engineering"],
@@ -339,9 +340,88 @@ async function fetchHackerNewsGlobal(query: string, limit = 2): Promise<LiveWebR
   }
 }
 
+async function fetchRedditGlobal(query: string, limit = 3): Promise<LiveWebResult[]> {
+  if (!query.trim()) return [];
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3200);
+    const res = await fetch(
+      `https://www.reddit.com/search.json?q=${encodeURIComponent(query)}&sort=relevance&t=year&limit=${limit}`,
+      {
+        headers: { "User-Agent": "ZhiJie-ZhihuHackathonS3/4.0 (research aggregator)" },
+        signal: ctrl.signal,
+      }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      data?: {
+        children?: Array<{
+          data?: { title?: string; selftext?: string; permalink?: string; subreddit?: string; score?: number };
+        }>;
+      };
+    };
+    return (json.data?.children || [])
+      .map((row) => {
+        const d = row.data;
+        if (!d?.title || !d.permalink) return null;
+        const url = `https://www.reddit.com${d.permalink}`;
+        return {
+          title: d.title.slice(0, 82),
+          snippet: cleanText(d.selftext || d.title).slice(0, 180) || `Reddit r/${d.subreddit || "all"} 实测讨论`,
+          url,
+          sourceName: `Reddit r/${d.subreddit || "global"} · 国际口碑`,
+          region: "global" as const,
+          kind: "web" as const,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  } catch {
+    return [];
+  }
+}
+
+async function fetchHuggingFaceDailyMatch(query: string, limit = 2): Promise<LiveWebResult[]> {
+  if (!/ai|llm|模型|开源|agent|多模态|推理|论文|qwen|deepseek|flux|mistral|gpt/i.test(query)) {
+    return [];
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3200);
+    const res = await fetch("https://huggingface.co/api/daily_papers", {
+      headers: { "User-Agent": "ZhiJie-ZhihuHackathonS3/4.0" },
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const list = (await res.json()) as Array<{
+      paper?: { id?: string; title?: string; summary?: string };
+      title?: string;
+    }>;
+    return (Array.isArray(list) ? list : [])
+      .slice(0, limit)
+      .map((item) => {
+        const pid = item.paper?.id;
+        const title = cleanText(item.paper?.title || item.title || "").slice(0, 82);
+        if (!pid || !title) return null;
+        return {
+          title,
+          snippet: cleanText(item.paper?.summary || title).slice(0, 185),
+          url: `https://huggingface.co/papers/${pid}`,
+          sourceName: "Hugging Face Daily · 国际前沿",
+          region: "global" as const,
+          kind: "news" as const,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  } catch {
+    return [];
+  }
+}
+
 /**
- * 面向任意用户输入主题的「国内 + 国际」全网实时联网检索（中国大陆直连零 Key 可用，有博查 Key 时自动叠加！）
- * 用作实时 AI 深度分析（定制方案 / 对话参谋 / 每日巡检）的真实 RAG 事实依据与真实 URL 底座。
+ * 面向任意用户输入主题的「国内 + 国际」全网实时联网检索（9 路并发：知乎全网官方 API + 博查 + Bing 双语 + HN + Reddit + HF Papers + Google News + 维基百科）
+ * 用作实时 AI 深度分析（定制方案 / 圆桌对撞 / 每日巡检 / 博主重查）的真实 RAG 事实依据与真实 URL 底座。
  */
 export async function searchLiveWebForTopic(
   rawInput: string,
@@ -353,10 +433,12 @@ export async function searchLiveWebForTopic(
 }> {
   const scope = options?.scope || "dual";
   const { zhQuery, globalQuery } = buildDualSearchQueries(rawInput);
+  const isExamQuery = /考研|408|雅思|托福|四六级|四级|六级|考公|国考|省考|法语|delf|jlpt|cfa/i.test(rawInput);
+  const domesticSuffix = isExamQuery ? "官网 真题 政策 指南" : "攻略 避坑 政策 经验";
 
   const tasks: Array<Promise<LiveWebResult[]>> = [
     // 第 1 优先级：知乎数据开放平台官方「全网实时搜索 API」(developer.zhihu.com/api/v1/content/global_search)
-    searchZhihuOfficialGlobalWeb(scope === "global" ? globalQuery : zhQuery, undefined, 5)
+    searchZhihuOfficialGlobalWeb(scope === "global" ? globalQuery : zhQuery, undefined, 6)
       .then((items) =>
         items.map((it) => ({
           title: it.title,
@@ -368,18 +450,20 @@ export async function searchLiveWebForTopic(
         }))
       )
       .catch(() => []),
-    fetchBochaQuick(zhQuery, 4),
-    // 中国大陆零代理直连实时检索（同时捕获国内官方与国际官网！）
+    fetchBochaQuick(zhQuery, 5),
+    // 中国大陆零代理直连实时检索（按主题智能后缀，不再给穿搭/海外误加“真题”！）
     scope === "global"
       ? Promise.resolve([])
-      : fetchCnBingWebSearch(`${zhQuery} 官网 真题 资料`, "domestic", 5),
+      : fetchCnBingWebSearch(`${zhQuery} ${domesticSuffix}`, "domestic", 6),
     scope === "domestic"
       ? Promise.resolve([])
-      : fetchCnBingWebSearch(`${globalQuery} official guide`, "global", 4),
-    // 国际科技/英文讨论直连 + 可选海外源（若主机可直连自动叠加）
-    scope === "domestic" ? Promise.resolve([]) : fetchHackerNewsGlobal(globalQuery, 2),
-    scope === "global" ? Promise.resolve([]) : fetchGoogleNewsRss(zhQuery, "domestic", 3),
-    scope === "domestic" ? Promise.resolve([]) : fetchGoogleNewsRss(globalQuery, "global", 3),
+      : fetchCnBingWebSearch(`${globalQuery} official guide`, "global", 5),
+    // 国际科技/社区/前沿论文多源并发扩容
+    scope === "domestic" ? Promise.resolve([]) : fetchHackerNewsGlobal(globalQuery, 3),
+    scope === "domestic" ? Promise.resolve([]) : fetchRedditGlobal(globalQuery, 3),
+    scope === "domestic" ? Promise.resolve([]) : fetchHuggingFaceDailyMatch(rawInput, 2),
+    scope === "global" ? Promise.resolve([]) : fetchGoogleNewsRss(zhQuery, "domestic", 4),
+    scope === "domestic" ? Promise.resolve([]) : fetchGoogleNewsRss(globalQuery, "global", 4),
     fetchWikipediaSummary(zhQuery, "zh", 2),
   ];
 
@@ -395,5 +479,5 @@ export async function searchLiveWebForTopic(
     }
   }
 
-  return { results: merged.slice(0, 14), zhQuery, globalQuery };
+  return { results: merged.slice(0, 18), zhQuery, globalQuery };
 }

@@ -124,6 +124,26 @@ interface AppStateDTO {
   ai_presets: AiProviderPreset[];
   zhihu_config: ZhihuIntegrationConfig;
   zhihu_hot: ZhihuHotState;
+  daily_digest?: {
+    date_key: string;
+    date_label: string;
+    fetched_at: string;
+    live_count: number;
+    sources_active: string[];
+    items: Array<{
+      id: string;
+      emoji: string;
+      title: string;
+      summary: string;
+      city: string;
+      country: string;
+      lat: number;
+      lon: number;
+      sourceTag: string;
+      url?: string;
+      publishedLabel?: string;
+    }>;
+  };
   collisions: CognitiveCollisionView[];
   ai_messages: AiMessageView[];
   saved_blueprints?: SavedBlueprintRecord[];
@@ -650,13 +670,14 @@ export function WatchOwlApp() {
           body: JSON.stringify({ trigger_push: true }),
         }),
         fetch("/api/zhihu/hot-radar?refresh=1", { cache: "no-store" }).catch(() => null),
+        fetch("/api/daily-digest?refresh=1", { cache: "no-store" }).catch(() => null),
       ]);
       const data = await patrolRes.json();
       if (!patrolRes.ok || !data.ok) {
         showToast(data.error || "同步失败");
         return;
       }
-      showToast(`知界同步完成：更新知乎热榜并滤除 ${data.noise_filtered} 条水文`);
+      showToast(`知界同步完成：已刷新今日实时全球新闻与知乎热榜，并滤除 ${data.noise_filtered} 条水文`);
       setTab("briefing");
       await loadState();
     } finally {
@@ -1176,6 +1197,7 @@ export function WatchOwlApp() {
                       mode={dialMode}
                       onModeChange={setDialMode}
                       preferredChannel={preferredGlobeChannel}
+                      liveDigest={state.daily_digest?.items ?? []}
                       briefings={state.briefings.map((b) => ({
                         id: b.id,
                         title: b.title,

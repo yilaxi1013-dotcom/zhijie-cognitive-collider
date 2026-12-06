@@ -39,12 +39,21 @@ function cleanHtmlText(raw: string): string {
     .trim();
 }
 
+function resolveZhihuAccessSecret(config?: ZhihuRuntimeConfig): string {
+  return (
+    config?.token ||
+    process.env.ZHIHU_API_TOKEN ||
+    process.env.ZHIHU_ACCESS_SECRET ||
+    ""
+  ).trim();
+}
+
 function zhihuAuthHeaders(token: string): Record<string, string> {
   return {
     Authorization: `Bearer ${token}`,
     "X-Request-Timestamp": String(Math.floor(Date.now() / 1000)),
     "Content-Type": "application/json",
-    "User-Agent": "ZhiJie-ZhihuHackathonS3/2.0",
+    "User-Agent": "ZhiJie-ZhihuHackathonS3/4.0",
   };
 }
 
@@ -78,7 +87,7 @@ export async function fetchZhihuOfficialQuotas(
   config?: ZhihuRuntimeConfig,
   forceRefresh = false
 ): Promise<ZhihuQuotaItem[]> {
-  const token = (config?.token || process.env.ZHIHU_API_TOKEN || "").trim();
+  const token = resolveZhihuAccessSecret(config);
   const base = (config?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
     .trim()
     .replace(/\/$/, "");
@@ -129,9 +138,10 @@ export async function fetchZhihuOfficialQuotas(
 export async function searchZhihuOfficialGlobalWeb(
   query: string,
   config?: ZhihuRuntimeConfig,
-  count = 6
+  count = 6,
+  opts?: { sinceUnixSec?: number; searchDb?: "all" | "realtime" | "static" }
 ): Promise<DomainResourceLink[]> {
-  const token = (config?.token || process.env.ZHIHU_API_TOKEN || "").trim();
+  const token = resolveZhihuAccessSecret(config);
   const base = (config?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
     .trim()
     .replace(/\/$/, "");
@@ -144,10 +154,18 @@ export async function searchZhihuOfficialGlobalWeb(
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(
-      `${base}/api/v1/content/global_search?Query=${encodeURIComponent(query.slice(0, 60))}&Count=${count}&SearchDB=realtime`,
-      { headers: zhihuAuthHeaders(token), signal: ctrl.signal }
-    );
+    const sp = new URLSearchParams({
+      Query: query.slice(0, 60),
+      Count: String(Math.min(20, Math.max(1, count))),
+      SearchDB: opts?.searchDb || "realtime",
+    });
+    if (opts?.sinceUnixSec && Number.isFinite(opts.sinceUnixSec)) {
+      sp.set("Filter", `publish_time>=${Math.floor(opts.sinceUnixSec)}`);
+    }
+    const res = await fetch(`${base}/api/v1/content/global_search?${sp.toString()}`, {
+      headers: zhihuAuthHeaders(token),
+      signal: ctrl.signal,
+    });
     clearTimeout(timer);
     if (!res.ok) return [];
     const json = (await res.json()) as {
@@ -251,7 +269,7 @@ async function fetchRawZhihuHotItems(
   }
 
   // 兜底调用官方 developer.zhihu.com/api/v1/content/hot_list
-  const token = (config?.token || process.env.ZHIHU_API_TOKEN || "").trim();
+  const token = resolveZhihuAccessSecret(config);
   const base = (config?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
     .trim()
     .replace(/\/$/, "");
@@ -449,7 +467,7 @@ export async function searchZhihuDiscussions(
     return { via: "zhihu_site_live", items: [] };
   }
 
-  const token = (config?.token || process.env.ZHIHU_API_TOKEN || "").trim();
+  const token = resolveZhihuAccessSecret(config);
   const base = (config?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
     .trim()
     .replace(/\/$/, "");
@@ -614,12 +632,12 @@ export async function discoverZhihuBlueOceanQuestions(params: {
     };
   }
 
-  const token = (params.zhihuConfig?.token || process.env.ZHIHU_API_TOKEN || "").trim();
+  const token = resolveZhihuAccessSecret(params.zhihuConfig);
   const base = (params.zhihuConfig?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
     .trim()
     .replace(/\/$/, "");
 
-  // 通道 1：官方知乎开放平台问题发现接口（带额度保护）
+  // 通道 1：官方知乎开放平台问题推荐接口（严格对齐官方 http-api.md：GET /api/v1/user/question_recommendations）
   if (token) {
     try {
       const quotas = await fetchZhihuOfficialQuotas(params.zhihuConfig);
@@ -627,13 +645,12 @@ export async function discoverZhihuBlueOceanQuestions(params: {
       if (!dq || dq.remaining > 0) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 5000);
-        const res = await fetch(
-          `${base}/api/v1/content/question_discovery?Query=${encodeURIComponent(kw)}&Count=6`,
-          {
-            headers: zhihuAuthHeaders(token),
-            signal: ctrl.signal,
-          }
-        );
+        const sp = new URLSearchParams({ Count: "6" });
+        if (kw.trim()) sp.set("Query", kw.trim());
+        const res = await fetch(`${base}/api/v1/user/question_recommendations?${sp.toString()}`, {
+          headers: zhihuAuthHeaders(token),
+          signal: ctrl.signal,
+        });
         clearTimeout(timer);
         if (res.ok) {
           const json = (await res.json()) as {
@@ -722,4 +739,85 @@ export async function discoverZhihuBlueOceanQuestions(params: {
 
   discoverCache = { key: cacheKey, fetchedAt: Date.now(), items: candidates };
   return { items: candidates, via: "zhihu_hot_mining" };
+}
+
+/**
+ * 官方知乎「获取问题下的回答摘要」接口（严格对齐 http-api.md：GET /api/v1/content/question_answers）
+ * 用于在三方圆桌拆解某个具体知乎热榜/蓝海问题时，拉取该问题下真实高赞亲历者回答正文摘要！
+ */
+export async function fetchZhihuQuestionAnswers(
+  questionUrl: string,
+  config?: ZhihuRuntimeConfig,
+  limit = 4
+): Promise<DomainResourceLink[]> {
+  const cleanUrl = (questionUrl || "").trim();
+  if (!/^https:\/\/www\.zhihu\.com\/question\/\d+/i.test(cleanUrl)) return [];
+  const token = resolveZhihuAccessSecret(config);
+  if (!token) return [];
+
+  const base = (config?.apiBase || process.env.ZHIHU_API_BASE || "https://developer.zhihu.com")
+    .trim()
+    .replace(/\/$/, "");
+
+  try {
+    const quotas = await fetchZhihuOfficialQuotas(config);
+    const dq = quotas.find((q) => q.api_id === "question_discovery");
+    if (dq && dq.remaining <= 0) return [];
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const sp = new URLSearchParams({
+      QuestionUrl: cleanUrl,
+      Offset: "0",
+      Limit: String(Math.min(20, Math.max(1, limit))),
+    });
+    const res = await fetch(`${base}/api/v1/content/question_answers?${sp.toString()}`, {
+      headers: zhihuAuthHeaders(token),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+
+    const json = (await res.json()) as {
+      Code?: number;
+      Data?: {
+        Items?: Array<{
+          AnswerUrl?: string;
+          Url?: string;
+          AuthorName?: string;
+          AuthorBadgeText?: string;
+          Excerpt?: string;
+          Summary?: string;
+          ContentText?: string;
+          VoteUpCount?: number;
+        }>;
+      };
+    };
+    if (json.Code !== 0 || !Array.isArray(json.Data?.Items)) return [];
+    quotaCache = null;
+
+    return json.Data.Items.slice(0, limit)
+      .map((a, idx) => {
+        const url = a.AnswerUrl || a.Url || cleanUrl;
+        const votes = Number(a.VoteUpCount || 0);
+        const voteLabel =
+          votes >= 1000 ? `${(votes / 1000).toFixed(1)}k赞` : votes > 0 ? `${votes}赞` : "回答摘要";
+        const body = cleanHtmlText(a.Summary || a.Excerpt || a.ContentText || "").slice(0, 160);
+        if (!body) return null;
+        return {
+          title: `${a.AuthorName || `知乎亲历者 #${idx + 1}`} 的高赞实操观点`,
+          url: isSafeExternalUrl(url).ok ? url : cleanUrl,
+          badge: `知乎回答 ${voteLabel}`,
+          desc: body,
+          region: "domestic" as const,
+          source_kind: "zhihu" as const,
+          author_name: a.AuthorName || undefined,
+          author_badge: a.AuthorBadgeText || undefined,
+          vote_up_count: votes || undefined,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+  } catch {
+    return [];
+  }
 }

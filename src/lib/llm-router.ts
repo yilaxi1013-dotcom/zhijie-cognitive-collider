@@ -118,6 +118,7 @@ export async function resolveRuntimeEndpointAsync(
     override?.zhihuToken ||
     (chosenProvider === "zhihu_zhida" ? override?.apiKey : "") ||
     process.env.ZHIHU_API_TOKEN ||
+    process.env.ZHIHU_ACCESS_SECRET ||
     ""
   ).trim();
 
@@ -205,7 +206,7 @@ export async function toAiModelConfigDTOAsync(user: {
   const effectiveKey =
     (user.aiApiKey || "").trim() ||
     (provider === "zhihu_zhida"
-      ? (user.zhihuApiToken || process.env.ZHIHU_API_TOKEN || "").trim()
+      ? (user.zhihuApiToken || process.env.ZHIHU_API_TOKEN || process.env.ZHIHU_ACCESS_SECRET || "").trim()
       : provider !== "panther_builtin"
       ? (process.env.CLOUD_LLM_API_KEY || "").trim()
       : "");

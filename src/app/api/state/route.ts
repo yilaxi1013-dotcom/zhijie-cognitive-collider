@@ -1,7 +1,9 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { attachSessionCookie, getOrCreateSessionUser } from "@/lib/auth";
 import { computeCampaignStage } from "@/lib/ai-engine";
 import { computeEvidenceIntegrity } from "@/lib/collision-engine";
+import { getLiveTodayGlobalDigest } from "@/lib/daily-digest";
 import { prisma } from "@/lib/db";
 import { getDomainEnrichment } from "@/lib/domain-enrichments";
 import {
@@ -183,8 +185,8 @@ export async function GET() {
     }
   });
 
-  // 并行加载：AI 模型探测 + 实时知乎热榜目标滤镜 + 免费官方额度查询（0 额度消耗！）
-  const [aiConfig, zhihuHot, zhihuQuotas] = await Promise.all([
+  // 并行加载：AI 模型探测 + 实时知乎热榜目标滤镜 + 免费官方额度查询 + 当天实时全球新闻日报！
+  const [aiConfig, zhihuHot, zhihuQuotas, dailyDigest] = await Promise.all([
     toAiModelConfigDTOAsync(full),
     getFilteredZhihuHotList({
       profession: full.profession,
@@ -198,9 +200,69 @@ export async function GET() {
     fetchZhihuOfficialQuotas({ token: full.zhihuApiToken, apiBase: full.zhihuApiBase }).catch(
       () => []
     ),
+    getLiveTodayGlobalDigest({
+      zhihuConfig: { token: full.zhihuApiToken, apiBase: full.zhihuApiBase },
+    }).catch(() => ({
+      date_key: new Date().toISOString().slice(0, 10),
+      date_label: `${String(new Date().getMonth() + 1).padStart(2, "0")}.${String(
+        new Date().getDate()
+      ).padStart(2, "0")}`,
+      fetched_at: new Date().toISOString(),
+      live_count: 0,
+      sources_active: [] as string[],
+      items: [],
+    })),
   ]);
 
-  const effectiveZhihuToken = (full.zhihuApiToken || process.env.ZHIHU_API_TOKEN || "").trim();
+  // 每天首次打开自动从当日实时新闻与高价值讨论中补齐 2 条「今日推荐了解」（按自然日去重，绝不重复轰炸）
+  let briefingsList = [...full.briefings];
+  const todayPickPrefix = `daily_pick:${dailyDigest.date_key}:`;
+  const hasTodayPick = briefingsList.some((b) => (b.fingerprint || "").startsWith(todayPickPrefix));
+  if (!hasTodayPick && dailyDigest.items.length > 0) {
+    const domPick = dailyDigest.items.find((it) => it.region === "domestic");
+    const glbPick = dailyDigest.items.find((it) => it.region === "global");
+    const pickedNews = [domPick, glbPick].filter(
+      (x): x is NonNullable<typeof x> => Boolean(x)
+    );
+    if (pickedNews.length > 0) {
+      try {
+        const createdRows = await Promise.all(
+          pickedNews.map((item, idx) =>
+            prisma.briefingItem.create({
+              data: {
+                id: `brf_${crypto.randomBytes(5).toString("hex")}`,
+                userId: full.id,
+                fingerprint: `${todayPickPrefix}${idx + 1}`,
+                urgency: idx === 0 ? "high" : "trend",
+                categoryLabel: `今日推荐 · ${item.city}`,
+                title: item.title,
+                factSummary: item.summary,
+                whyForYou:
+                  item.region === "global"
+                    ? `今日国际一手前沿信号（${item.city} · ${item.country}），帮你同步海外最新动向拉开认知信息差。`
+                    : `今日国内高关注产业/前沿动态（${item.city}），值得花 1 分钟了解背后趋势或发起圆桌深挖。`,
+                actionItem: `了解今日热讯：${item.title.slice(0, 32)}${item.title.length > 32 ? "…" : ""}`,
+                actionDone: false,
+                sourceName: item.sourceTag,
+                sourceUrl: item.url,
+                searchProvider: "daily_live_pick",
+              },
+            })
+          )
+        );
+        briefingsList = [...createdRows, ...briefingsList].slice(0, 30);
+      } catch {
+        // non-blocking if read-only or concurrent request already created today's pick
+      }
+    }
+  }
+
+  const effectiveZhihuToken = (
+    full.zhihuApiToken ||
+    process.env.ZHIHU_API_TOKEN ||
+    process.env.ZHIHU_ACCESS_SECRET ||
+    ""
+  ).trim();
 
   const res = NextResponse.json({
     ok: true,
@@ -232,6 +294,7 @@ export async function GET() {
       quotas: zhihuQuotas,
     },
     zhihu_hot: zhihuHot,
+    daily_digest: dailyDigest,
     collisions: full.collisions.map((c) => {
       let parsedRadar = undefined;
       if (c.radarJson) {
@@ -389,7 +452,7 @@ export async function GET() {
         })),
       };
     }),
-    briefings: full.briefings.map((b) => ({
+    briefings: briefingsList.map((b) => ({
       id: b.id,
       radar_id: b.radarId,
       campaign_id: b.campaignId,
