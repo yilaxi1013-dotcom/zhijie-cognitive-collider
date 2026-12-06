@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import type { DomainResourceLink, StudyPlanPhase } from "@/lib/types";
-import { PantherHorizonDial } from "./Instruments";
+import { NumberTicker, SegmentedLedBar, SpotlightCard } from "./MotionPrimitives";
 
 export interface CampaignView {
   id: string;
@@ -410,66 +410,123 @@ export function CampaignsPanel({
         </div>
       ) : (
         <>
-          {/* 曜黑哑光 3D 堆叠主卡 + 极简精密表盘 */}
+          {/* 曜黑光学 3D 堆叠主卡 + Onero 发光 LED 进度矩阵（全面取代半圆） */}
           <div className="relative pt-4">
             <div
               className="pointer-events-none absolute top-0 left-5 right-5 h-20 rounded-ios-lg border border-black/[0.06] bg-zinc-200/80"
               style={{ transform: "scale(0.98)" }}
             />
-            <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 h-20 rounded-ios-lg border border-white/10 bg-zinc-800/90" />
+            <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 h-20 rounded-ios-lg border border-white/10 bg-[#1B1F2A]/90" />
 
-            <div className="relative overflow-hidden rounded-ios-xl p-5 bg-[#141416] border border-white/10 obsidian-sheen shadow-[0_24px_48px_-14px_rgba(0,0,0,0.34)] space-y-4 text-white">
-              <div className="flex items-center justify-between gap-2">
+            <SpotlightCard
+              spotlightColor="rgba(52, 211, 153, 0.16)"
+              className="relative rounded-ios-xl p-5 obsidian-glass obsidian-sheen space-y-4 text-white"
+            >
+              <div className="relative z-10 flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="inline-flex items-center gap-1.5 text-[10.5px] text-white/60">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
                     <span>{activeCamp.stage_label}</span>
                   </div>
-                  <h2 className="text-[15px] font-semibold leading-snug text-white truncate mt-0.5">
+                  <h2 className="text-[15.5px] font-semibold leading-snug text-white truncate mt-0.5">
                     {activeCamp.title}
                   </h2>
                 </div>
-                <span className="font-mono text-[10.5px] text-white/50 shrink-0">
+                <span className="px-2 py-0.5 rounded-full bg-white/[0.08] border border-white/10 font-mono text-[10px] text-white/70 shrink-0">
                   {activeCamp.target_date.slice(5)} 截止
                 </span>
               </div>
 
-              <PantherHorizonDial
-                compact
-                variant="dark"
-                percent={Math.max(progressPct, Math.min(92, 100 - Math.min(85, activeCamp.days_left)))}
-                valueText={String(activeCamp.days_left).padStart(2, "0")}
-                unitText="天"
-                subtitle={`节点达成 ${doneCount}/${activeCamp.milestones.length} (${progressPct}%)`}
-                leftFoot="起点"
-                rightFoot={activeCamp.target_date.slice(5)}
-              />
-
-              {/* 三段式纯白极简进度轨道 */}
-              <div className="grid grid-cols-3 gap-2">
-                {["蓄力期", "攻坚期", "决战期"].map((st, idx) => (
-                  <div key={st} className="space-y-1.5">
-                    <div
-                      className={`h-[3px] rounded-full ${
-                        idx <= stageIdx ? "bg-white" : "bg-white/15"
-                      }`}
-                    />
-                    <div
-                      className={`text-[10px] ${
-                        idx === stageIdx ? "text-white font-medium" : "text-white/45"
-                      }`}
-                    >
-                      {st}
-                    </div>
+              {/* 左侧巨幕倒计时 + 右侧精密发光圆环进度 */}
+              <div className="relative z-10 flex items-center justify-between gap-3 py-1">
+                <div>
+                  <div className="text-[9.5px] font-mono uppercase tracking-[0.12em] text-white/45">
+                    DISTANCE TO TARGET
                   </div>
-                ))}
+                  <div className="flex items-baseline gap-1.5 mt-1">
+                    <NumberTicker
+                      value={activeCamp.days_left}
+                      padZero
+                      className="font-mono text-[44px] font-semibold leading-none tracking-[-0.04em] text-white"
+                    />
+                    <span className="text-[13px] font-medium text-white/60">天</span>
+                  </div>
+                  <div className="text-[11px] text-white/55 mt-1 font-mono">
+                    节点完成 {doneCount}/{activeCamp.milestones.length} · {progressPct}%
+                  </div>
+                </div>
+
+                {/* 精致 Apple Fitness 发光轨道小环 */}
+                <div className="relative w-[74px] h-[74px] flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 74 74" className="w-full h-full -rotate-90">
+                    <defs>
+                      <linearGradient id="campRingGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#34D399" />
+                        <stop offset="100%" stopColor="#60A5FA" />
+                      </linearGradient>
+                    </defs>
+                    <circle
+                      cx="37"
+                      cy="37"
+                      r="30"
+                      fill="none"
+                      stroke="rgba(255,255,255,0.1)"
+                      strokeWidth="5.5"
+                    />
+                    <circle
+                      cx="37"
+                      cy="37"
+                      r="30"
+                      fill="none"
+                      stroke="url(#campRingGrad)"
+                      strokeWidth="5.5"
+                      strokeLinecap="round"
+                      strokeDasharray={2 * Math.PI * 30}
+                      strokeDashoffset={
+                        2 * Math.PI * 30 * (1 - Math.max(0.08, progressPct / 100))
+                      }
+                      style={{
+                        transition: "stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
+                        filter: "drop-shadow(0 0 6px rgba(52,211,153,0.55))",
+                      }}
+                    />
+                  </svg>
+                  <span className="absolute font-mono text-[13px] font-semibold text-white">
+                    {progressPct}%
+                  </span>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-white/10 flex items-start gap-2 text-[11px] leading-[1.6] text-white/70">
-                <Target className="w-3.5 h-3.5 text-white/80 shrink-0 mt-0.5" />
+              {/* Onero 风格 20 格发光分段 LED 矩阵 */}
+              <div className="relative z-10 space-y-2">
+                <SegmentedLedBar
+                  segments={20}
+                  filledRatio={Math.max(0.1, progressPct / 100)}
+                  secondaryRatio={Math.max(0, (1 - Math.max(0.1, progressPct / 100)) * 0.25)}
+                  activeColor="bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.65)]"
+                  secondaryColor="bg-[#60A5FA]/55"
+                  inactiveColor="bg-white/10"
+                  heightClass="h-2.5"
+                />
+                <div className="grid grid-cols-3 gap-2 pt-0.5">
+                  {["蓄力期", "攻坚期", "决战期"].map((st, idx) => (
+                    <div
+                      key={st}
+                      className={`text-[10px] ${
+                        idx === stageIdx ? "text-white font-medium" : "text-white/40"
+                      } ${idx === 1 ? "text-center" : idx === 2 ? "text-right" : ""}`}
+                    >
+                      {idx === stageIdx ? `● ${st}` : st}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="relative z-10 pt-3 border-t border-white/10 flex items-start gap-2 text-[11px] leading-[1.6] text-white/70">
+                <Target className="w-3.5 h-3.5 text-[#34D399] shrink-0 mt-0.5" />
                 <span>{activeCamp.strategy_hint}</span>
               </div>
-            </div>
+            </SpotlightCard>
           </div>
 
           {/* 配套权威入口与阶段计划 */}

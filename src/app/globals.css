@@ -35,10 +35,13 @@
   --dur-base: 0.28s;
 }
 
-/* 全站单一中性底色，不用渐变 —— Apple 的做法是整屏一个色，
-   靠卡片阴影而非背景渐变建立层次。 */
+/* 桌面端：极克制展厅级微光画布（参照 Dashcube 柔和边缘雾光，烘托钛黑真机框） */
 body {
-  background-color: var(--surface);
+  background-color: #eceef2;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 12% 18%, rgba(186, 230, 253, 0.34) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 48% at 88% 82%, rgba(167, 243, 208, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 45% at 50% 0%, rgba(255, 255, 255, 0.85) 0%, transparent 70%);
   color: var(--label);
   min-height: 100dvh;
   overflow-x: hidden;
@@ -46,6 +49,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "tnum" on, "lnum" on;
   letter-spacing: -0.01em;
+}
+
+@media (max-width: 639px) {
+  body {
+    background-color: var(--surface);
+    background-image: none;
+  }
 }
 
 /* 苹果式极净浅灰白主画布 (#F5F5F7 — Apple Store 官方同款中性底色) */
@@ -190,6 +200,29 @@ body {
 
 .animate-radar-sweep {
   animation: radarSweep 14s linear infinite;
+}
+
+/* LED 滤网矩阵激光扫光动画 */
+@keyframes laserSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(620%);
+  }
+}
+
+.laser-sweep {
+  animation: laserSweep 4.2s var(--ease-apple) infinite;
+}
+
+/* 曜黑光学玻璃高定表面 */
+.obsidian-glass {
+  background: linear-gradient(160deg, #181b24 0%, #0e1016 55%, #090b10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .app-sheet {

@@ -21,6 +21,7 @@ import type {
   ZhihuIntegrationConfig,
 } from "@/lib/types";
 import { ZhiJieMark } from "./ZhiJieMark";
+import { NumberTicker, SpotlightCard } from "./MotionPrimitives";
 
 export interface TokenLogView {
   id: string;
@@ -157,87 +158,113 @@ export function CognitivePassportPanel({
     }
   };
 
+  const [fanExpanded, setFanExpanded] = useState(false);
+
   return (
     <div className="space-y-5">
-      {/* 1. 极简黑白 3D 扇形哑光黑卡叠卡（对标参考图右上高定黑卡！） */}
+      {/* 1. 旗舰 3D 可展开扇形哑光金属黑卡（灵感：参考图 4 银灰→曜黑 3D 扇形卡组，点击/悬停平滑展开！） */}
       <section className="relative pt-2 pb-1">
-        <div className="relative h-[222px] w-full flex items-center justify-center">
-          {/* 后排卡 2：浅银灰哑光卡 */}
-          <div className="absolute w-[238px] h-[142px] rounded-ios-lg bg-gradient-to-br from-[#52525B] via-[#3F3F46] to-[#27272A] border border-white/15 rotate-[13deg] translate-x-7 -translate-y-4 shadow-[0_18px_36px_-14px_rgba(0,0,0,0.38)] px-4 py-3 flex flex-col justify-between text-white/75 pointer-events-none select-none">
+        <div
+          onMouseEnter={() => setFanExpanded(true)}
+          onMouseLeave={() => setFanExpanded(false)}
+          onClick={() => setFanExpanded((v) => !v)}
+          className="relative h-[232px] w-full flex items-center justify-center cursor-pointer"
+        >
+          {/* 后排卡 2：拉丝钛银灰卡 */}
+          <motion.div
+            animate={{
+              rotate: fanExpanded ? 18 : 13,
+              x: fanExpanded ? 42 : 28,
+              y: fanExpanded ? -28 : -16,
+              scale: fanExpanded ? 1.02 : 1,
+            }}
+            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+            className="absolute w-[240px] h-[146px] rounded-[24px] bg-gradient-to-br from-[#64646E] via-[#45454E] to-[#27272E] border border-white/20 shadow-[0_18px_36px_-14px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none"
+          >
             <div className="flex items-center justify-between text-[9.5px] font-mono tracking-[0.14em]">
-              <span>FILTERED</span>
-              <span>LIVE</span>
+              <span>NOISE FILTERED</span>
+              <span className="text-[#34D399]">● LIVE</span>
             </div>
-            <div className="text-right font-mono text-[15px] font-semibold text-white">
+            <div className="text-right font-mono text-[16px] font-semibold text-white">
               -{stats.total_noise_filtered}
             </div>
-          </div>
+          </motion.div>
 
-          {/* 后排卡 1：深碳灰哑光卡 */}
-          <div className="absolute w-[246px] h-[148px] rounded-ios-lg bg-gradient-to-br from-[#2E2E34] via-[#222227] to-[#18181B] border border-white/15 -rotate-[9deg] -translate-x-5 -translate-y-2 shadow-[0_18px_38px_-14px_rgba(0,0,0,0.45)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none">
+          {/* 后排卡 1：深石墨金属卡 */}
+          <motion.div
+            animate={{
+              rotate: fanExpanded ? -14 : -9,
+              x: fanExpanded ? -34 : -20,
+              y: fanExpanded ? -18 : -8,
+              scale: fanExpanded ? 1.02 : 1,
+            }}
+            transition={{ type: "spring", stiffness: 320, damping: 24 }}
+            className="absolute w-[248px] h-[150px] rounded-[24px] bg-gradient-to-br from-[#343640] via-[#22242C] to-[#14161C] border border-white/15 shadow-[0_20px_40px_-14px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none"
+          >
             <div className="flex items-center justify-between text-[9.5px] font-mono tracking-[0.14em] text-white/60">
               <span>ZHIJIE S3</span>
               <span>{stats.collisions_count} CARDS</span>
             </div>
-            <div className="font-mono text-[11px] text-white/55">
+            <div className="font-mono text-[11px] text-white/60">
               已省盲搜 {stats.total_minutes_saved} 分钟
             </div>
-          </div>
+          </motion.div>
 
-          {/* 前排纯黑高定主卡（苹果式微浮触感 + 金属扫光） */}
-          <motion.div
-            whileHover={{ y: -4, scale: 1.015 }}
-            whileTap={{ scale: 0.985 }}
-            transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="relative z-10 w-[294px] h-[176px] rounded-ios-xl bg-gradient-to-br from-[#222226] via-[#141416] to-[#0A0A0C] border border-white/15 shadow-[0_28px_56px_-18px_rgba(0,0,0,0.6)] p-5 flex flex-col justify-between text-white overflow-hidden obsidian-sheen"
+          {/* 前排纯黑光学高定主卡（3D 随动聚光 + 金属扫光） */}
+          <SpotlightCard
+            spotlightColor="rgba(96, 165, 250, 0.24)"
+            className="relative z-10 w-[298px] h-[180px] rounded-[28px] obsidian-glass p-5 flex flex-col justify-between text-white obsidian-sheen"
           >
-            <div className="relative flex items-center justify-between gap-2">
+            <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <ZhiJieMark className="w-6 h-6 shrink-0" inverted />
                 <div className="min-w-0">
                   <div className="font-mono text-[9px] tracking-[0.18em] text-white/45 uppercase">
-                    ZHIJIE PASS
+                    ZHIJIE PASS · 轻点展开
                   </div>
                   <div className="text-[12.5px] font-medium text-white truncate">
                     {nickname} · {profession || "知识探索者"}
                   </div>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-white/10 font-mono text-[9.5px] text-white/80 shrink-0">
-                FREE
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/12 font-mono text-[9.5px] text-white/85 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA]" />
+                CLOUD
               </span>
             </div>
 
-            <div className="relative flex items-end justify-between gap-2">
+            <div className="relative z-10 flex items-end justify-between gap-2">
               <div>
                 <div className="text-[10px] text-white/45">防信息茧房指数</div>
                 <div className="flex items-baseline gap-1">
-                  <span className="font-mono text-[34px] font-semibold leading-none tracking-[-0.03em] text-white">
-                    {purityScore}
-                  </span>
+                  <NumberTicker
+                    value={purityScore}
+                    className="font-mono text-[36px] font-semibold leading-none tracking-[-0.03em] text-white"
+                  />
                   <span className="font-mono text-[12px] text-white/45 font-medium">/ 100</span>
                 </div>
               </div>
               <div className="text-right space-y-0.5">
-                <div className="font-mono text-[10px] text-white/75">
+                <div className="font-mono text-[10px] text-white/80">
                   对撞 {stats.collisions_count} · 打卡 {stats.actions_completed}
                 </div>
-                <div className="font-mono text-[9.5px] text-white/40 truncate max-w-[140px]">
+                <div className="font-mono text-[9.5px] text-white/45 truncate max-w-[140px]">
                   {aiConfig.effective_provider || aiConfig.model_name}
                 </div>
               </div>
             </div>
 
-            <div className="relative flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-white/50">
+            <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-white/50">
               <span className="truncate">知界 · 知乎黑客松 S3</span>
               <a
                 href="/api/export"
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#141416] font-semibold text-[10px] whitespace-nowrap tactile-press"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#0E1016] font-semibold text-[10px] whitespace-nowrap tactile-press"
               >
                 <Download className="w-2.5 h-2.5" /> 导出
               </a>
             </div>
-          </motion.div>
+          </SpotlightCard>
         </div>
       </section>
 

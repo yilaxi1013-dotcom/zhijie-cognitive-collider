@@ -53,10 +53,12 @@ import type {
 import { AiAdvisorDrawer } from "./AiAdvisorDrawer";
 import { BlueprintWizard } from "./BlueprintWizard";
 import { CampaignsPanel, type CampaignView } from "./CampaignsPanel";
+import { CognitiveColliderGlobe } from "./CognitiveColliderGlobe";
 import { CognitivePassportPanel, type TokenLogView } from "./CognitivePassportPanel";
 import { CognitiveStarMap } from "./CognitiveStarMap";
-import { PantherHorizonDial, SilkWavePattern } from "./Instruments";
+import { SilkWavePattern } from "./Instruments";
 import { LuxeDock, type LuxeTabId } from "./LuxeDock";
+import { SpotlightCard } from "./MotionPrimitives";
 import { RoundtableTheaterDrawer } from "./RoundtableTheaterDrawer";
 import { ZhiJieMark } from "./ZhiJieMark";
 
@@ -225,7 +227,7 @@ export function WatchOwlApp() {
   const [tab, setTab] = useState<LuxeTabId>("briefing");
   const [topicQuery, setTopicQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<"all" | "domestic" | "global">("all");
-  const [dialMode, setDialMode] = useState<"purity" | "split">("purity");
+  const [dialMode, setDialMode] = useState<"globe" | "filter">("globe");
   const [homeViewMode, setHomeViewMode] = useState<"hot" | "discover" | "starmap">("hot");
   const [discoverItems, setDiscoverItems] = useState<ZhihuDiscoverQuestion[]>([]);
   const [discoverVia, setDiscoverVia] = useState<string>("");
@@ -666,7 +668,6 @@ export function WatchOwlApp() {
   const hotSignalCount = state?.zhihu_hot?.signal_items?.length ?? 0;
   const filteredHotPct =
     totalHotFetched > 0 ? Math.round((hotNoiseCount / totalHotFetched) * 100) : 0;
-  const showSplitOnDial = dialMode === "split" && Boolean(latestCollision);
   const darkStatusBar = tab === "briefing";
 
   return (
@@ -1004,107 +1005,24 @@ export function WatchOwlApp() {
                       </div>
                     )}
 
-                    {/* 2. 极简黑白半圆仪表卡（精准对标参考图左下 21°c 留白美学 + 苹果弹簧切页） */}
-                    <section className="crystal-card rounded-ios-xl px-5 pt-4 pb-4 space-y-3">
-                      <div className="relative p-1 rounded-full bg-[#F2F2F4] grid grid-cols-2">
-                        <button
-                          type="button"
-                          onClick={() => setDialMode("purity")}
-                          className={`relative z-10 py-1.5 rounded-full text-[11.5px] font-medium transition-colors ${
-                            !showSplitOnDial ? "text-white" : "text-zinc-500 hover:text-[#141416]"
-                          }`}
-                        >
-                          {!showSplitOnDial && (
-                            <motion.span
-                              layoutId="appleDialPill"
-                              transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                              className="absolute inset-0 rounded-full bg-[#141416] shadow-sm -z-10"
-                            />
-                          )}
-                          热榜去水
-                        </button>
-                        <button
-                          type="button"
-                          disabled={!latestCollision}
-                          onClick={() => setDialMode("split")}
-                          className={`relative z-10 py-1.5 rounded-full text-[11.5px] font-medium transition-colors disabled:opacity-40 ${
-                            showSplitOnDial ? "text-white" : "text-zinc-500 hover:text-[#141416]"
-                          }`}
-                        >
-                          {showSplitOnDial && (
-                            <motion.span
-                              layoutId="appleDialPill"
-                              transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                              className="absolute inset-0 rounded-full bg-[#141416] shadow-sm -z-10"
-                            />
-                          )}
-                          观点分歧
-                        </button>
-                      </div>
-
-                      <PantherHorizonDial
-                        compact
-                        variant="light"
-                        percent={
-                          showSplitOnDial && latestCollision
-                            ? latestCollision.contrarian_pct
-                            : filteredHotPct
-                        }
-                        valueText={
-                          showSplitOnDial && latestCollision
-                            ? String(latestCollision.contrarian_pct)
-                            : String(filteredHotPct)
-                        }
-                        unitText="%"
-                        subtitle={
-                          showSplitOnDial && latestCollision
-                            ? "亲历者反面提醒"
-                            : "已滤掉吃瓜水文"
-                        }
-                        onClick={() => {
-                          if (showSplitOnDial && latestCollision) {
-                            handleOpenSavedCollision(latestCollision);
-                          } else if (latestCollision) {
-                            setDialMode("split");
-                          }
-                        }}
-                      />
-
-                      {showSplitOnDial && latestCollision ? (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenSavedCollision(latestCollision)}
-                          className="w-full pt-2.5 border-t border-black/[0.05] flex items-center justify-between gap-2 text-left tactile-press"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-[11.5px] font-medium text-[#141416] truncate">
-                              {latestCollision.topic}
-                            </div>
-                            <div className="text-[10.5px] text-zinc-400 mt-0.5 font-mono">
-                              支持 {latestCollision.consensus_pct}% · 反对 {latestCollision.contrarian_pct}%
-                            </div>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                        </button>
-                      ) : (
-                        <div className="pt-2.5 border-t border-black/[0.05] flex items-center justify-between px-2">
-                          <div>
-                            <div className="text-[10px] text-zinc-400">已拦吃瓜</div>
-                            <div className="font-mono text-[16px] font-semibold text-[#141416]">
-                              {hotNoiseCount}
-                              <span className="text-[11px] font-normal text-zinc-400 ml-0.5">/{totalHotFetched}</span>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-[10px] text-zinc-400">精选干货</div>
-                            <div className="font-mono text-[16px] font-semibold text-[#141416]">
-                              {hotSignalCount}
-                              <span className="text-[11px] font-normal text-zinc-400 ml-0.5">条</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </section>
+                    {/* 2. 旗舰 3D 交互「知界全球认知对撞球」× 30 格 LED 热榜去水矩阵（彻底取代丑半圆！） */}
+                    <CognitiveColliderGlobe
+                      mode={dialMode}
+                      onModeChange={setDialMode}
+                      topicTitle={latestCollision?.topic}
+                      consensusPct={latestCollision?.consensus_pct ?? 46}
+                      contrarianPct={latestCollision?.contrarian_pct ?? 54}
+                      blindspotTag={latestCollision?.blindspot_tag}
+                      insightQuote={latestCollision?.insight_quote}
+                      evidenceGrade={latestCollision?.evidence_audit?.grade}
+                      onOpenCollision={() => {
+                        if (latestCollision) handleOpenSavedCollision(latestCollision);
+                      }}
+                      filteredHotPct={filteredHotPct}
+                      hotNoiseCount={hotNoiseCount}
+                      totalHotFetched={totalHotFetched}
+                      hotSignalCount={hotSignalCount}
+                    />
 
                     {/* 3. 极简探索区：热榜 · 好问 · 星图（克制标题，零彩色噪音） */}
                     {state.zhihu_hot && state.zhihu_hot.connected && (
@@ -1332,11 +1250,11 @@ export function WatchOwlApp() {
                       </section>
                     )}
 
-                    {/* 4. 黑白撞色「对撞」画廊（严格对标参考图左上 Project 一黑一白卡片！） */}
+                    {/* 4. 瑞士实体打孔「认知通票」对撞画廊（灵感：参考图 3 实体登机牌切口 + 3D 随动聚光） */}
                     {state.collisions.length > 0 && (
                       <section className="space-y-3">
                         <div className="flex items-center justify-between px-0.5">
-                          <h2 className="text-[15px] font-semibold text-[#141416]">对撞</h2>
+                          <h2 className="text-[15px] font-semibold text-[#141416]">认知通票</h2>
                           <button
                             type="button"
                             onClick={() => setTab("passport")}
@@ -1346,77 +1264,129 @@ export function WatchOwlApp() {
                           </button>
                         </div>
 
-                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 scroll-pl-5 pb-1 snap-x snap-mandatory">
+                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 scroll-pl-5 pb-2 snap-x snap-mandatory">
                           {state.collisions.slice(0, 6).map((col, idx) => {
                             const isDark = idx === 0;
+                            const grade = col.evidence_audit?.grade;
                             return (
-                              <article
+                              <SpotlightCard
                                 key={col.id}
                                 onClick={() => handleOpenSavedCollision(col)}
-                                className={`snap-start shrink-0 rounded-ios-lg p-4 flex flex-col justify-between cursor-pointer select-none tactile-press relative overflow-hidden ${
+                                spotlightColor={
                                   isDark
-                                    ? "w-[208px] h-[192px] bg-[#141416] text-white obsidian-sheen shadow-[0_18px_36px_-16px_rgba(0,0,0,0.45)]"
-                                    : "w-[196px] h-[192px] crystal-card-bright text-[#141416]"
+                                    ? "rgba(96, 165, 250, 0.22)"
+                                    : "rgba(20, 20, 22, 0.06)"
+                                }
+                                className={`snap-start shrink-0 rounded-[22px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press ${
+                                  isDark
+                                    ? "w-[224px] h-[200px] obsidian-glass text-white obsidian-sheen"
+                                    : "w-[210px] h-[200px] crystal-card-bright text-[#141416]"
                                 }`}
                               >
-                                <div className="flex items-center justify-between gap-2">
+                                {/* 顶部编号与证据评级戳 */}
+                                <div className="relative z-10 flex items-center justify-between gap-2">
                                   <span
-                                    className={`text-[10px] font-medium truncate ${
-                                      isDark ? "text-white/55" : "text-zinc-400"
+                                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-medium truncate ${
+                                      isDark
+                                        ? "bg-white/10 text-white/85"
+                                        : "bg-[#F4F4F5] text-zinc-700"
                                     }`}
                                   >
                                     {col.blindspot_tag}
                                   </span>
-                                  <span
-                                    className={`font-mono text-[10px] shrink-0 ${
-                                      isDark ? "text-white/70" : "text-zinc-500"
-                                    }`}
-                                  >
-                                    {col.consensus_pct}/{col.contrarian_pct}
-                                  </span>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {grade && (
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded font-mono text-[9.5px] font-semibold ${
+                                          isDark
+                                            ? "bg-[#60A5FA]/20 text-[#93C5FD]"
+                                            : "bg-[#141416] text-white"
+                                        }`}
+                                      >
+                                        {grade}
+                                      </span>
+                                    )}
+                                    <span
+                                      className={`font-mono text-[10px] ${
+                                        isDark ? "text-white/60" : "text-zinc-500"
+                                      }`}
+                                    >
+                                      {col.consensus_pct}/{col.contrarian_pct}
+                                    </span>
+                                  </div>
                                 </div>
 
-                                <div className="space-y-1.5 my-auto pt-1">
+                                {/* 中部议题与反共识金句 */}
+                                <div className="relative z-10 space-y-1.5 my-auto pt-1">
                                   <h3
-                                    className={`text-[13.5px] font-semibold leading-[1.38] line-clamp-2 ${
+                                    className={`text-[13.5px] font-semibold leading-[1.36] line-clamp-2 ${
                                       isDark ? "text-white" : "text-[#141416]"
                                     }`}
                                   >
                                     {col.topic}
                                   </h3>
                                   <p
-                                    className={`text-[11px] leading-[1.55] line-clamp-2 ${
-                                      isDark ? "text-white/60" : "text-zinc-500"
+                                    className={`text-[10.5px] leading-[1.52] line-clamp-2 ${
+                                      isDark ? "text-white/55" : "text-zinc-500"
                                     }`}
                                   >
-                                    {col.insight_quote}
+                                    “{col.insight_quote}”
                                   </p>
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2">
-                                  <div
-                                    className={`h-1 flex-1 mr-3 rounded-full overflow-hidden ${
-                                      isDark ? "bg-white/15" : "bg-zinc-200"
-                                    }`}
-                                  >
-                                    <div
-                                      className={`h-full rounded-full ${
-                                        isDark ? "bg-white" : "bg-[#141416]"
-                                      }`}
-                                      style={{ width: `${col.contrarian_pct}%` }}
-                                    />
-                                  </div>
+                                {/* 瑞士实体通票撕裂虚线 + 左右半圆打孔切口 */}
+                                <div className="relative z-10 -mx-4 px-4 pt-2.5 mt-1">
                                   <span
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                                      isDark
-                                        ? "bg-white text-[#141416]"
-                                        : "bg-[#141416] text-white"
+                                    className="pointer-events-none absolute -left-2 top-0 w-4 h-4 rounded-full bg-[#F5F5F7]"
+                                    style={{ transform: "translateY(-50%)" }}
+                                  />
+                                  <span
+                                    className="pointer-events-none absolute -right-2 top-0 w-4 h-4 rounded-full bg-[#F5F5F7]"
+                                    style={{ transform: "translateY(-50%)" }}
+                                  />
+                                  <div
+                                    className={`border-t border-dashed mb-2.5 -mt-2.5 ${
+                                      isDark ? "border-white/15" : "border-black/10"
                                     }`}
-                                  >
-                                    <ChevronRight className="w-3.5 h-3.5 stroke-[2.2]" />
-                                  </span>
+                                  />
+
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="flex-1 space-y-1">
+                                      <div className="flex items-center justify-between font-mono text-[9px]">
+                                        <span className={isDark ? "text-[#93C5FD]" : "text-zinc-500"}>
+                                          主流 {col.consensus_pct}%
+                                        </span>
+                                        <span className={isDark ? "text-[#FDA4AF]" : "text-[#141416] font-semibold"}>
+                                          反面 {col.contrarian_pct}%
+                                        </span>
+                                      </div>
+                                      <div
+                                        className={`h-1 rounded-full overflow-hidden flex ${
+                                          isDark ? "bg-white/10" : "bg-zinc-200"
+                                        }`}
+                                      >
+                                        <div
+                                          className={isDark ? "bg-[#60A5FA]" : "bg-zinc-400"}
+                                          style={{ width: `${col.consensus_pct}%` }}
+                                        />
+                                        <div
+                                          className={isDark ? "bg-[#FB7185]" : "bg-[#141416]"}
+                                          style={{ width: `${col.contrarian_pct}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                        isDark
+                                          ? "bg-white text-[#0E1016]"
+                                          : "bg-[#141416] text-white"
+                                      }`}
+                                    >
+                                      <ChevronRight className="w-3.5 h-3.5 stroke-[2.2]" />
+                                    </span>
+                                  </div>
                                 </div>
-                              </article>
+                              </SpotlightCard>
                             );
                           })}
                         </div>

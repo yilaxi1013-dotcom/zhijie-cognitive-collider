@@ -21,6 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { BlueprintDraft, CoachTone, SavedBlueprintRecord } from "@/lib/types";
+import { SpotlightCard } from "./MotionPrimitives";
 
 const PERSONA_PRESETS = [
   {
@@ -451,13 +452,16 @@ export function BlueprintWizard({
       {/* 方案审阅（简约黑白三段切换） */}
       {blueprint && (
         <div className="space-y-4 app-sheet">
-          {/* 曜黑专属方案总览卡 */}
-          <div className="relative overflow-hidden rounded-ios-lg bg-[#141416] p-4 space-y-2.5 text-white obsidian-sheen shadow-[0_18px_36px_-14px_rgba(0,0,0,0.28)]">
-            <div className="flex items-center justify-between gap-2">
+          {/* 曜黑光学专属方案总览卡 */}
+          <SpotlightCard
+            spotlightColor="rgba(96, 165, 250, 0.18)"
+            className="rounded-ios-lg obsidian-glass p-4 space-y-2.5 text-white obsidian-sheen"
+          >
+            <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-mono font-medium shrink-0 bg-white/12 text-white/90 border border-white/15">
-                  <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                  {blueprint.is_live_ai ? `AI · ${blueprint.ai_provider}` : "离线方案"}
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_6px_#34D399]" />
+                  {blueprint.is_live_ai ? `AI · ${blueprint.ai_provider}` : "云端方案"}
                 </span>
                 {typeof blueprint.live_sources_count === "number" &&
                   blueprint.live_sources_count > 0 && (
@@ -512,7 +516,7 @@ export function BlueprintWizard({
                 <div className="text-[9.5px] text-white/55">权威入口</div>
               </div>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* 3 段式 Apple 弹簧滑块导航条 */}
           <div className="relative p-1 rounded-full bg-[#EFEFF1] grid grid-cols-3">
