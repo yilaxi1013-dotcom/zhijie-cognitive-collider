@@ -15,24 +15,24 @@ export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
   {
     id: "zhihu_zhida",
     name: "知乎直答云端 AI",
-    badge: "官方直连 · 无需本地模型",
+    badge: "官方直连 · 比赛首选",
     defaultModel: "zhida-fast-1p5",
     defaultBaseUrl: "https://developer.zhihu.com/v1",
     needsApiKey: true,
     description:
-      "直连知乎数据开放平台官方 OpenAI 兼容接口（自带 X-Request-Timestamp 鉴权），支持 zhida-fast-1p5 / zhida-thinking-1p5 / zhida-agent，已自动挂载你的 hackathon-s3 凭证。",
+      "直连知乎数据开放平台官方 OpenAI 兼容接口（自带 X-Request-Timestamp 鉴权），支持 zhida-fast-1p5 / zhida-thinking-1p5 / zhida-agent，已自动挂载 hackathon-s3 凭证。",
     suggestedModels: ["zhida-fast-1p5", "zhida-agent", "zhida-thinking-1p5"],
   },
   {
     id: "panther_builtin",
-    name: "知界智能路由",
-    badge: "自动优先云端/真 AI",
-    defaultModel: "auto-live-ai",
+    name: "知界云端智能路由",
+    badge: "自动优先官方云端 AI",
+    defaultModel: "auto-cloud-ai",
     defaultBaseUrl: "",
     needsApiKey: false,
     description:
-      "自动检测可用实时大模型：优先云端 API Key → 本机 Ollama → 知乎直答云端模型（zhida-fast-1p5），保障公网/本地均可秒级实时分析。",
-    suggestedModels: ["auto-live-ai"],
+      "纯云端合规路由：优先调用已配置的云端大模型 API 或知乎直答官方云端模型（zhida-fast-1p5），额度耗尽或断网时自动平滑切换内置规则引擎。",
+    suggestedModels: ["auto-cloud-ai"],
   },
   {
     id: "deepseek",
@@ -74,19 +74,12 @@ export const AI_PROVIDER_PRESETS: AiProviderPreset[] = [
     description: "支持官方 OpenAI 或任意 OpenAI 兼容 API（SiliconFlow、OpenRouter、OneAPI）。",
     suggestedModels: ["gpt-4o-mini", "gpt-4o"],
   },
-  {
-    id: "ollama",
-    name: "本地 Ollama",
-    badge: "可选 · 本机离线推理",
-    defaultModel: "qwen3.5:4b",
-    defaultBaseUrl: "http://127.0.0.1:11434",
-    needsApiKey: false,
-    description: "可选连接本机 Ollama GPU/CPU 推理，零云端额度消耗。",
-    suggestedModels: ["qwen3.5:4b", "qwen2.5:3b"],
-  },
 ];
 
 export function getProviderPreset(providerId: string): AiProviderPreset {
+  if (providerId === "ollama") {
+    return AI_PROVIDER_PRESETS.find((p) => p.id === "panther_builtin") ?? AI_PROVIDER_PRESETS[0];
+  }
   return AI_PROVIDER_PRESETS.find((p) => p.id === providerId) ?? AI_PROVIDER_PRESETS[0];
 }
 
@@ -95,64 +88,6 @@ export function maskApiKey(key: string): string {
   if (!clean) return "";
   if (clean.length <= 8) return "••••••";
   return `${clean.slice(0, 4)}••••${clean.slice(-4)}`;
-}
-
-let cachedOllamaState: {
-  baseUrl: string;
-  models: string[];
-  checkedAt: number;
-} | null = null;
-
-export async function detectLocalOllamaModels(
-  baseUrlOverride?: string,
-  forceRefresh = false
-): Promise<string[]> {
-  const baseUrl = (
-    baseUrlOverride ||
-    process.env.OLLAMA_BASE_URL ||
-    "http://127.0.0.1:11434"
-  )
-    .trim()
-    .replace(/\/$/, "");
-  if (!baseUrl) return [];
-
-  if (
-    !forceRefresh &&
-    cachedOllamaState &&
-    cachedOllamaState.baseUrl === baseUrl &&
-    Date.now() - cachedOllamaState.checkedAt < 20_000
-  ) {
-    return cachedOllamaState.models;
-  }
-
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 1400);
-    const res = await fetch(`${baseUrl}/api/tags`, { signal: ctrl.signal });
-    clearTimeout(timer);
-    if (!res.ok) {
-      cachedOllamaState = { baseUrl, models: [], checkedAt: Date.now() };
-      return [];
-    }
-    const json = (await res.json()) as { models?: Array<{ name?: string }> };
-    const models = (json.models || []).map((m) => (m.name || "").trim()).filter(Boolean);
-    cachedOllamaState = { baseUrl, models, checkedAt: Date.now() };
-    return models;
-  } catch {
-    cachedOllamaState = { baseUrl, models: [], checkedAt: Date.now() };
-    return [];
-  }
-}
-
-function pickBestLocalModel(installed: string[], preferred?: string | null): string | null {
-  if (installed.length === 0) return null;
-  const pref = (preferred || "").trim();
-  if (pref && installed.includes(pref)) return pref;
-  for (const re of [/^qwen3\.5/i, /^qwen3/i, /^qwen2\.5/i, /^deepseek/i]) {
-    const found = installed.find((m) => re.test(m));
-    if (found) return found;
-  }
-  return installed[0];
 }
 
 export interface UserRuntimeLlmOverride {
@@ -164,24 +99,27 @@ export interface UserRuntimeLlmOverride {
 }
 
 interface ResolvedEndpoint {
-  mode: "openai_compatible" | "zhihu_zhida" | "ollama" | "builtin";
+  mode: "openai_compatible" | "zhihu_zhida" | "builtin";
   providerLabel: string;
   baseUrl: string;
   apiKey: string;
   model: string;
   isRealLlm: boolean;
-  detectedLocalModels: string[];
 }
 
 export async function resolveRuntimeEndpointAsync(
   override?: UserRuntimeLlmOverride
 ): Promise<ResolvedEndpoint> {
-  const chosenProvider = (override?.provider || "").trim() as AiProviderId | "";
-  const envOllamaBase = (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434")
-    .trim()
-    .replace(/\/$/, "");
-  const envOllamaModel = (process.env.OLLAMA_MODEL || "qwen3.5:4b").trim();
-  const zhihuSecret = (override?.zhihuToken || override?.apiKey || process.env.ZHIHU_API_TOKEN || "").trim();
+  const rawProvider = (override?.provider || "").trim();
+  const chosenProvider = (rawProvider === "ollama" ? "panther_builtin" : rawProvider) as
+    | AiProviderId
+    | "";
+  const zhihuSecret = (
+    override?.zhihuToken ||
+    (chosenProvider === "zhihu_zhida" ? override?.apiKey : "") ||
+    process.env.ZHIHU_API_TOKEN ||
+    ""
+  ).trim();
 
   // 1. 用户明确指定知乎直答云端模型 (developer.zhihu.com/v1/chat/completions)
   if (chosenProvider === "zhihu_zhida" && zhihuSecret) {
@@ -193,7 +131,6 @@ export async function resolveRuntimeEndpointAsync(
       apiKey: zhihuSecret,
       model,
       isRealLlm: true,
-      detectedLocalModels: [],
     };
   }
 
@@ -201,7 +138,6 @@ export async function resolveRuntimeEndpointAsync(
   if (
     chosenProvider &&
     chosenProvider !== "panther_builtin" &&
-    chosenProvider !== "ollama" &&
     chosenProvider !== "zhihu_zhida"
   ) {
     const preset = getProviderPreset(chosenProvider);
@@ -216,30 +152,11 @@ export async function resolveRuntimeEndpointAsync(
         apiKey,
         model,
         isRealLlm: true,
-        detectedLocalModels: [],
       };
     }
   }
 
-  // 3. 用户明确指定本机 Ollama
-  if (chosenProvider === "ollama") {
-    const baseUrl = (override?.baseUrl || envOllamaBase).trim().replace(/\/$/, "");
-    const installed = await detectLocalOllamaModels(baseUrl);
-    const picked = pickBestLocalModel(installed, override?.modelName || envOllamaModel);
-    if (baseUrl && picked) {
-      return {
-        mode: "ollama",
-        providerLabel: `ollama:${picked}`,
-        baseUrl,
-        apiKey: "",
-        model: picked,
-        isRealLlm: true,
-        detectedLocalModels: installed,
-      };
-    }
-  }
-
-  // 4. 智能自动路由：优先 .env 云端大模型 → 其次本机运行中的 Ollama → 其次知乎直答官方云端大模型！
+  // 3. 纯云端智能自动路由：优先 .env 云端大模型 → 其次知乎直答官方云端大模型！
   const envCloudBase = (process.env.CLOUD_LLM_BASE_URL || "").trim().replace(/\/$/, "");
   const envCloudKey = (process.env.CLOUD_LLM_API_KEY || "").trim();
   const envCloudModel = (process.env.CLOUD_LLM_MODEL || "deepseek-chat").trim();
@@ -251,24 +168,7 @@ export async function resolveRuntimeEndpointAsync(
       apiKey: envCloudKey,
       model: envCloudModel,
       isRealLlm: true,
-      detectedLocalModels: [],
     };
-  }
-
-  if (envOllamaBase) {
-    const installed = await detectLocalOllamaModels(envOllamaBase);
-    const picked = pickBestLocalModel(installed, envOllamaModel);
-    if (picked) {
-      return {
-        mode: "ollama",
-        providerLabel: `ollama:${picked}`,
-        baseUrl: envOllamaBase,
-        apiKey: "",
-        model: picked,
-        isRealLlm: true,
-        detectedLocalModels: installed,
-      };
-    }
   }
 
   if (zhihuSecret) {
@@ -279,18 +179,16 @@ export async function resolveRuntimeEndpointAsync(
       apiKey: zhihuSecret,
       model: "zhida-fast-1p5",
       isRealLlm: true,
-      detectedLocalModels: [],
     };
   }
 
   return {
     mode: "builtin",
-    providerLabel: "ZhiJie-Offline-Fallback",
+    providerLabel: "ZhiJie-Cloud-Fallback",
     baseUrl: "",
     apiKey: "",
-    model: "ZhiJie-Offline-Fallback",
+    model: "ZhiJie-Cloud-Fallback",
     isRealLlm: false,
-    detectedLocalModels: [],
   };
 }
 
@@ -301,26 +199,24 @@ export async function toAiModelConfigDTOAsync(user: {
   aiApiKey?: string | null;
   zhihuApiToken?: string | null;
 }): Promise<AiModelConfig> {
-  const provider = (user.aiProvider || "panther_builtin") as AiProviderId;
+  const rawProvider = (user.aiProvider || "panther_builtin").trim();
+  const provider = (rawProvider === "ollama" ? "panther_builtin" : rawProvider) as AiProviderId;
   const preset = getProviderPreset(provider);
   const effectiveKey =
     (user.aiApiKey || "").trim() ||
     (provider === "zhihu_zhida"
       ? (user.zhihuApiToken || process.env.ZHIHU_API_TOKEN || "").trim()
-      : provider !== "panther_builtin" && provider !== "ollama"
+      : provider !== "panther_builtin"
       ? (process.env.CLOUD_LLM_API_KEY || "").trim()
       : "");
 
-  const [ep, localModels] = await Promise.all([
-    resolveRuntimeEndpointAsync({
-      provider: user.aiProvider,
-      modelName: user.aiModelName,
-      baseUrl: user.aiBaseUrl,
-      apiKey: user.aiApiKey,
-      zhihuToken: user.zhihuApiToken,
-    }),
-    detectLocalOllamaModels(),
-  ]);
+  const ep = await resolveRuntimeEndpointAsync({
+    provider,
+    modelName: user.aiModelName,
+    baseUrl: user.aiBaseUrl,
+    apiKey: user.aiApiKey,
+    zhihuToken: user.zhihuApiToken,
+  });
 
   return {
     provider: preset.id,
@@ -333,7 +229,6 @@ export async function toAiModelConfigDTOAsync(user: {
     masked_api_key: maskApiKey(effectiveKey),
     effective_provider: ep.providerLabel,
     is_real_llm: ep.isRealLlm,
-    detected_local_models: localModels,
   };
 }
 
@@ -448,14 +343,20 @@ export async function callConfiguredLlmJson<T>(
         outputTokens: zh.outputTokens,
       };
     }
-    // 若知乎体验额度耗尽，无缝尝试本机 Ollama 兜底
-    const localModels = await detectLocalOllamaModels();
-    const localModel = pickBestLocalModel(localModels, process.env.OLLAMA_MODEL);
-    if (localModel) {
+    // 若知乎直答额度耗尽或超时，检查是否配置了云端备用 OpenAI 兼容接口
+    const envCloudBase = (process.env.CLOUD_LLM_BASE_URL || "").trim().replace(/\/$/, "");
+    const envCloudKey = (process.env.CLOUD_LLM_API_KEY || "").trim();
+    const envCloudModel = (process.env.CLOUD_LLM_MODEL || "deepseek-chat").trim();
+    if (envCloudBase && envCloudKey) {
       return callConfiguredLlmJson<T>(
         systemPrompt,
         userPrompt,
-        { provider: "ollama", modelName: localModel },
+        {
+          provider: "openai",
+          baseUrl: envCloudBase,
+          apiKey: envCloudKey,
+          modelName: envCloudModel,
+        },
         options
       );
     }
@@ -505,61 +406,9 @@ export async function callConfiguredLlmJson<T>(
     }
   }
 
-  if (ep.mode === "ollama") {
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), options?.timeoutMs ?? 60_000);
-      const isQwen3 = /^qwen3/i.test(ep.model);
-      const payload: Record<string, unknown> = {
-        model: ep.model,
-        stream: false,
-        keep_alive: "15m",
-        format: options?.jsonSchema || "json",
-        options: {
-          temperature,
-          num_ctx: 6144,
-          num_predict: options?.maxTokens ?? 2200,
-        },
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      };
-      if (isQwen3) payload.think = false;
-
-      const res = await fetch(`${ep.baseUrl}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: ctrl.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok) {
-        const json = (await res.json()) as {
-          message?: { content?: string };
-          prompt_eval_count?: number;
-          eval_count?: number;
-        };
-        const raw = json.message?.content?.trim() || "";
-        const parsed = parseJsonRobust<T>(raw);
-        if (parsed) {
-          return {
-            data: parsed,
-            provider: ep.providerLabel,
-            isRealLlm: true,
-            inputTokens: json.prompt_eval_count ?? 420,
-            outputTokens: json.eval_count ?? 380,
-          };
-        }
-      }
-    } catch {
-      // fall through
-    }
-  }
-
   return {
     data: null,
-    provider: "ZhiJie-Offline-Fallback",
+    provider: "ZhiJie-Cloud-Fallback",
     isRealLlm: false,
     inputTokens: Math.max(240, Math.round(userPrompt.length * 1.2)),
     outputTokens: 420,
@@ -595,7 +444,7 @@ export async function probeLlmConnection(override: UserRuntimeLlmOverride): Prom
           ok: true,
           provider: ep.providerLabel,
           latencyMs: Date.now() - started,
-          message: `知乎直答云端 AI 鉴权成功（${ep.model}，当前直答剩余 ${q?.RemainingQuota ?? "?"}/${q?.TotalQuota ?? "?"} 次；实名+报名黑客松后自动扩容至 100 次/天）`,
+          message: `知乎直答云端 AI 鉴权成功（${ep.model}，当前直答剩余 ${q?.RemainingQuota ?? "?"}/${q?.TotalQuota ?? "?"} 次）`,
         };
       }
       return {
@@ -612,24 +461,6 @@ export async function probeLlmConnection(override: UserRuntimeLlmOverride): Prom
         message: `连接知乎开放平台超时（${err instanceof Error ? err.message : "timeout"}）`,
       };
     }
-  }
-
-  if (ep.mode === "ollama") {
-    const models = await detectLocalOllamaModels(ep.baseUrl, true);
-    if (models.length > 0) {
-      return {
-        ok: true,
-        provider: ep.providerLabel,
-        latencyMs: Date.now() - started,
-        message: `本机 Ollama 连通成功：${ep.model}（已发现 ${models.join(" / ")}）`,
-      };
-    }
-    return {
-      ok: false,
-      provider: ep.providerLabel,
-      latencyMs: Date.now() - started,
-      message: "本机 Ollama 未运行，可一键切换为「知乎直答云端 AI」或填入云端 API Key",
-    };
   }
 
   if (ep.mode === "openai_compatible") {

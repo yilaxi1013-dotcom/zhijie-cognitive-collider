@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       data: {
         domainTrack: trackId || user.domainTrack,
         subFocus: (body.sub_focus || pack?.subFocusLabel || user.subFocus).slice(0, 60),
-        profession: user.profession || pack?.profession || "黑豹指挥官",
+        profession: user.profession || pack?.profession || "知界探索者",
         onboardingDone: true,
       },
     });

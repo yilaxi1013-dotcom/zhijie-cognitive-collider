@@ -20,7 +20,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { BlueprintDraft, CoachTone } from "@/lib/types";
+import type { BlueprintDraft, CoachTone, SavedBlueprintRecord } from "@/lib/types";
 
 const PERSONA_PRESETS = [
   {
@@ -98,22 +98,30 @@ function RegionPill({ region }: { region?: "domestic" | "global" }) {
 
 export function BlueprintWizard({
   initialRawInput,
+  savedBlueprints = [],
   autoTriggerPrompt,
   onAutoTriggerConsumed,
   onboardingDone,
   aiModelLabel,
   isRealLlm,
   onOpenAiSettings,
+  onAnalyzingChange,
+  onAnalyzed,
+  onJumpToPlans,
   onConfirmed,
   onToast,
 }: {
   initialRawInput?: string;
+  savedBlueprints?: SavedBlueprintRecord[];
   autoTriggerPrompt?: string;
   onAutoTriggerConsumed?: () => void;
   onboardingDone: boolean;
   aiModelLabel?: string;
   isRealLlm?: boolean;
   onOpenAiSettings?: () => void;
+  onAnalyzingChange?: (analyzing: boolean) => void;
+  onAnalyzed?: () => Promise<void>;
+  onJumpToPlans?: () => void;
   onConfirmed: () => Promise<void>;
   onToast: (msg: string) => void;
 }) {
@@ -123,9 +131,24 @@ export function BlueprintWizard({
   const [dossierTab, setDossierTab] = useState<DossierTab>("guide");
   const [analyzing, setAnalyzing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [blueprint, setBlueprint] = useState<BlueprintDraft | null>(null);
+  const [blueprint, setBlueprint] = useState<BlueprintDraft | null>(
+    savedBlueprints[0]?.blueprint ?? null
+  );
+  const [activeSavedId, setActiveSavedId] = useState<string>(savedBlueprints[0]?.id ?? "");
   const [newNoise, setNewNoise] = useState("");
   const [newRadarTitle, setNewRadarTitle] = useState("");
+
+  // 刷新或首次加载数据后，自动恢复最近一次已保存的方案，确保方案绝不丢失
+  useEffect(() => {
+    if (!blueprint && savedBlueprints.length > 0) {
+      setBlueprint(savedBlueprints[0].blueprint);
+      setActiveSavedId(savedBlueprints[0].id);
+      if (!rawInput && savedBlueprints[0].raw_input) {
+        setRawInput(savedBlueprints[0].raw_input);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedBlueprints]);
 
   useEffect(() => {
     const prompt = autoTriggerPrompt?.trim();
@@ -137,6 +160,10 @@ export function BlueprintWizard({
   }, [autoTriggerPrompt]);
 
   const handleAnalyze = async (overrideText?: string) => {
+    if (analyzing) {
+      onToast("当前已有方案正在后台生成，切页不会中断，请稍候");
+      return;
+    }
     const baseText = (overrideText ?? rawInput).trim();
     if (baseText.length < 4) {
       onToast("请先用一句大白话交代你的目标或细分领域");
@@ -147,6 +174,7 @@ export function BlueprintWizard({
     const enrichedPrompt = `${baseText}\n（定制偏好：资讯视野=${scopeLabel}；每日投入=${intensityLabel}）`;
 
     setAnalyzing(true);
+    onAnalyzingChange?.(true);
     try {
       const res = await fetch("/api/blueprint/analyze", {
         method: "POST",
@@ -158,18 +186,42 @@ export function BlueprintWizard({
         onToast(data.error || "解析失败，请稍后重试");
         return;
       }
-      setBlueprint(data.blueprint as BlueprintDraft);
-      setDossierTab("guide");
       const bp = data.blueprint as BlueprintDraft;
+      setBlueprint(bp);
+      if (data.saved_blueprint?.id) {
+        setActiveSavedId(String(data.saved_blueprint.id));
+      }
+      setDossierTab("guide");
+      await onAnalyzed?.();
       onToast(
         bp.is_live_ai
-          ? `真 AI 实时分析完成（${bp.ai_provider} · 联网 ${bp.live_sources_count ?? 0} 源）`
-          : "方案已生成（离线兜底模式，可在顶部切换实时大模型）"
+          ? `方案已生成并自动保存（${bp.ai_provider} · 联网 ${bp.live_sources_count ?? 0} 源），已同步至「计划」`
+          : "方案已生成并自动保存，已同步至「历史方案」与「计划」"
       );
     } catch {
       onToast("网络连接异常，请重试");
     } finally {
       setAnalyzing(false);
+      onAnalyzingChange?.(false);
+    }
+  };
+
+  const handleDeleteSaved = async (id: string) => {
+    try {
+      const res = await fetch(`/api/blueprint/analyze?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) return;
+      const remaining = savedBlueprints.filter((item) => item.id !== id);
+      if (activeSavedId === id) {
+        const next = remaining[0] ?? null;
+        setBlueprint(next ? next.blueprint : null);
+        setActiveSavedId(next ? next.id : "");
+      }
+      onToast("已移除该历史方案");
+      await onAnalyzed?.();
+    } catch {
+      onToast("移除失败，请重试");
     }
   };
 
@@ -246,7 +298,7 @@ export function BlueprintWizard({
       </div>
 
       {/* 纯白极简输入卡 */}
-      <div className="crystal-card rounded-[24px] p-4 space-y-3">
+      <div className="crystal-card rounded-ios-lg p-4 space-y-3">
         <textarea
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
@@ -321,22 +373,86 @@ export function BlueprintWizard({
         </button>
 
         {analyzing && (
-          <div className="rounded-[14px] bg-[#F6F6F7] border border-black/[0.06] px-3 py-2 text-[10.5px] leading-[1.6] text-zinc-700 flex items-center gap-2">
+          <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.06] px-3 py-2 text-[10.5px] leading-[1.6] text-zinc-700 flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#141416] animate-ping shrink-0" />
             <span>
               正在并行检索国内 / 海外一手资料，由{" "}
-              <span className="font-mono font-semibold text-[#141416]">{aiModelLabel || "AI 引擎"}</span>{" "}
-              逐项推理（约 10–25 秒）...
+              <span className="font-mono font-semibold text-[#141416]">{aiModelLabel || "云端 AI 引擎"}</span>{" "}
+              推理中（切换页面不会中断，完成后自动保存至方案库与「计划」）...
             </span>
           </div>
         )}
       </div>
 
+      {/* 已保存历史方案库（随时切换回看，刷新/切页绝不丢失） */}
+      {savedBlueprints.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-0.5">
+            <span className="text-[11.5px] font-semibold text-[#141416]">
+              已保存方案（{savedBlueprints.length}）
+            </span>
+            {onJumpToPlans && (
+              <button
+                type="button"
+                onClick={onJumpToPlans}
+                className="text-[11px] text-zinc-500 hover:text-[#141416] transition"
+              >
+                去「计划」查看进度 →
+              </button>
+            )}
+          </div>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-0.5">
+            {savedBlueprints.map((item) => {
+              const isSelected = activeSavedId === item.id;
+              const label = (item.blueprint.sub_focus || item.blueprint.profession || "专属方案").slice(
+                0,
+                16
+              );
+              return (
+                <div
+                  key={item.id}
+                  className={`shrink-0 inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full text-[11px] font-medium transition ${
+                    isSelected
+                      ? "bg-[#141416] text-white shadow-sm"
+                      : "crystal-orb text-zinc-600 hover:text-[#141416]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBlueprint(item.blueprint);
+                      setActiveSavedId(item.id);
+                      if (item.raw_input) setRawInput(item.raw_input);
+                      setDossierTab("guide");
+                    }}
+                    className="truncate max-w-[140px]"
+                  >
+                    {label}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteSaved(item.id)}
+                    aria-label="删除该历史方案"
+                    className={`w-4 h-4 rounded-full flex items-center justify-center transition ${
+                      isSelected
+                        ? "text-white/60 hover:text-white hover:bg-white/15"
+                        : "text-zinc-400 hover:text-[#141416] hover:bg-black/[0.06]"
+                    }`}
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* 方案审阅（简约黑白三段切换） */}
       {blueprint && (
         <div className="space-y-4 app-sheet">
           {/* 曜黑专属方案总览卡 */}
-          <div className="relative overflow-hidden rounded-[24px] bg-[#141416] p-4 space-y-2.5 text-white obsidian-sheen shadow-[0_18px_36px_-14px_rgba(0,0,0,0.28)]">
+          <div className="relative overflow-hidden rounded-ios-lg bg-[#141416] p-4 space-y-2.5 text-white obsidian-sheen shadow-[0_18px_36px_-14px_rgba(0,0,0,0.28)]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-mono font-medium shrink-0 bg-white/12 text-white/90 border border-white/15">
@@ -447,7 +563,7 @@ export function BlueprintWizard({
                         href={c.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="block rounded-[18px] crystal-card p-3.5 space-y-1.5 hover:shadow-md transition tactile-press"
+                        className="block rounded-ios-md crystal-card p-3.5 space-y-1.5 hover:shadow-md transition tactile-press"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
@@ -485,8 +601,8 @@ export function BlueprintWizard({
                       主流 × 反共识 × 海外
                     </span>
                   </div>
-                  <div className="crystal-card rounded-[20px] p-3.5 space-y-2">
-                    <div className="rounded-[14px] bg-[#F6F6F7] border border-black/[0.04] px-3 py-2.5 space-y-0.5">
+                  <div className="crystal-card rounded-ios-lg p-3.5 space-y-2">
+                    <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.04] px-3 py-2.5 space-y-0.5">
                       <div className="text-[10px] font-semibold text-zinc-500 inline-flex items-center gap-1">
                         <Scale className="w-3 h-3 text-[#141416]" /> 主流共识
                       </div>
@@ -494,7 +610,7 @@ export function BlueprintWizard({
                         {blueprint.viewpoint_collision.mainstream}
                       </p>
                     </div>
-                    <div className="rounded-[14px] bg-[#141416] text-white px-3 py-2.5 space-y-0.5">
+                    <div className="rounded-ios-md bg-[#141416] text-white px-3 py-2.5 space-y-0.5">
                       <div className="text-[10px] font-semibold text-white/65 inline-flex items-center gap-1">
                         <Flame className="w-3 h-3 text-white" /> 亲历者反共识避坑
                       </div>
@@ -502,7 +618,7 @@ export function BlueprintWizard({
                         {blueprint.viewpoint_collision.contrarian}
                       </p>
                     </div>
-                    <div className="rounded-[14px] bg-[#F6F6F7] border border-black/[0.04] px-3 py-2.5 space-y-0.5">
+                    <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.04] px-3 py-2.5 space-y-0.5">
                       <div className="text-[10px] font-semibold text-zinc-500 inline-flex items-center gap-1">
                         <Globe className="w-3 h-3 text-[#141416]" /> 国际一手对照
                       </div>
@@ -528,7 +644,7 @@ export function BlueprintWizard({
                     {blueprint.practical_advice.map((adv, idx) => (
                       <div
                         key={adv.title + idx}
-                        className="crystal-card rounded-[20px] p-3.5 space-y-1.5"
+                        className="crystal-card rounded-ios-lg p-3.5 space-y-1.5"
                       >
                         <div className="flex items-center gap-1.5">
                           <span
@@ -568,7 +684,7 @@ export function BlueprintWizard({
                         href={paper.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-start justify-between gap-2.5 rounded-[18px] crystal-card px-3.5 py-3 hover:shadow-md transition tactile-press"
+                        className="flex items-start justify-between gap-2.5 rounded-ios-md crystal-card px-3.5 py-3 hover:shadow-md transition tactile-press"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center flex-wrap gap-1.5">
@@ -608,7 +724,7 @@ export function BlueprintWizard({
                         href={app.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="block rounded-[20px] crystal-card p-3.5 space-y-2 hover:shadow-md transition tactile-press"
+                        className="block rounded-ios-lg crystal-card p-3.5 space-y-2 hover:shadow-md transition tactile-press"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
@@ -633,7 +749,7 @@ export function BlueprintWizard({
                           <span className="text-[10.5px] text-zinc-500">{app.best_for}</span>
                         </div>
 
-                        <div className="rounded-[12px] bg-[#F6F6F7] border border-black/[0.04] px-2.5 py-2 text-[10.5px] leading-[1.6] text-zinc-600">
+                        <div className="rounded-ios-sm bg-[#F6F6F7] border border-black/[0.04] px-2.5 py-2 text-[10.5px] leading-[1.6] text-zinc-600">
                           <span className="font-semibold text-[#141416]">用法建议：</span>
                           {app.tip}
                         </div>
@@ -665,7 +781,7 @@ export function BlueprintWizard({
                         href={res.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between gap-2.5 rounded-[18px] crystal-card px-3.5 py-2.5 hover:shadow-md transition tactile-press"
+                        className="flex items-center justify-between gap-2.5 rounded-ios-md crystal-card px-3.5 py-2.5 hover:shadow-md transition tactile-press"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -694,7 +810,7 @@ export function BlueprintWizard({
                       {INTENSITY_OPTIONS.find((x) => x.id === intensity)?.label}
                     </span>
                   </div>
-                  <div className="crystal-card rounded-[20px] p-3.5 divide-y divide-black/[0.06]">
+                  <div className="crystal-card rounded-ios-lg p-3.5 divide-y divide-black/[0.06]">
                     {blueprint.weekly_plan.map((wp) => (
                       <div key={wp.phase} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
                         <div className="flex items-center justify-between gap-2">
@@ -728,7 +844,7 @@ export function BlueprintWizard({
                   </span>
                 </div>
 
-                <div className="crystal-card rounded-[20px] px-3.5 divide-y divide-black/[0.06]">
+                <div className="crystal-card rounded-ios-lg px-3.5 divide-y divide-black/[0.06]">
                   {blueprint.radars.map((r, idx) => (
                     <div
                       key={r.id}
@@ -813,7 +929,7 @@ export function BlueprintWizard({
                   {blueprint.campaigns.map((camp, cIdx) => (
                     <div
                       key={camp.title + cIdx}
-                      className="crystal-card rounded-[20px] p-3.5 space-y-2"
+                      className="crystal-card rounded-ios-lg p-3.5 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[12.5px] font-semibold text-[#141416]">

@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       modelName: user.aiModelName,
       baseUrl: user.aiBaseUrl,
       apiKey: user.aiApiKey,
+      zhihuToken: user.zhihuApiToken,
     },
   });
 

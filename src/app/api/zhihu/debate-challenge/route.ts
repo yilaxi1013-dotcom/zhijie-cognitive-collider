@@ -101,6 +101,7 @@ ${freshRefs || "无新增外部片段（请勿编造具体新闻事件，改为�
       modelName: user.aiModelName,
       baseUrl: user.aiBaseUrl,
       apiKey: user.aiApiKey,
+      zhihuToken: user.zhihuApiToken,
     },
     {
       jsonSchema: CHALLENGE_SCHEMA,

@@ -4,7 +4,6 @@ export type CampaignStage = "build_up" | "sprint" | "final_push" | "ended";
 export type AiProviderId =
   | "panther_builtin"
   | "zhihu_zhida"
-  | "ollama"
   | "deepseek"
   | "qwen"
   | "gemini"
@@ -26,7 +25,6 @@ export interface AiModelConfig {
   masked_api_key: string;
   effective_provider?: string;
   is_real_llm?: boolean;
-  detected_local_models?: string[];
 }
 
 export interface ZhihuIntegrationConfig {
@@ -160,6 +158,32 @@ export interface CrossLingualWorldView {
   en_platforms_creators?: string; // 国外推荐去哪看（YouTube/Pinterest/Instagram/HN等原版频道方向）
 }
 
+/**
+ * 证据完整度审计（Evidence Integrity Audit）
+ *
+ * 关键设计：全部字段由服务端基于「实际检索到的信源数组」与「已绑定编号的论证节点」
+ * 确定性计算，不经过大模型、也不接受大模型自评，因此模型无法虚高自己的可信度。
+ * 评委可按 sources 列表与论证图逐项手工复核。
+ *
+ * 该分数衡量「证据覆盖程度」，不等于「结论正确」；
+ * 断言标为「证据不足」属诚实弃答，不计入覆盖但也不视为错误。
+ */
+export interface EvidenceIntegrityAudit {
+  score: number;              // 0-100 综合证据完整度
+  source_count: number;       // 实际抓到的真实信源条数
+  domestic_count: number;     // 其中知乎/国内信源数
+  global_count: number;       // 其中海外一手信源数
+  dual_region_grounded: boolean; // 是否真正实现中英双轨取证（两侧均有信源）
+  graph_bound_ratio: number;  // 论证图非根节点绑定真实信源的比例 0-1
+  claim_total: number;
+  claim_verified: number;
+  claim_disputed: number;
+  claim_unverified: number;
+  claim_coverage: number;     // 断言证据覆盖率 0-1（已实证=1，存在争议=0.5）
+  grade: "A" | "B" | "C" | "D"; // 便于路演一眼读出
+  note: string;               // 一句话解释该分数怎么来的
+}
+
 export interface CognitiveCollisionView {
   id: string;
   topic: string;
@@ -183,6 +207,7 @@ export interface CognitiveCollisionView {
   argument_graph?: ArgumentGraphNode[];
   fact_checks?: FactCheckClaim[];
   cross_lingual?: CrossLingualWorldView;
+  evidence_audit?: EvidenceIntegrityAudit;
   created_at: string;
 }
 
@@ -239,6 +264,13 @@ export interface BlueprintDraft {
   is_live_ai?: boolean;
   live_sources_count?: number;
   ai_rationale: string;
+}
+
+export interface SavedBlueprintRecord {
+  id: string;
+  raw_input: string;
+  created_at: string;
+  blueprint: BlueprintDraft;
 }
 
 export interface AiMessageView {

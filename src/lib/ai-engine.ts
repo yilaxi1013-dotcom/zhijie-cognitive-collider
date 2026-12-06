@@ -287,6 +287,44 @@ function addDaysIso(days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * 「补齐式」合并：优先保留真 AI 现场生成的条目，再用权威兜底池按去重键补足到 minCount。
+ *
+ * 为什么需要它：快速推理云端模型在 30+ 字段的大 JSON Schema 下
+ * 偶发只吐 1-2 条数组项。若沿用「LLM 有值就整体采用、无值才用兜底」的二选一逻辑，
+ * 用户会静默拿到远少于承诺数量的结果（如热门软件只剩 1 款）。
+ * 这里改为真 AI 内容优先 + 兜底补足，既不丢失实时性，也保证交付下限。
+ */
+function topUpList<T>(
+  live: T[],
+  fallback: T[],
+  minCount: number,
+  maxCount: number,
+  dedupeKey: (item: T) => string
+): T[] {
+  const out: T[] = [];
+  const seen = new Set<string>();
+
+  const push = (item: T) => {
+    if (out.length >= maxCount) return;
+    const key = dedupeKey(item).trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push(item);
+  };
+
+  // 1. 真 AI 现场结果优先
+  for (const item of live) push(item);
+  // 2. 不足 minCount 时用权威兜底池补齐（已去重，不会出现重复条目）
+  if (out.length < minCount) {
+    for (const item of fallback) {
+      if (out.length >= minCount) break;
+      push(item);
+    }
+  }
+  return out;
+}
+
 // ============================================================================
 // 1. 实时 AI + 全网联网检索（RAG）大白话深度定制分析引擎
 //    支持任意用户输入（不限预设赛道！），真大模型现场拆解实战建议/真题/热门软件/国内外官网/周计划
@@ -658,18 +696,56 @@ ${officialHintBlock}
           Array.isArray(d.noise_filters) && d.noise_filters.length > 0
             ? d.noise_filters.slice(0, 6).map((x) => String(x).trim()).filter(Boolean)
             : semanticFallback.noise_filters,
-        radars: cleanRadars,
+        radars: topUpList(
+          cleanRadars,
+          semanticFallback.radars || [],
+          3,
+          4,
+          (r) => r.title
+        ),
         campaigns: cleanCampaigns.length > 0 ? cleanCampaigns : semanticFallback.campaigns,
-        recommended_resources:
-          cleanResources.length > 0 ? cleanResources : semanticFallback.recommended_resources,
-        recommended_creators:
-          cleanCreators.length >= 2 ? cleanCreators : buildFallbackCreators(clean),
-        past_papers: cleanPastPapers.length > 0 ? cleanPastPapers : semanticFallback.past_papers,
-        popular_apps: cleanApps.length > 0 ? cleanApps : semanticFallback.popular_apps,
-        practical_advice:
-          cleanAdvice.length > 0 ? cleanAdvice : semanticFallback.practical_advice,
-        weekly_plan:
-          cleanWeeklyPlan.length > 0 ? cleanWeeklyPlan : semanticFallback.weekly_plan,
+        recommended_resources: topUpList(
+          cleanResources,
+          semanticFallback.recommended_resources || [],
+          4,
+          6,
+          (r) => r.url || r.title
+        ),
+        recommended_creators: topUpList(
+          cleanCreators,
+          buildFallbackCreators(clean),
+          4,
+          6,
+          (c) => `${c.platform}|${c.name}`
+        ),
+        past_papers: topUpList(
+          cleanPastPapers,
+          semanticFallback.past_papers || [],
+          3,
+          4,
+          (p) => p.url || p.title
+        ),
+        popular_apps: topUpList(
+          cleanApps,
+          semanticFallback.popular_apps || [],
+          4,
+          5,
+          (a) => a.name
+        ),
+        practical_advice: topUpList(
+          cleanAdvice,
+          semanticFallback.practical_advice || [],
+          3,
+          4,
+          (a) => a.title
+        ),
+        weekly_plan: topUpList(
+          cleanWeeklyPlan,
+          semanticFallback.weekly_plan || [],
+          3,
+          4,
+          (w) => w.phase
+        ),
         viewpoint_collision:
           d.viewpoint_collision?.mainstream && d.viewpoint_collision?.contrarian
             ? {
@@ -768,10 +844,10 @@ function buildSemanticFallbackBlueprint(text: string): BlueprintDraft {
     popular_apps: enrichment.popularApps,
     practical_advice: enrichment.practicalAdvice,
     weekly_plan: primaryPack.weeklyPlan,
-    ai_provider: "Panther-Offline-Fallback",
+    ai_provider: "ZhiJie-Cloud-Fallback",
     is_live_ai: false,
     live_sources_count: 0,
-    ai_rationale: `${primaryPack.advisorSummary}（当前未连接实时大模型，已使用离线兜底方案；开启本机 Ollama 或云端 API 即可启用实时 AI 深度分析。）`,
+    ai_rationale: `${primaryPack.advisorSummary}（当前未连接云端大模型，已使用内置结构化方案；配置知乎直答凭证或云端 API Key 即可启用实时 AI 深度分析。）`,
   };
 }
 
@@ -1052,7 +1128,7 @@ ${combinedLinks.slice(0, 5).map((l, i) => `${i + 1}. [${l.region === "global" ? 
 
   const enrich = getDomainEnrichment(pack.trackId);
   const lines = [
-    `【${pack.parentDomain} · ${pack.subFocusLabel}】专项方案（当前为离线兜底引擎，开启本机 Ollama 或云端模型后将实时深度生成）`,
+    `【${pack.parentDomain} · ${pack.subFocusLabel}】专项方案（当前为内置兜底引擎，启用知乎直答云端 AI 或云端模型后将实时深度生成）`,
     "",
     ...pack.weeklyPlan.flatMap((step, idx) => [
       `${idx + 1}. ${step.phase}｜重点：${step.focus}`,

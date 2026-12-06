@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -79,6 +79,7 @@ export function CampaignsPanel({
   onToast: (msg: string) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string>(campaigns[0]?.id || "");
+  const prevTopCampaignIdRef = useRef<string>(campaigns[0]?.id || "");
   const [journalText, setJournalText] = useState("");
   const [submittingJournal, setSubmittingJournal] = useState(false);
   const [showWeeklyPlan, setShowWeeklyPlan] = useState(false);
@@ -94,6 +95,21 @@ export function CampaignsPanel({
   const [newMsDate, setNewMsDate] = useState(
     new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
   );
+
+  // 当有新方案/新计划自动保存进列表顶部，或当前选中的计划被移除时，自动聚焦最新计划
+  useEffect(() => {
+    const newestId = campaigns[0]?.id || "";
+    if (!newestId) {
+      if (selectedId) setSelectedId("");
+      prevTopCampaignIdRef.current = "";
+      return;
+    }
+    const stillExists = campaigns.some((c) => c.id === selectedId);
+    if (!stillExists || (newestId !== prevTopCampaignIdRef.current && newestId)) {
+      setSelectedId(newestId);
+      prevTopCampaignIdRef.current = newestId;
+    }
+  }, [campaigns, selectedId]);
 
   const activeCamp = campaigns.find((c) => c.id === selectedId) ?? campaigns[0] ?? null;
 
@@ -343,7 +359,7 @@ export function CampaignsPanel({
       )}
 
       {addingCampaign && (
-        <div className="crystal-card rounded-[24px] p-4 space-y-3 app-sheet">
+        <div className="crystal-card rounded-ios-lg p-4 space-y-3 app-sheet">
           <div className="text-[12.5px] font-semibold text-[#141416]">
             新建目标计划
           </div>
@@ -388,7 +404,7 @@ export function CampaignsPanel({
       )}
 
       {!activeCamp ? (
-        <div className="crystal-card rounded-[24px] p-6 text-center space-y-1.5">
+        <div className="crystal-card rounded-ios-lg p-6 text-center space-y-1.5">
           <div className="text-[14px] font-semibold text-[#141416]">尚无进行中的计划</div>
           <p className="text-[11.5px] text-zinc-500">点右上角 + 登记考试、学习或创作目标</p>
         </div>
@@ -397,12 +413,12 @@ export function CampaignsPanel({
           {/* 曜黑哑光 3D 堆叠主卡 + 极简精密表盘 */}
           <div className="relative pt-4">
             <div
-              className="pointer-events-none absolute top-0 left-5 right-5 h-20 rounded-[24px] border border-black/[0.06] bg-zinc-200/80"
+              className="pointer-events-none absolute top-0 left-5 right-5 h-20 rounded-ios-lg border border-black/[0.06] bg-zinc-200/80"
               style={{ transform: "scale(0.98)" }}
             />
-            <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 h-20 rounded-[24px] border border-white/10 bg-zinc-800/90" />
+            <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 h-20 rounded-ios-lg border border-white/10 bg-zinc-800/90" />
 
-            <div className="relative overflow-hidden rounded-[26px] p-5 bg-[#141416] border border-white/10 obsidian-sheen shadow-[0_24px_48px_-14px_rgba(0,0,0,0.34)] space-y-4 text-white">
+            <div className="relative overflow-hidden rounded-ios-xl p-5 bg-[#141416] border border-white/10 obsidian-sheen shadow-[0_24px_48px_-14px_rgba(0,0,0,0.34)] space-y-4 text-white">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="inline-flex items-center gap-1.5 text-[10.5px] text-white/60">
@@ -492,7 +508,7 @@ export function CampaignsPanel({
                       href={res.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="shrink-0 w-[166px] rounded-[18px] crystal-card px-3 py-2.5 flex flex-col justify-between gap-1.5 hover:shadow-md transition tactile-press"
+                      className="shrink-0 w-[166px] rounded-ios-md crystal-card px-3 py-2.5 flex flex-col justify-between gap-1.5 hover:shadow-md transition tactile-press"
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
@@ -514,7 +530,7 @@ export function CampaignsPanel({
               )}
 
               {activeCamp.weekly_plan && activeCamp.weekly_plan.length > 0 && (
-                <div className="crystal-card rounded-[20px] overflow-hidden">
+                <div className="crystal-card rounded-ios-lg overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setShowWeeklyPlan((v) => !v)}

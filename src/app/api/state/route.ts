@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { attachSessionCookie, getOrCreateSessionUser } from "@/lib/auth";
 import { computeCampaignStage } from "@/lib/ai-engine";
+import { computeEvidenceIntegrity } from "@/lib/collision-engine";
 import { prisma } from "@/lib/db";
 import { getDomainEnrichment } from "@/lib/domain-enrichments";
 import {
@@ -10,11 +11,14 @@ import {
 import { AI_PROVIDER_PRESETS, maskApiKey, toAiModelConfigDTOAsync } from "@/lib/llm-router";
 import { selectHabitAwareQuote } from "@/lib/quotes-engine";
 import type {
+  ArgumentGraphNode,
   CreatorPlatformRec,
   DailyQuoteView,
   DomainAdviceItem,
   DomainResourceLink,
+  FactCheckClaim,
   PopularAppRec,
+  SavedBlueprintRecord,
   StudyPlanPhase,
 } from "@/lib/types";
 import { fetchZhihuOfficialQuotas, getFilteredZhihuHotList } from "@/lib/zhihu-adapter";
@@ -35,6 +39,7 @@ interface PersistedBlueprintDossier {
   is_live_ai?: boolean;
   live_sources_count?: number;
   generated_at?: string;
+  history?: SavedBlueprintRecord[];
 }
 
 export async function GET() {
@@ -50,7 +55,7 @@ export async function GET() {
           milestones: { orderBy: { dueDate: "asc" } },
           journals: { orderBy: { createdAt: "desc" }, take: 8 },
         },
-        orderBy: { targetDate: "asc" },
+        orderBy: { createdAt: "desc" },
       },
       briefings: { orderBy: { createdAt: "desc" }, take: 30 },
       collisions: { orderBy: { createdAt: "desc" }, take: 15 },
@@ -235,6 +240,7 @@ export async function GET() {
         argument_graph?: unknown;
         fact_checks?: unknown;
         cross_lingual?: unknown;
+        evidence_audit?: unknown;
       } | null = null;
       if (c.analysisJson) {
         try {
@@ -243,6 +249,14 @@ export async function GET() {
           parsedAnalysis = null;
         }
       }
+      const parsedSources = JSON.parse(c.sourcesJson || "[]") as DomainResourceLink[];
+      const computedAudit =
+        parsedAnalysis?.evidence_audit ||
+        computeEvidenceIntegrity({
+          sources: parsedSources,
+          argumentGraph: (parsedAnalysis?.argument_graph as ArgumentGraphNode[] | undefined) || [],
+          factChecks: (parsedAnalysis?.fact_checks as FactCheckClaim[] | undefined) || [],
+        });
       return {
         id: c.id,
         topic: c.topic,
@@ -257,12 +271,13 @@ export async function GET() {
         action_item: c.actionItem,
         action_done: c.actionDone,
         blindspot_tag: c.blindspotTag,
-        sources: JSON.parse(c.sourcesJson || "[]"),
+        sources: parsedSources,
         radar_scores: parsedRadar,
         roundtable: parsedRoundtable,
         argument_graph: parsedAnalysis?.argument_graph,
         fact_checks: parsedAnalysis?.fact_checks,
         cross_lingual: parsedAnalysis?.cross_lingual,
+        evidence_audit: computedAudit,
         zhihu_share_md: c.zhihuShareMd,
         provider: c.provider,
         is_live_ai: c.isLiveAi,
@@ -279,6 +294,7 @@ export async function GET() {
       tokens_used: m.tokensUsed,
       created_at: m.createdAt.toISOString(),
     })),
+    saved_blueprints: Array.isArray(persistedDossier?.history) ? persistedDossier.history : [],
     authoritative_resources: authoritativeResources,
     recommended_creators: persistedDossier?.recommended_creators || [],
     past_papers: pastPapers,
@@ -309,6 +325,16 @@ export async function GET() {
     campaigns: full.campaigns.map((c) => {
       const stageInfo = computeCampaignStage(c.targetDate);
       const knowledge = resolveCampaignKnowledge(c.title, full.domainTrack);
+      const matchedBp = (persistedDossier?.history || []).find((item) => {
+        const bp = item.blueprint;
+        if (!bp) return false;
+        const campTitles = (bp.campaigns || []).map((x) => x.title);
+        return (
+          campTitles.includes(c.title) ||
+          (bp.sub_focus && c.title.includes(bp.sub_focus)) ||
+          (bp.profession && c.title.includes(bp.profession))
+        );
+      })?.blueprint;
       return {
         id: c.id,
         title: c.title,
@@ -320,14 +346,14 @@ export async function GET() {
         days_left: stageInfo.daysLeft,
         stage_label: stageInfo.label,
         strategy_hint: stageInfo.strategyHint,
-        sub_focus: full.subFocus || knowledge.subFocusLabel,
+        sub_focus: matchedBp?.sub_focus || full.subFocus || knowledge.subFocusLabel,
         resources:
-          persistedDossier?.recommended_resources && persistedDossier.recommended_resources.length > 0
-            ? persistedDossier.recommended_resources
+          matchedBp?.recommended_resources && matchedBp.recommended_resources.length > 0
+            ? matchedBp.recommended_resources
             : knowledge.resources,
         weekly_plan:
-          persistedDossier?.weekly_plan && persistedDossier.weekly_plan.length > 0
-            ? persistedDossier.weekly_plan
+          matchedBp?.weekly_plan && matchedBp.weekly_plan.length > 0
+            ? matchedBp.weekly_plan
             : knowledge.weeklyPlan,
         milestones: c.milestones.map((m) => ({
           id: m.id,

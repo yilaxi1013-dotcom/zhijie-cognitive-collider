@@ -163,7 +163,7 @@ export function CognitivePassportPanel({
       <section className="relative pt-2 pb-1">
         <div className="relative h-[222px] w-full flex items-center justify-center">
           {/* 后排卡 2：浅银灰哑光卡 */}
-          <div className="absolute w-[238px] h-[142px] rounded-[24px] bg-gradient-to-br from-[#52525B] via-[#3F3F46] to-[#27272A] border border-white/15 rotate-[13deg] translate-x-7 -translate-y-4 shadow-[0_18px_36px_-14px_rgba(0,0,0,0.38)] px-4 py-3 flex flex-col justify-between text-white/75 pointer-events-none select-none">
+          <div className="absolute w-[238px] h-[142px] rounded-ios-lg bg-gradient-to-br from-[#52525B] via-[#3F3F46] to-[#27272A] border border-white/15 rotate-[13deg] translate-x-7 -translate-y-4 shadow-[0_18px_36px_-14px_rgba(0,0,0,0.38)] px-4 py-3 flex flex-col justify-between text-white/75 pointer-events-none select-none">
             <div className="flex items-center justify-between text-[9.5px] font-mono tracking-[0.14em]">
               <span>FILTERED</span>
               <span>LIVE</span>
@@ -174,7 +174,7 @@ export function CognitivePassportPanel({
           </div>
 
           {/* 后排卡 1：深碳灰哑光卡 */}
-          <div className="absolute w-[246px] h-[148px] rounded-[24px] bg-gradient-to-br from-[#2E2E34] via-[#222227] to-[#18181B] border border-white/15 -rotate-[9deg] -translate-x-5 -translate-y-2 shadow-[0_18px_38px_-14px_rgba(0,0,0,0.45)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none">
+          <div className="absolute w-[246px] h-[148px] rounded-ios-lg bg-gradient-to-br from-[#2E2E34] via-[#222227] to-[#18181B] border border-white/15 -rotate-[9deg] -translate-x-5 -translate-y-2 shadow-[0_18px_38px_-14px_rgba(0,0,0,0.45)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none">
             <div className="flex items-center justify-between text-[9.5px] font-mono tracking-[0.14em] text-white/60">
               <span>ZHIJIE S3</span>
               <span>{stats.collisions_count} CARDS</span>
@@ -189,7 +189,7 @@ export function CognitivePassportPanel({
             whileHover={{ y: -4, scale: 1.015 }}
             whileTap={{ scale: 0.985 }}
             transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="relative z-10 w-[294px] h-[176px] rounded-[26px] bg-gradient-to-br from-[#222226] via-[#141416] to-[#0A0A0C] border border-white/15 shadow-[0_28px_56px_-18px_rgba(0,0,0,0.6)] p-5 flex flex-col justify-between text-white overflow-hidden obsidian-sheen"
+            className="relative z-10 w-[294px] h-[176px] rounded-ios-xl bg-gradient-to-br from-[#222226] via-[#141416] to-[#0A0A0C] border border-white/15 shadow-[0_28px_56px_-18px_rgba(0,0,0,0.6)] p-5 flex flex-col justify-between text-white overflow-hidden obsidian-sheen"
           >
             <div className="relative flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -249,12 +249,12 @@ export function CognitivePassportPanel({
         </div>
 
         {collisions.length === 0 ? (
-          <div className="crystal-card rounded-[22px] p-4 text-center space-y-1">
+          <div className="crystal-card rounded-ios-lg p-4 text-center space-y-1">
             <div className="text-[12.5px] font-medium text-[#141416]">暂无对撞卡</div>
             <p className="text-[11px] text-zinc-400">回到首页点击任意热榜的「对撞」即可生成。</p>
           </div>
         ) : (
-          <div className="crystal-card rounded-[24px] px-4 py-1.5 divide-y divide-black/[0.05]">
+          <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-black/[0.05]">
             {collisions.slice(0, 6).map((c) => (
               <div key={c.id} className="py-3 flex items-center justify-between gap-3">
                 <button
@@ -291,7 +291,7 @@ export function CognitivePassportPanel({
       </section>
 
       {/* 3. 知乎开放能力 & 大模型引擎 */}
-      <section className="crystal-card rounded-[24px] p-4 space-y-3.5">
+      <section className="crystal-card rounded-ios-lg p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-[14px] font-semibold text-[#141416]">知乎接口与模型</h2>
           <button
@@ -305,13 +305,13 @@ export function CognitivePassportPanel({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-[16px] bg-[#F6F6F7] p-3 space-y-0.5">
+          <div className="rounded-ios-md bg-[#F6F6F7] p-3 space-y-0.5">
             <div className="text-[10px] text-zinc-400">当前引擎</div>
             <div className="font-mono text-[11px] font-medium text-[#141416] truncate">
               {aiConfig.effective_provider || aiConfig.model_name}
             </div>
           </div>
-          <div className="rounded-[16px] bg-[#F6F6F7] p-3 space-y-0.5">
+          <div className="rounded-ios-md bg-[#F6F6F7] p-3 space-y-0.5">
             <div className="text-[10px] text-zinc-400">知乎连接</div>
             <div className="font-mono text-[11px] font-medium text-[#141416] truncate">
               {zhihuConfig.mode === "zhihu_cli" ? "官方开放平台" : "实时公开流"}
@@ -320,7 +320,7 @@ export function CognitivePassportPanel({
         </div>
 
         {zhihuConfig.quotas && zhihuConfig.quotas.length > 0 && (
-          <div className="rounded-[18px] bg-[#F6F6F7] p-3 space-y-2">
+          <div className="rounded-ios-md bg-[#F6F6F7] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-[10.5px]">
               <span className="font-medium text-[#141416]">知乎官方实时配额</span>
               <span className="font-mono text-[9.5px] text-zinc-500">已连通</span>
@@ -333,7 +333,7 @@ export function CognitivePassportPanel({
                 .map((q) => (
                   <div
                     key={q.api_id}
-                    className="rounded-[12px] bg-white border border-black/[0.05] px-2.5 py-1.5 flex items-center justify-between gap-1.5"
+                    className="rounded-ios-sm bg-white border border-black/[0.05] px-2.5 py-1.5 flex items-center justify-between gap-1.5"
                   >
                     <span className="text-[10px] text-zinc-500 truncate">{q.api_name}</span>
                     <span className="font-mono text-[10.5px] font-semibold text-[#141416] shrink-0">
@@ -397,7 +397,7 @@ export function CognitivePassportPanel({
       </section>
 
       {/* 4. 免费多端每日洞察推送（飞书 / 企微 / 钉钉） */}
-      <section className="crystal-card rounded-[24px] p-4 space-y-3">
+      <section className="crystal-card rounded-ios-lg p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="text-[12.5px] font-semibold text-[#141416]">每日定时推送通道</div>
           <span className="font-mono text-[10px] text-zinc-500 font-medium">
@@ -459,7 +459,7 @@ export function CognitivePassportPanel({
               {(stats.total_tokens_used / 1000).toFixed(1)}k tok
             </span>
           </div>
-          <div className="crystal-card rounded-[22px] px-4 py-1.5 divide-y divide-black/[0.05]">
+          <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-black/[0.05]">
             {tokenLogs.slice(0, 5).map((l) => (
               <div key={l.id} className="py-2.5 flex items-start justify-between gap-2">
                 <div className="min-w-0">

@@ -17,6 +17,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Activity,
   Sparkles,
   ThumbsUp,
   Volume2,
@@ -33,6 +34,7 @@ import type {
   DebateTurn,
   DomainResourceLink,
   FactCheckClaim,
+  EvidenceIntegrityAudit,
 } from "@/lib/types";
 
 interface AgentStepLog {
@@ -71,7 +73,7 @@ function ArgumentAttackGraph({
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   return (
-    <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-2.5">
+    <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[12px] font-semibold text-[#141416]">论证攻防图</span>
         <span className="text-[10px] font-mono text-zinc-400">点击节点查看依据</span>
@@ -160,7 +162,7 @@ function ArgumentAttackGraph({
       </svg>
 
       {active && (
-        <div className="rounded-[14px] bg-white border border-black/[0.05] p-3 space-y-1.5">
+        <div className="rounded-ios-md bg-white border border-black/[0.05] p-3 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11.5px] font-semibold text-[#141416]">{active.label}</span>
             {boundSource && (
@@ -177,6 +179,81 @@ function ArgumentAttackGraph({
           <p className="text-[11px] leading-[1.6] text-zinc-600">{active.detail}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 证据完整度审计卡（服务端确定性计算，模型无法自评）
+ * 让「可核验」从一句口号变成评委能当场复算的数字。
+ */
+function EvidenceAuditCard({
+  audit,
+  sources,
+}: {
+  audit: EvidenceIntegrityAudit;
+  sources: DomainResourceLink[];
+}) {
+  const gradeTone: Record<EvidenceIntegrityAudit["grade"], string> = {
+    A: "bg-[#141416] text-white",
+    B: "bg-[#2A2A2E] text-white",
+    C: "bg-[#F4F4F5] text-[#141416] border border-black/[0.08]",
+    D: "bg-white text-zinc-500 border border-black/[0.08]",
+  };
+
+  return (
+    <div className="rounded-ios-md bg-white border border-black/[0.07] p-3.5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
+          <Activity className="w-3.5 h-3.5 text-[#141416]" />
+          证据完整度审计
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="text-[19px] font-semibold tabular-nums leading-none text-[#141416]">
+            {audit.score}
+          </span>
+          <span className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold ${gradeTone[audit.grade]}`}>
+            {audit.grade}
+          </span>
+        </span>
+      </div>
+
+      {/* 分数条 */}
+      <div className="h-1 rounded-full bg-black/[0.06] overflow-hidden">
+        <div
+          className="h-full rounded-full bg-[#141416] transition-[width] duration-700 ease-out"
+          style={{ width: `${Math.max(2, Math.min(100, audit.score))}%` }}
+        />
+      </div>
+
+      {/* 四项客观指标 */}
+      <div className="grid grid-cols-4 gap-1.5">
+        {[
+          { k: "信源", v: String(audit.source_count) },
+          { k: "知乎/海外", v: `${audit.domestic_count}/${audit.global_count}` },
+          { k: "论点绑定", v: `${Math.round(audit.graph_bound_ratio * 100)}%` },
+          { k: "断言实证", v: `${audit.claim_verified}/${audit.claim_total || 0}` },
+        ].map((m) => (
+          <div key={m.k} className="rounded-ios-sm bg-[#F5F5F7] px-1.5 py-1.5 text-center">
+            <div className="text-[12px] font-semibold text-[#141416] tabular-nums leading-tight">
+              {m.v}
+            </div>
+            <div className="text-[8.5px] text-zinc-500 mt-0.5 leading-none">{m.k}</div>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-[10px] leading-[1.6] text-zinc-500">{audit.note}</p>
+
+      {!audit.dual_region_grounded && (
+        <p className="text-[9.5px] leading-[1.5] text-zinc-400">
+          本次未形成中英两侧同时取证，已按实际覆盖扣分，未虚标为双轨对照。
+        </p>
+      )}
+
+      <p className="text-[9px] leading-[1.5] text-zinc-400 border-t border-black/[0.05] pt-2">
+        该分数由服务端依据 {sources.length} 条真实信源确定性计算，大模型无法自行填报；可点开下方原帖逐条复核。
+      </p>
     </div>
   );
 }
@@ -229,7 +306,7 @@ function FactCheckAuditList({
           return (
             <div
               key={fc.claim + idx}
-              className="rounded-[16px] bg-white border border-black/[0.06] p-3 space-y-1.5"
+              className="rounded-ios-md bg-white border border-black/[0.06] p-3 space-y-1.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="text-[11.5px] font-semibold text-[#141416] leading-snug">
@@ -275,13 +352,15 @@ function TwoWorldsComparison({
   const zhSearchUrl = `https://www.zhihu.com/search?type=content&q=${encodeURIComponent(
     data.zh_concept_term || topic.slice(0, 24)
   )}`;
+  const rawEnTerm = (data.en_concept_term || "").trim();
+  const isGenericEn = !rawEnTerm || /^cross-community evidence view$/i.test(rawEnTerm);
   const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
-    data.en_concept_term || topic.slice(0, 24)
+    isGenericEn ? topic.slice(0, 28) : rawEnTerm
   )}`;
 
   return (
     <div className="space-y-3 app-sheet">
-      <div className="rounded-[18px] bg-[#141416] text-white p-4 space-y-2">
+      <div className="rounded-ios-md bg-[#141416] text-white p-4 space-y-2">
         <div className="text-[10px] font-mono text-white/45 uppercase tracking-wider">
           概念对齐 · 两个世界
         </div>
@@ -295,26 +374,26 @@ function TwoWorldsComparison({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-[16px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5">
+        <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5">
           <div className="text-[10.5px] font-semibold text-[#141416]">中文知乎焦点</div>
           <p className="text-[11px] leading-[1.6] text-zinc-600">{data.zh_community_focus}</p>
         </div>
-        <div className="rounded-[16px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5">
+        <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5">
           <div className="text-[10.5px] font-semibold text-[#141416]">海外英文焦点</div>
           <p className="text-[11px] leading-[1.6] text-zinc-600">{data.en_community_focus}</p>
         </div>
       </div>
 
-      <div className="rounded-[16px] bg-white border border-black/[0.06] p-3.5 space-y-1">
+      <div className="rounded-ios-md bg-white border border-black/[0.06] p-3.5 space-y-1">
         <div className="text-[11px] font-semibold text-[#141416]">为什么两边结论不同？</div>
         <p className="text-[11.5px] leading-[1.65] text-zinc-600">{data.cultural_gap_reason}</p>
       </div>
 
       {(data.zh_platforms_creators || data.en_platforms_creators) && (
-        <div className="rounded-[18px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-2.5">
+        <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-2.5">
           <div className="text-[11.5px] font-semibold text-[#141416]">国内外平台与博主指路</div>
           {data.zh_platforms_creators && (
-            <div className="rounded-[12px] bg-white border border-black/[0.05] p-2.5 space-y-1">
+            <div className="rounded-ios-sm bg-white border border-black/[0.05] p-2.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-semibold text-[#141416]">国内</span>
                 <a
@@ -332,7 +411,7 @@ function TwoWorldsComparison({
             </div>
           )}
           {data.en_platforms_creators && (
-            <div className="rounded-[12px] bg-white border border-black/[0.05] p-2.5 space-y-1">
+            <div className="rounded-ios-sm bg-white border border-black/[0.05] p-2.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-semibold text-[#141416]">国外原版</span>
                 <a
@@ -386,7 +465,7 @@ function FiveDimCognitiveRadar({ scores }: { scores: CognitiveRadarScores }) {
     .join(" ");
 
   return (
-    <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-3 flex items-center justify-between gap-2">
+    <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-3 flex items-center justify-between gap-2">
       <svg viewBox="0 0 220 184" className="w-[162px] h-[136px] shrink-0">
         {[0.33, 0.66, 1].map((r) => (
           <polygon
@@ -771,7 +850,7 @@ export function RoundtableTheaterDrawer({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-[30px] bg-white/95 backdrop-blur-3xl border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.24)] outline-none flex flex-col overflow-hidden text-[#141416]">
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] h-[min(736px,84dvh)] rounded-ios-xl bg-white/95 backdrop-blur-3xl border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.24)] outline-none flex flex-col overflow-hidden text-[#141416]">
           <div className="pt-3 pb-2 shrink-0 flex justify-center">
             <div className="w-9 h-1 rounded-full bg-zinc-300" />
           </div>
@@ -815,7 +894,7 @@ export function RoundtableTheaterDrawer({
           <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-5 py-3.5 space-y-4 no-scrollbar">
             {/* 阶段 1：AI 实时查证过程可视化 */}
             {liveSteps.length > 0 && (
-              <div className="rounded-[18px] bg-[#141416] text-white p-3.5 space-y-2">
+              <div className="rounded-ios-md bg-[#141416] text-white p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-[10px] text-white/65">
                   <span className="inline-flex items-center gap-1 font-medium">
                     <Search className="w-3 h-3" /> AI 实时查证 · 真实引用不编造
@@ -861,7 +940,7 @@ export function RoundtableTheaterDrawer({
                       href={src.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="shrink-0 w-[184px] rounded-[14px] bg-[#F6F6F7] hover:bg-zinc-200/70 border border-black/[0.05] p-2.5 space-y-1 transition"
+                      className="shrink-0 w-[184px] rounded-ios-md bg-[#F6F6F7] hover:bg-zinc-200/70 border border-black/[0.05] p-2.5 space-y-1 transition"
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="px-1.5 py-0.5 rounded bg-white text-[#141416] text-[9px] font-medium truncate">
@@ -901,7 +980,10 @@ export function RoundtableTheaterDrawer({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setDrawerTab(t.id)}
+                    onClick={() => {
+                      setDrawerTab(t.id);
+                      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+                    }}
                     className={`relative z-10 py-1.5 rounded-full text-[11px] transition-colors ${
                       drawerTab === t.id
                         ? "text-[#141416] font-semibold"
@@ -923,9 +1005,15 @@ export function RoundtableTheaterDrawer({
 
             {/* 视角 2：论证攻防图 + Self-Ask 断言事实核查 */}
             {collision && !streaming && drawerTab === "graph" && (
-              <div className="space-y-3.5 app-sheet">
+              <div className="space-y-3.5">
                 {effectiveGraph.length > 0 && (
                   <ArgumentAttackGraph nodes={effectiveGraph} sources={effectiveSources} />
+                )}
+                {collision?.evidence_audit && (
+                  <EvidenceAuditCard
+                    audit={collision.evidence_audit}
+                    sources={effectiveSources}
+                  />
                 )}
                 {effectiveFactChecks.length > 0 && (
                   <FactCheckAuditList checks={effectiveFactChecks} sources={effectiveSources} />
@@ -957,7 +1045,7 @@ export function RoundtableTheaterDrawer({
                   return (
                     <div
                       key={turn.role + idx}
-                      className={`rounded-[18px] border p-3.5 space-y-1.5 app-sheet ${st.card}`}
+                      className={`rounded-ios-md border p-3.5 space-y-1.5 app-sheet ${st.card}`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
@@ -992,7 +1080,7 @@ export function RoundtableTheaterDrawer({
               <div className="space-y-3 app-sheet">
                 {effectiveRadar && <FiveDimCognitiveRadar scores={effectiveRadar} />}
 
-                <div className="relative overflow-hidden rounded-[22px] bg-[#141416] p-4 text-white space-y-3 obsidian-sheen shadow-md">
+                <div className="relative overflow-hidden rounded-ios-lg bg-[#141416] p-4 text-white space-y-3 obsidian-sheen shadow-md">
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-[10.5px] font-medium text-white/60 shrink-0">
                       核心金句
@@ -1045,7 +1133,7 @@ export function RoundtableTheaterDrawer({
 
                 {/* 一键生成的高清黑白洞察海报预览与下载 */}
                 {posterUrl && (
-                  <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.06] p-3 space-y-2.5 app-sheet">
+                  <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.06] p-3 space-y-2.5 app-sheet">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-[#141416] inline-flex items-center gap-1">
                         <ImageIcon className="w-3.5 h-3.5" /> 高清洞察海报（可直接发知乎）
@@ -1061,7 +1149,7 @@ export function RoundtableTheaterDrawer({
                     <img
                       src={posterUrl}
                       alt="知界认知洞察长图海报"
-                      className="w-full rounded-[14px] border border-black/[0.06] shadow-sm"
+                      className="w-full rounded-ios-md border border-black/[0.06] shadow-sm"
                     />
                     <button
                       type="button"
@@ -1076,7 +1164,7 @@ export function RoundtableTheaterDrawer({
                 <button
                   type="button"
                   onClick={() => void onToggleAction(collision.id, !collision.action_done)}
-                  className={`w-full text-left rounded-[18px] p-3 flex items-start gap-2.5 tactile-press ${
+                  className={`w-full text-left rounded-ios-md p-3 flex items-start gap-2.5 tactile-press ${
                     collision.action_done ? "bg-[#F4F4F5] text-zinc-400" : "apple-white-cta"
                   }`}
                 >

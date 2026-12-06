@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { computeEvidenceIntegrity } from "./collision-engine";
+import type { ArgumentGraphNode, DomainResourceLink, FactCheckClaim } from "./types";
 import { prisma } from "./db";
 
 export const SESSION_COOKIE_NAME = "zhijie_uid";
@@ -40,7 +42,7 @@ export async function getOrCreateSessionUser() {
     info_gap: 72,
     risk_level: 64,
   };
-  const starterSources = [
+  const starterSources: DomainResourceLink[] = [
     {
       title: "知乎热议：普通人如何用 AI 工具真正提效，而不是囤一堆吃灰收藏？",
       url: "https://www.zhihu.com/search?type=content&q=AI%E5%B7%A5%E5%85%B7%E6%8F%90%E6%95%88%E9%81%BF%E5%9D%91",
@@ -114,7 +116,7 @@ export async function getOrCreateSessionUser() {
         detail: "Anthropic 工程复盘明确强调：简单、可观测的固定工作流在生产中远胜复杂的花哨套壳。",
         source_idx: 2,
       },
-    ],
+    ] as ArgumentGraphNode[],
     fact_checks: [
       {
         claim: "只换更强模型就能自动实现 10 倍效率提升",
@@ -133,7 +135,7 @@ export async function getOrCreateSessionUser() {
         status: "unverified",
         evidence: "当前实搜信源中缺乏大样本个人 ROI 跟踪数据，建议先用免费/单一流程实测 7 天再决定付费。",
       },
-    ],
+    ] as FactCheckClaim[],
     cross_lingual: {
       zh_concept_term: "AI 工具焦虑 / 赛博囤课",
       en_concept_term: "Tool Fatigue & Workflow Grounding",
@@ -149,6 +151,13 @@ export async function getOrCreateSessionUser() {
         "YouTube（Andrej Karpathy / AI Engineer）、Hacker News、Anthropic & OpenAI 官方 Engineering Blog",
     },
   };
+
+  // 示范卡同样走真实审计口径，避免「首屏数据是手写的、线上是算的」两套标准。
+  const starterAudit = computeEvidenceIntegrity({
+    sources: starterSources,
+    argumentGraph: starterAnalysis.argument_graph,
+    factChecks: starterAnalysis.fact_checks,
+  });
 
   await prisma.collisionCard.create({
     data: {
@@ -169,7 +178,7 @@ export async function getOrCreateSessionUser() {
       sourcesJson: JSON.stringify(starterSources),
       radarJson: JSON.stringify(starterRadar),
       roundtableJson: JSON.stringify(starterRoundtable),
-      analysisJson: JSON.stringify(starterAnalysis),
+      analysisJson: JSON.stringify({ ...starterAnalysis, evidence_audit: starterAudit }),
       zhihuShareMd: `# 【知界 · AI 圆桌对撞】AI 工具满天飞，普通人到底该追新模型还是打磨固定工作流？\n\n> **裁决金句**：${starterQuote}\n> 共识分裂：主流 44% vs 反共识 56%（亲历者拆穿工具囤积焦虑）\n\n### 🔵 产业主流派\n${starterRoundtable[0].speech}\n\n### 🟠 知乎十年亲历者（反共识避坑）\n${starterRoundtable[1].speech}\n\n### 🟢 国际前沿观察员（信息差）\n${starterRoundtable[2].speech}\n\n*由「知界 · 认知对撞机」（知乎黑客松 S3）生成*`,
       provider: "zhijie:starter-demo",
       isLiveAi: false,

@@ -163,7 +163,7 @@ export function CognitiveStarMap({
   };
 
   return (
-    <div className="crystal-card rounded-[24px] p-4 space-y-3 overflow-hidden">
+    <div className="crystal-card rounded-ios-lg p-4 space-y-3 overflow-hidden">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="text-[13px] font-semibold text-[#141416]">话题关系图</div>
@@ -191,7 +191,7 @@ export function CognitiveStarMap({
       </div>
 
       {/* 极简黑白拓扑 SVG */}
-      <div className="relative rounded-[18px] bg-[#FAFAFB] border border-black/[0.05] overflow-hidden">
+      <div className="relative rounded-ios-md bg-[#FAFAFB] border border-black/[0.05] overflow-hidden">
         <svg viewBox="0 0 344 256" className="w-full h-[228px] select-none">
           <circle cx="172" cy="128" r="56" fill="none" stroke="rgba(20,20,22,0.05)" strokeDasharray="3 4" />
           <circle cx="172" cy="128" r="102" fill="none" stroke="rgba(20,20,22,0.06)" strokeDasharray="3 5" />
@@ -274,7 +274,7 @@ export function CognitiveStarMap({
       </div>
 
       {linkMode ? (
-        <div className="rounded-[16px] bg-[#F4F4F5] p-3 flex items-center justify-between gap-2.5">
+        <div className="rounded-ios-md bg-[#F4F4F5] p-3 flex items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
             <div className="text-[11.5px] font-medium text-[#141416] truncate">
               {pickedNodes.length === 0
@@ -300,7 +300,7 @@ export function CognitiveStarMap({
           </button>
         </div>
       ) : (
-        <div className="rounded-[16px] bg-[#F6F6F7] p-3 flex items-center justify-between gap-2.5">
+        <div className="rounded-ios-md bg-[#F6F6F7] p-3 flex items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
             <div className="text-[12px] font-medium text-[#141416] line-clamp-1">
               {selected.fullTitle}

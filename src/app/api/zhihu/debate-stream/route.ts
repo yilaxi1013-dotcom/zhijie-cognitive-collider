@@ -13,6 +13,7 @@ import type {
   DomainResourceLink,
   FactCheckClaim,
 } from "@/lib/types";
+import { computeEvidenceIntegrity } from "@/lib/collision-engine";
 import { searchZhihuDiscussions } from "@/lib/zhihu-adapter";
 
 const ROUNDTABLE_SCHEMA: Record<string, unknown> = {
@@ -310,6 +311,7 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           modelName: user.aiModelName,
           baseUrl: user.aiBaseUrl,
           apiKey: user.aiApiKey,
+          zhihuToken: user.zhihuApiToken,
         }, {
           jsonSchema: ROUNDTABLE_SCHEMA,
           timeoutMs: 58_000,
@@ -511,6 +513,13 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
             .slice(0, 110),
         };
 
+        // 服务端确定性计算证据完整度（不经大模型自评，评委可按 sources 逐条复算）
+        const evidenceAudit = computeEvidenceIntegrity({
+          sources: sources.slice(0, 6),
+          argumentGraph,
+          factChecks,
+        });
+
         const collision: CognitiveCollisionView = {
           id: `col_${crypto.randomBytes(5).toString("hex")}`,
           topic,
@@ -534,6 +543,7 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           argument_graph: argumentGraph,
           fact_checks: factChecks,
           cross_lingual: crossLingual,
+          evidence_audit: evidenceAudit,
           created_at: new Date().toISOString(),
         };
 
@@ -561,6 +571,7 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
                 argument_graph: argumentGraph,
                 fact_checks: factChecks,
                 cross_lingual: crossLingual,
+                evidence_audit: evidenceAudit,
               }),
               zhihuShareMd: collision.zhihu_share_md,
               provider: collision.provider,
@@ -589,6 +600,7 @@ ${evidenceText || "请结合知乎一线实操经验与国际前沿视角进行�
           argument_graph: argumentGraph,
           fact_checks: factChecks,
           cross_lingual: crossLingual,
+          evidence_audit: evidenceAudit,
         });
       } catch (err) {
         send("error", {

@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:setup": "prisma generate && prisma db push",
-    "test:smoke": "tsx scripts/smoke-test.ts"
+    "test:audit": "tsx scripts/test-evidence-audit.ts",
+    "test:smoke": "tsx scripts/smoke-test.ts",
+    "test": "npm run test:audit && npm run test:smoke"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",

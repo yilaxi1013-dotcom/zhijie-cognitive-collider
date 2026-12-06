@@ -5,7 +5,7 @@ import { generateHabitAwareQuoteWithAi } from "@/lib/quotes-engine";
 
 /**
  * 基于用户真实行为习惯（时段、细分赛道、打卡活跃度、近期复盘卡点、参谋风格）
- * 优先由实时大模型（本机 Ollama 或云端 LLM）现场推荐个性化名人名言激励！
+ * 优先由云端实时大模型（知乎直答云端 AI 或云端 LLM）现场推荐个性化名人名言激励！
  * 支持 ?offset=1&avoid=作者1,作者2 换一句绝不重复的名人名言。
  */
 export async function GET(req: NextRequest) {
@@ -60,6 +60,7 @@ export async function GET(req: NextRequest) {
       modelName: user.aiModelName,
       baseUrl: user.aiBaseUrl,
       apiKey: user.aiApiKey,
+      zhihuToken: user.zhihuApiToken,
     },
   });
 

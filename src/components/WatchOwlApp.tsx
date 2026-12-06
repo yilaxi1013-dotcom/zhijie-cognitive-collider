@@ -44,6 +44,7 @@ import type {
   DomainAdviceItem,
   DomainResourceLink,
   PopularAppRec,
+  SavedBlueprintRecord,
   StudyPlanPhase,
   ZhihuDiscoverQuestion,
   ZhihuHotItem,
@@ -119,6 +120,7 @@ interface AppStateDTO {
   zhihu_hot: ZhihuHotState;
   collisions: CognitiveCollisionView[];
   ai_messages: AiMessageView[];
+  saved_blueprints?: SavedBlueprintRecord[];
   authoritative_resources: DomainResourceLink[];
   recommended_creators?: CreatorPlatformRec[];
   past_papers: DomainResourceLink[];
@@ -250,6 +252,7 @@ export function WatchOwlApp() {
   const [aiDrawerMode, setAiDrawerMode] = useState<"chat" | "model">("chat");
   const [aiInitialPrompt, setAiInitialPrompt] = useState<string>("");
   const [quickExplorePrompt, setQuickExplorePrompt] = useState<string>("");
+  const [blueprintAnalyzing, setBlueprintAnalyzing] = useState(false);
 
   const [customUrlTitle, setCustomUrlTitle] = useState("");
   const [customUrl, setCustomUrl] = useState("");
@@ -335,7 +338,11 @@ export function WatchOwlApp() {
       showToast("请先输入想要深度对撞的话题或问题");
       return;
     }
-    if (theaterStreaming) return;
+    if (theaterStreaming) {
+      setTheaterOpen(true);
+      showToast("当前已有圆桌对撞进行中，已为你切回现场");
+      return;
+    }
 
     setCollidingTopic(clean);
     setTheaterTopic(clean);
@@ -745,7 +752,39 @@ export function WatchOwlApp() {
             </header>
           )}
 
-          {/* 主内容滚动区 */}
+          {/* 后台进行中任务状态浮条（切页或收起圆桌绝不中断，点击随时返回） */}
+          {((blueprintAnalyzing && tab !== "blueprint") || (theaterStreaming && !theaterOpen)) && (
+            <div className="px-5 pt-2 shrink-0 z-30 flex flex-col gap-1.5">
+              {blueprintAnalyzing && tab !== "blueprint" && (
+                <button
+                  type="button"
+                  onClick={() => setTab("blueprint")}
+                  className="w-full rounded-full bg-[#141416] text-white px-3.5 py-2 text-[11px] font-medium flex items-center justify-between gap-2 shadow-md tactile-press"
+                >
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping shrink-0" />
+                    正在后台生成专属方案与计划（完成后自动保存）
+                  </span>
+                  <span className="text-[10.5px] text-white/70 shrink-0">查看 →</span>
+                </button>
+              )}
+              {theaterStreaming && !theaterOpen && (
+                <button
+                  type="button"
+                  onClick={() => setTheaterOpen(true)}
+                  className="w-full rounded-full bg-[#141416] text-white px-3.5 py-2 text-[11px] font-medium flex items-center justify-between gap-2 shadow-md tactile-press"
+                >
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping shrink-0" />
+                    圆桌对撞后台进行中：{theaterTopic.slice(0, 14)}
+                  </span>
+                  <span className="text-[10.5px] text-white/70 shrink-0">返回 →</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* 主内容滚动区（四页常驻挂载，切页零丢失生成状态与输入草稿） */}
           <main
             ref={mainRef}
             className={`flex-1 overflow-y-auto px-5 pb-32 no-scrollbar ${
@@ -753,19 +792,14 @@ export function WatchOwlApp() {
             }`}
           >
             {!state ? (
-              <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-400">
+              <div className="h-full flex flex-col items-center justify-center gap-3 text-zinc-400">
                 <ZhiJieMark className="w-10 h-10 animate-pulse" />
                 <span className="text-[11px] tracking-[0.16em] uppercase font-mono">ZHIJIE</span>
               </div>
             ) : (
-              <motion.div
-                key={tab}
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              >
+              <div>
                 {/* ================= TAB 1: 知界 · 极简黑白主页 ================= */}
-                {tab === "briefing" && (
+                <div className={tab === "briefing" ? "block" : "hidden"}>
                   <div className="space-y-5">
                     {/* 1. 极简曜黑丝纹顶冠 + 纯白悬浮搜索框（精准对标黑白高定参考） */}
                     <div>
@@ -812,7 +846,7 @@ export function WatchOwlApp() {
 
                       {/* 跨界纯白悬浮搜索框 */}
                       <div className="-mt-5 relative z-20 space-y-2.5">
-                        <div className="h-11 rounded-[16px] bg-white border border-black/[0.06] px-3.5 flex items-center gap-2 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.14)]">
+                        <div className="h-11 rounded-ios-md bg-white border border-black/[0.06] px-3.5 flex items-center gap-2 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.14)]">
                           <Search className="w-4 h-4 text-zinc-400 shrink-0" />
                           <input
                             value={topicQuery}
@@ -846,7 +880,7 @@ export function WatchOwlApp() {
                             <button
                               type="button"
                               onClick={() => setShowRadarsDrawer((v) => !v)}
-                              className={`w-7 h-7 rounded-[10px] flex items-center justify-center shrink-0 tactile-press ${
+                              className={`w-7 h-7 rounded-ios-sm flex items-center justify-center shrink-0 tactile-press ${
                                 showRadarsDrawer
                                   ? "bg-zinc-200 text-[#141416]"
                                   : "bg-[#141416] text-white hover:bg-black"
@@ -908,7 +942,7 @@ export function WatchOwlApp() {
 
                     {/* 可折叠追踪雷达管理 */}
                     {showRadarsDrawer && (
-                      <div className="crystal-card rounded-[22px] p-4 space-y-3 app-sheet">
+                      <div className="crystal-card rounded-ios-lg p-4 space-y-3 app-sheet">
                         <div className="flex items-center justify-between">
                           <span className="text-[12.5px] font-semibold text-[#141416]">
                             追踪信源 · {state.radars.filter((r) => r.enabled).length}/{state.radars.length}
@@ -971,7 +1005,7 @@ export function WatchOwlApp() {
                     )}
 
                     {/* 2. 极简黑白半圆仪表卡（精准对标参考图左下 21°c 留白美学 + 苹果弹簧切页） */}
-                    <section className="crystal-card rounded-[26px] px-5 pt-4 pb-4 space-y-3">
+                    <section className="crystal-card rounded-ios-xl px-5 pt-4 pb-4 space-y-3">
                       <div className="relative p-1 rounded-full bg-[#F2F2F4] grid grid-cols-2">
                         <button
                           type="button"
@@ -1164,7 +1198,7 @@ export function WatchOwlApp() {
                             }
                           />
                         ) : homeViewMode === "discover" ? (
-                          <div className="crystal-card rounded-[24px] px-4 py-2 divide-y divide-black/[0.05]">
+                          <div className="crystal-card rounded-ios-lg px-4 py-2 divide-y divide-black/[0.05]">
                             {loadingDiscover && discoverItems.length === 0 ? (
                               <div className="py-8 text-center text-[12px] text-zinc-400">
                                 正在拉取知乎蓝海好问题...
@@ -1213,7 +1247,7 @@ export function WatchOwlApp() {
                           </div>
                         ) : (
                           <>
-                            <div className="crystal-card rounded-[24px] px-4 py-2 divide-y divide-black/[0.05]">
+                            <div className="crystal-card rounded-ios-lg px-4 py-2 divide-y divide-black/[0.05]">
                               {state.zhihu_hot.signal_items.slice(0, 4).map((item, idx) => {
                                 const isBusy = collidingTopic === item.title;
                                 return (
@@ -1277,7 +1311,7 @@ export function WatchOwlApp() {
                                   />
                                 </button>
                                 {showNoiseHot && (
-                                  <div className="mt-1.5 rounded-[18px] bg-white border border-black/[0.05] p-3 space-y-1.5 app-sheet">
+                                  <div className="mt-1.5 rounded-ios-md bg-white border border-black/[0.05] p-3 space-y-1.5 app-sheet">
                                     {state.zhihu_hot.noise_items.slice(0, 6).map((n) => (
                                       <div
                                         key={n.id}
@@ -1312,14 +1346,14 @@ export function WatchOwlApp() {
                           </button>
                         </div>
 
-                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1 snap-x snap-mandatory">
+                        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 scroll-pl-5 pb-1 snap-x snap-mandatory">
                           {state.collisions.slice(0, 6).map((col, idx) => {
                             const isDark = idx === 0;
                             return (
                               <article
                                 key={col.id}
                                 onClick={() => handleOpenSavedCollision(col)}
-                                className={`snap-start shrink-0 rounded-[24px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press relative overflow-hidden ${
+                                className={`snap-start shrink-0 rounded-ios-lg p-4 flex flex-col justify-between cursor-pointer select-none tactile-press relative overflow-hidden ${
                                   isDark
                                     ? "w-[208px] h-[192px] bg-[#141416] text-white obsidian-sheen shadow-[0_18px_36px_-16px_rgba(0,0,0,0.45)]"
                                     : "w-[196px] h-[192px] crystal-card-bright text-[#141416]"
@@ -1433,7 +1467,7 @@ export function WatchOwlApp() {
                       )}
 
                       {visibleBriefings.length > 0 && (
-                        <div className="crystal-card rounded-[24px] px-4 py-1.5 divide-y divide-black/[0.05]">
+                        <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-black/[0.05]">
                           {visibleBriefings.slice(0, 4).map((b) => (
                             <div key={b.id} className="py-3 flex items-center gap-3">
                               <button
@@ -1478,7 +1512,7 @@ export function WatchOwlApp() {
 
                     {/* 6. 静谧极简每日一句（无彩色边框装饰） */}
                     {activeQuote && (
-                      <section className="crystal-card rounded-[22px] p-4 space-y-2">
+                      <section className="crystal-card rounded-ios-lg p-4 space-y-2">
                         <p className="text-[12.5px] leading-[1.7] text-[#141416]">
                           “{activeQuote.quote}”
                         </p>
@@ -1496,28 +1530,32 @@ export function WatchOwlApp() {
                       </section>
                     )}
                   </div>
-                )}
+                </div>
 
-                {/* ================= TAB 2: 深度探索定制 ================= */}
-                {tab === "blueprint" && (
+                {/* ================= TAB 2: 深度探索定制（常驻挂载，切页不中断生成） ================= */}
+                <div className={tab === "blueprint" ? "block" : "hidden"}>
                   <BlueprintWizard
                     initialRawInput={state.user.raw_input}
+                    savedBlueprints={state.saved_blueprints || []}
                     autoTriggerPrompt={quickExplorePrompt}
                     onAutoTriggerConsumed={() => setQuickExplorePrompt("")}
                     onboardingDone={state.user.onboarding_done}
                     aiModelLabel={state.ai_config.effective_provider || state.ai_config.model_name}
                     isRealLlm={Boolean(state.ai_config.is_real_llm)}
                     onOpenAiSettings={() => openAiDrawer("model")}
+                    onAnalyzingChange={setBlueprintAnalyzing}
+                    onAnalyzed={loadState}
+                    onJumpToPlans={() => setTab("campaigns")}
                     onConfirmed={async () => {
                       await loadState();
-                      setTab("briefing");
+                      setTab("campaigns");
                     }}
                     onToast={showToast}
                   />
-                )}
+                </div>
 
-                {/* ================= TAB 3: 认知攻坚与 10 秒复盘 ================= */}
-                {tab === "campaigns" && (
+                {/* ================= TAB 3: 行动计划与 10 秒复盘（常驻挂载，保留草稿） ================= */}
+                <div className={tab === "campaigns" ? "block" : "hidden"}>
                   <CampaignsPanel
                     nickname={state.user.nickname}
                     profession={state.user.profession || "知识探索者"}
@@ -1527,10 +1565,10 @@ export function WatchOwlApp() {
                     onUpgradeNeeded={() => setTab("passport")}
                     onToast={showToast}
                   />
-                )}
+                </div>
 
-                {/* ================= TAB 4: 知界 · 个人认知护照（保留 V6 3D 扇形黑卡！） ================= */}
-                {tab === "passport" && (
+                {/* ================= TAB 4: 知界 · 个人认知护照 ================= */}
+                <div className={tab === "passport" ? "block" : "hidden"}>
                   <CognitivePassportPanel
                     nickname={state.user.nickname}
                     profession={state.user.profession || "知识探索者"}
@@ -1547,12 +1585,12 @@ export function WatchOwlApp() {
                     onRefresh={() => loadState()}
                     onToast={showToast}
                   />
-                )}
-              </motion.div>
+                </div>
+              </div>
             )}
           </main>
 
-          {/* 实时多智能体检索 × 三方专家圆桌 SSE 直播剧场抽屉 */}
+          {/* 实时多智能体检索 × 三方专家圆桌 SSE 直播剧场抽屉（支持后台运行收起） */}
           <RoundtableTheaterDrawer
             open={theaterOpen}
             streamingTopic={theaterTopic}
@@ -1562,8 +1600,9 @@ export function WatchOwlApp() {
             streaming={theaterStreaming}
             collision={activeCollision}
             onClose={() => {
-              if (!theaterStreaming) {
-                setTheaterOpen(false);
+              setTheaterOpen(false);
+              if (theaterStreaming) {
+                showToast("圆桌对撞已转入后台，完成后自动保存并可从顶部返回");
               }
             }}
             onToggleAction={handleToggleCollisionAction}
@@ -1589,7 +1628,7 @@ export function WatchOwlApp() {
           >
             <Drawer.Portal>
               <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-              <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[82dvh] rounded-[30px] bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
+              <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[82dvh] rounded-ios-xl bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
                 <div className="pt-3 pb-2 shrink-0 flex justify-center">
                   <div className="w-9 h-1 rounded-full bg-zinc-300" />
                 </div>
@@ -1625,7 +1664,7 @@ export function WatchOwlApp() {
                       {sanitizeBrandCopy(activeBriefing.fact_summary)}
                     </p>
 
-                    <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-1">
+                    <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-1">
                       <div className="text-[10.5px] font-semibold text-[#141416]">知界研判</div>
                       <p className="text-[12px] leading-[1.68] text-zinc-600">
                         {sanitizeBrandCopy(activeBriefing.why_for_you)}
@@ -1701,7 +1740,7 @@ export function WatchOwlApp() {
             <Drawer.Root open={showPlaybookDrawer} onOpenChange={setShowPlaybookDrawer}>
               <Drawer.Portal>
                 <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-                <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-[30px] bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
+                <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-ios-xl bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
                   <div className="pt-3 pb-2 shrink-0 flex justify-center">
                     <div className="w-9 h-1 rounded-full bg-zinc-300" />
                   </div>
@@ -1745,7 +1784,7 @@ export function WatchOwlApp() {
                               href={c.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="block rounded-[18px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1 hover:bg-zinc-200/60 transition"
+                              className="block rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1 hover:bg-zinc-200/60 transition"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1789,7 +1828,7 @@ export function WatchOwlApp() {
                           {state.practical_advice.map((adv, idx) => (
                             <div
                               key={adv.title + idx}
-                              className="rounded-[18px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1"
+                              className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1"
                             >
                               <div className="flex items-center gap-1.5">
                                 <span className="px-1.5 py-0.5 rounded-md bg-white border border-black/[0.06] text-[#141416] text-[9.5px] font-medium shrink-0">
@@ -1819,7 +1858,7 @@ export function WatchOwlApp() {
                               href={paper.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="flex items-start justify-between gap-2.5 rounded-[16px] bg-[#F6F6F7] border border-black/[0.05] px-3 py-2.5 hover:bg-zinc-200/60 transition"
+                              className="flex items-start justify-between gap-2.5 rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] px-3 py-2.5 hover:bg-zinc-200/60 transition"
                             >
                               <div className="min-w-0 space-y-0.5">
                                 <div className="flex items-center gap-1.5">
@@ -1858,7 +1897,7 @@ export function WatchOwlApp() {
                               href={app.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="block rounded-[18px] bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5 hover:bg-zinc-200/60 transition"
+                              className="block rounded-ios-md bg-[#F6F6F7] border border-black/[0.05] p-3 space-y-1.5 hover:bg-zinc-200/60 transition"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1903,7 +1942,7 @@ export function WatchOwlApp() {
               onRefresh={() => loadState()}
               onAdopted={async () => {
                 await loadState();
-                setTab("briefing");
+                setTab("campaigns");
               }}
               onToast={showToast}
             />

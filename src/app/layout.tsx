@@ -38,7 +38,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#F4F6FA",
+  themeColor: "#F5F5F7",
 };
 
 export default function RootLayout({
@@ -48,7 +48,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-sans antialiased bg-[#E9EEF5] text-[#0F172A] selection:bg-[#0066FF]/15">
+      <body className="font-sans antialiased bg-[#F5F5F7] text-[#1D1D1F] selection:bg-[#0071E3]/15">
         {children}
       </body>
     </html>

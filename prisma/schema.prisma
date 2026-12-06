@@ -22,8 +22,8 @@ model User {
   mutedTopicsJson      String   @default("[]")
   webhookUrl           String   @default("")
   webhookType          String   @default("feishu") // feishu | wecom | dingtalk | custom
-  aiProvider           String   @default("panther_builtin") // panther_builtin | ollama | deepseek | qwen | gemini | openai
-  aiModelName          String   @default("auto-live-ai")
+  aiProvider           String   @default("panther_builtin") // panther_builtin | zhihu_zhida | deepseek | qwen | gemini | openai
+  aiModelName          String   @default("auto-cloud-ai")
   aiBaseUrl            String   @default("")
   aiApiKey             String   @default("")
   zhihuApiToken        String   @default("") // 可选：官方 zhihu-cli / 知乎开放平台凭证
@@ -63,7 +63,7 @@ model CollisionCard {
   roundtableJson String   @default("[]")
   analysisJson   String   @default("")
   zhihuShareMd   String   @default("")
-  provider       String   @default("ollama:qwen3.5:4b")
+  provider       String   @default("zhihu:zhida-fast-1p5")
   isLiveAi       Boolean  @default(true)
   createdAt      DateTime @default(now())
 
@@ -160,7 +160,7 @@ model TokenUsageLog {
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   actionType    String   // collision | blueprint | patrol | journal_coach | ai_chat
-  provider      String   @default("ollama:qwen3.5:4b")
+  provider      String   @default("zhihu:zhida-fast-1p5")
   inputTokens   Int      @default(0)
   outputTokens  Int      @default(0)
   noiseFiltered Int      @default(0)
@@ -179,7 +179,7 @@ model AiMessage {
   content       String
   linksJson     String   @default("[]")
   planDraftJson String   @default("")
-  provider      String   @default("ollama:qwen3.5:4b")
+  provider      String   @default("zhihu:zhida-fast-1p5")
   tokensUsed    Int      @default(0)
   createdAt     DateTime @default(now())
 

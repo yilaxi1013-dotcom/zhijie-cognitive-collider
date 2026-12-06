@@ -269,7 +269,7 @@ const SPOTLIGHT_POSITIVE_AUTHORS = [
 /**
  * 真实大模型实时生成/匹配「习惯感知名人名言激励」：
  * 结合用户当前时段（清晨/午后/夜战）、具体目标赛道、最新复盘卡点、已打卡次数与参谋风格，
- * 由实时 LLM（本机 Ollama 或云端大模型）现场精选一句真实、正面、广受尊敬的名人名言并写出直击当下状态的习惯语境。
+ * 由云端实时 LLM（知乎直答云端 AI 或 OpenAI 兼容模型）现场精选一句真实、正面、广受尊敬的名人名言并写出直击当下状态的习惯语境。
  */
 export async function generateHabitAwareQuoteWithAi(params: {
   domainTrack: string;

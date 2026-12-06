@@ -22,15 +22,19 @@
 1. **交互式「论证攻防图（Claim → Support ↔ Attack）」+ Self-Ask 断言事实核查** (`/api/zhihu/debate-stream` & `RoundtableTheaterDrawer.tsx`)
    - 借鉴 ACL 2025 `Debate-Augmented-RAG` 证据互质思路与 `Socratic-Council` 论证图谱：不只吐大段文字，而是把争论实时解构成可点击查证的 **核心论题 → 支持论据 ↔ 反驳拆坑 ↔ 海外对照** 结构化 SVG 论证图，每个节点绑定真实检索原帖 `[1]/[2]`；
    - 同步执行 **Self-Ask 原子断言逐条核查**，打出三色状态灯（`🟢 已实证` / `🟡 存在争议` / `⚪ 证据不足·不硬猜`），彻底抑制 AI 编造虚假案例的幻觉。
-2. **「中英两个世界」跨语言概念对齐 + 国内外高口碑平台与博主指路** (`live-search.ts`, `ai-engine.ts`, `BlueprintWizard.tsx`)
+2. **证据完整度审计：让「可核验」变成能当场复算的数字**（`collision-engine.ts` · `computeEvidenceIntegrity`）
+   - 大模型对自身可信度的自评本身就是幻觉高发区。这项指标**完全绕开模型**：服务端只读三类客观事实——实际抓回的信源条数与中英分布、论证图上有多少论点真的绑定了原帖编号、Self-Ask 断言里有多少条拿到实证，按 `信源 35% + 双轨 15% + 绑定 25% + 断言 25%` 加权算出 0–100 分并给出 A/B/C/D 等级；
+   - **单轨封顶**：产品主张是「中英双轨对照」，若某一侧完全没有信源，无论其他维度多高一律压到 B 档并在界面明示扣分原因——不允许把「只看了知乎」包装成「看过两个世界」；
+   - 评委可按界面列出的信源列表与论证图逐条手工复算，分数与复算结果完全一致（`npm run test:audit` 覆盖双轨满分、单轨封顶、零信源、除零等 8 项边界）。
+3. **「中英两个世界」跨语言概念对齐 + 国内外高口碑平台与博主指路** (`live-search.ts`, `ai-engine.ts`, `BlueprintWizard.tsx`)
    - 不止简单翻译，而是自动对齐中文本土语境词与海外英文社区原生概念（如 `AI 工具焦虑` ⇄ `Tool Fatigue & Workflow Grounding`），左右并排揭示 **知乎中文社区 vs 海外英文社区（HN / GitHub / YouTube / Reddit）的结构性认知温差**；
    - 支持从硬核科技到日常高频探索（如 **服装搭配 / 英语学习 / 法语考试 / AI 开发**），一键按「国内平台（知乎/B站/小红书）vs 国外原版平台（YouTube/Pinterest/Instagram/Podcast）」推荐高口碑不恰饭博主与直达检索入口。
-3. **实时 SSE 多智能体三方圆桌 + 用户下场质问专家（永久持久化）** (`/api/zhihu/debate-challenge`)
+4. **实时 SSE 多智能体三方圆桌 + 用户下场质问专家（永久持久化）** (`/api/zhihu/debate-challenge`)
    - 产业主流派 / 知乎十年亲历者 / 国际前沿观察员 现场交锋 + **AI 5 维真相体检雷达**；用户可随时插嘴追问，二次联网补搜并将全部对话永久沉淀至活体知识档案。
-4. **一键导出 2x 高清「认知洞察长图海报 (PNG)」+ 蓝海好问发现 + 关系星图「双题跨界碰撞」**
-   - 纯前端 Canvas 毫秒级生成 `1520×2280` 曜黑×知乎蓝洞察长图回流知乎想法；接入 `question_discovery` 发现高关注蓝海好问题；关系星图支持点选任意 2 个节点触发跨界碰撞。
-5. **AI Works 零库容器自适应 + 纯云端知乎直答容灾** (`src/lib/db.ts`, `scripts/pack-aiworks.ps1`)
-   - 自动检测只读云容器环境并将模板库复制至 `/tmp` 可写运行，支持 `PORT` 环境变量自适应与无 Ollama 时自动平滑路由至 **知乎直答云端 AI (`zhida-fast-1p5`)**；执行 `npm run pack:aiworks` 一键生成可上传项目广场的 ZIP 发布包。
+5. **一键导出 2x 高清「认知洞察长图海报 (PNG)」+ 蓝海好问发现 + 关系星图「双题跨界碰撞」**
+   - 纯前端 Canvas 毫秒级生成 `1520×2280` 曜黑×知乎蓝洞察长图回流知乎想法；接入 `question_discovery` 发现高关注蓝海好问题；关系星图开启「双题跨界」后点选 2 个节点即可触发跨界碰撞。
+6. **AI Works 零库容器自适应 + 纯云端知乎直答容灾** (`src/lib/db.ts`, `scripts/pack-aiworks.ps1`)
+   - 自动检测只读云容器环境并将模板库复制至 `/tmp` 可写运行，支持 `PORT` 环境变量自适应与纯云端路由至 **知乎直答云端 AI (`zhida-fast-1p5`)** 或兼容云端模型；执行 `npm run pack:aiworks` 一键生成可上传项目广场的 ZIP 发布包。
 
 ---
 
@@ -46,7 +50,7 @@ flowchart LR
 
   SSE & CH & DISC --> ZH["知乎数据开放平台<br/>zhihu_search · global_search<br/>question_discovery · quota · hot_list"]
   SSE & CH --> WEB["国际一手检索<br/>Bing · Hacker News Algolia"]
-  SSE & CH & RANK --> LLM["多引擎真大模型路由<br/>知乎直答云端 AI / Ollama / DeepSeek / Qwen"]
+  SSE & CH & RANK --> LLM["纯云端多引擎大模型路由<br/>知乎直答云端 AI / DeepSeek / Qwen / Gemini"]
   SSE & CH --> DB[("SQLite + Prisma<br/>CollisionCard 活体档案")]
   UI --> PNG["HTML5 Canvas 2x<br/>一键高清洞察海报 PNG & 知乎体 MD"]
 ```
@@ -80,11 +84,13 @@ DATABASE_URL="file:./dev.db"
 ZHIHU_API_BASE="https://developer.zhihu.com"
 ZHIHU_API_TOKEN="你的_developer.zhihu.com_Access_Secret"
 ```
-> 无需本地 GPU：完成知乎实名与黑客松 S3 报名后，可在应用「护照 → 切换大模型」中一键启用 **知乎直答云端 AI**（或填入 DeepSeek / 通义千问 Key）。本机运行 Ollama 时也会自动接管推理。
+> 无需本地 GPU：完成知乎实名与黑客松 S3 报名后，可在应用「我的 → 切换大模型」中一键启用 **知乎直答云端 AI**（或填入 DeepSeek / 通义千问 Key），全云端合规运行。
 
 ### 3. 启动生产服务与全链路自动化测试
 ```bash
 npm run build
 npm run start        # 启动于 http://127.0.0.1:3006
+npm run test:audit   # 证据完整度审计的 8 项边界单测
 npm run test:smoke   # 运行 9 项全链路 E2E 自动化验证
+npm run test         # 两者串行执行
 ```

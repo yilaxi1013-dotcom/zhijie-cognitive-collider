@@ -23,9 +23,9 @@ export async function POST(req: NextRequest) {
   }
 
   const currentCount = await prisma.campaign.count({ where: { userId: user.id, active: true } });
-  if (currentCount >= 6) {
+  if (currentCount >= 12) {
     return NextResponse.json(
-      { ok: false, error: "当前最多并行 6 个长期认知攻坚计划，可先归档已完成项目。" },
+      { ok: false, error: "当前最多并行 12 个行动计划，可先移除已完成项目。" },
       { status: 400 }
     );
   }

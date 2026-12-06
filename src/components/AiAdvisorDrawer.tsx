@@ -183,7 +183,7 @@ export function AiAdvisorDrawer({
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-[30px] bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-ios-xl bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
           <div className="pt-3 pb-2 shrink-0 flex justify-center">
             <div className="w-9 h-1 rounded-full bg-zinc-300" />
           </div>
@@ -267,7 +267,7 @@ export function AiAdvisorDrawer({
               >
                 {messages.length === 0 ? (
                   <div className="space-y-3.5 pt-1">
-                    <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-4 space-y-1.5">
+                    <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-4 space-y-1.5">
                       <div className="text-[12.5px] font-semibold text-[#141416]">
                         知界 AI 实时待命
                       </div>
@@ -314,11 +314,11 @@ export function AiAdvisorDrawer({
                         className={`space-y-2 ${m.role === "user" ? "flex justify-end" : ""}`}
                       >
                         {m.role === "user" ? (
-                          <div className="max-w-[84%] rounded-[20px] rounded-tr-[6px] bg-[#141416] text-white px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
+                          <div className="max-w-[84%] rounded-ios-lg rounded-tr-[6px] bg-[#141416] text-white px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
                             {m.content}
                           </div>
                         ) : (
-                          <div className="rounded-[20px] rounded-tl-[6px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-3">
+                          <div className="rounded-ios-lg rounded-tl-[6px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-3">
                             <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
                               <span>{m.provider}</span>
                               <span>-{m.tokens_used} tok</span>
@@ -340,7 +340,7 @@ export function AiAdvisorDrawer({
                                       href={lk.url}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="flex items-center justify-between gap-2 rounded-[14px] bg-white hover:bg-zinc-50 border border-black/[0.06] px-3 py-2 transition"
+                                      className="flex items-center justify-between gap-2 rounded-ios-md bg-white hover:bg-zinc-50 border border-black/[0.06] px-3 py-2 transition"
                                     >
                                       <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
@@ -438,7 +438,7 @@ export function AiAdvisorDrawer({
                         key={p.id}
                         type="button"
                         onClick={() => handleSelectProvider(p.id)}
-                        className={`rounded-[18px] p-3 text-left transition tactile-press border ${
+                        className={`rounded-ios-md p-3 text-left transition tactile-press border ${
                           selected
                             ? "bg-[#141416] text-white border-[#141416] shadow-sm"
                             : "bg-[#F6F6F7] text-[#141416] border-black/[0.05] hover:bg-zinc-200/60"
@@ -462,7 +462,7 @@ export function AiAdvisorDrawer({
               </div>
 
               {activePreset && (
-                <div className="rounded-[20px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-3">
+                <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-3">
                   <div className="flex items-start gap-2 text-[11px] leading-[1.6] text-zinc-600">
                     <Cpu className="w-3.5 h-3.5 text-[#141416] shrink-0 mt-0.5" />
                     <span>{activePreset.description}</span>
@@ -471,26 +471,9 @@ export function AiAdvisorDrawer({
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[10.5px] text-zinc-500">
                       <span>模型标识</span>
-                      {provider === "ollama" &&
-                        aiConfig.detected_local_models &&
-                        aiConfig.detected_local_models.length > 0 && (
-                          <span className="text-[#141416] font-medium">
-                            本机已检测 {aiConfig.detected_local_models.length} 个模型
-                          </span>
-                        )}
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {(provider === "ollama" &&
-                      aiConfig.detected_local_models &&
-                      aiConfig.detected_local_models.length > 0
-                        ? Array.from(
-                            new Set([
-                              ...aiConfig.detected_local_models,
-                              ...activePreset.suggestedModels,
-                            ])
-                          )
-                        : activePreset.suggestedModels
-                      ).map((m) => (
+                      {activePreset.suggestedModels.map((m) => (
                         <button
                           key={m}
                           type="button"
@@ -564,7 +547,7 @@ export function AiAdvisorDrawer({
 
               {probeBanner && (
                 <div
-                  className={`rounded-[16px] px-3.5 py-2.5 text-[11px] leading-relaxed border ${
+                  className={`rounded-ios-md px-3.5 py-2.5 text-[11px] leading-relaxed border ${
                     probeBanner.ok
                       ? "bg-[#141416] border-[#141416] text-white"
                       : "bg-[#F4F4F5] border-black/[0.08] text-zinc-700"

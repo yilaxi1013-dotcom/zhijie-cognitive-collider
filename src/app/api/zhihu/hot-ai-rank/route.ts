@@ -92,6 +92,7 @@ export async function POST() {
       modelName: user.aiModelName,
       baseUrl: user.aiBaseUrl,
       apiKey: user.aiApiKey,
+      zhihuToken: user.zhihuApiToken,
     },
     {
       jsonSchema: AI_RANK_SCHEMA,
