@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowUpRight,
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { NumberTicker, PixelLedSwitch } from "./MotionPrimitives";
 import { useAppTheme } from "./ThemeContext";
+import { ThreeEarthGlobe } from "./ThreeEarthGlobe";
 
 export interface GeoDigestInputItem {
   id: string;
@@ -220,468 +221,6 @@ function inferGeo(text: string, fallbackIdx: number): { geo: GeoCitySpec; emoji:
   return defaults[fallbackIdx % defaults.length];
 }
 
-/**
- * 确定性大陆点云（涵盖欧亚、东亚、北美、欧洲、澳洲核心轮廓）
- */
-function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright: boolean; size: number }> {
-  const pts: Array<{ x: number; y: number; z: number; bright: boolean; size: number }> = [];
-  const regions: Array<[number, number, number, number, number]> = [
-    [18, 45, 96, 128, 0.92],
-    [30, 44, 126, 144, 0.78],
-    [6, 30, 68, 106, 0.84],
-    [-8, 10, 96, 134, 0.52],
-    [36, 62, -10, 38, 0.88],
-    [44, 68, 34, 136, 0.62],
-    [14, 37, -14, 60, 0.66],
-    [-34, 14, 10, 44, 0.6],
-    [24, 58, -126, -68, 0.86],
-    [-46, 12, -80, -35, 0.62],
-    [-38, -12, 114, 154, 0.68],
-  ];
-
-  let seed = 42197;
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-
-  for (let lat = -72; lat <= 72; lat += 4.5) {
-    const cosLat = Math.cos((lat * Math.PI) / 180);
-    const stepLon = Math.max(4.5, Math.round(5.5 / Math.max(0.24, cosLat)));
-    for (let lon = -180; lon < 180; lon += stepLon) {
-      let inLand = false;
-      let highDensity = false;
-      for (const [la1, la2, lo1, lo2, dens] of regions) {
-        if (lat >= la1 && lat <= la2 && lon >= lo1 && lon <= lo2) {
-          if (rand() < dens) {
-            inLand = true;
-            if (dens > 0.78 && rand() < 0.28) highDensity = true;
-          }
-          break;
-        }
-      }
-      if (!inLand && rand() > 0.035) continue;
-
-      const jLat = lat + (rand() - 0.5) * 2.2;
-      const jLon = lon + (rand() - 0.5) * 2.4;
-      const phi = ((90 - jLat) * Math.PI) / 180;
-      const theta = ((jLon + 180) * Math.PI) / 180;
-      pts.push({
-        x: -Math.sin(phi) * Math.cos(theta),
-        y: Math.cos(phi),
-        z: Math.sin(phi) * Math.sin(theta),
-        bright: highDensity,
-        size: highDensity ? 1.15 : 0.72,
-      });
-    }
-  }
-
-  const hubs: Array<[number, number, number]> = [
-    [39.9, 116.4, 24],
-    [30.3, 120.2, 22],
-    [22.5, 114.1, 22],
-    [35.7, 139.7, 20],
-    [1.3, 103.8, 16],
-    [28.6, 77.2, 18],
-    [51.5, -0.1, 22],
-    [48.8, 2.3, 22],
-    [48.1, 11.6, 18],
-    [37.7, -122.4, 24],
-    [40.7, -74.0, 24],
-  ];
-  for (const [hLat, hLon, count] of hubs) {
-    for (let k = 0; k < count; k++) {
-      const lat = hLat + (rand() - 0.5) * 6.0;
-      const lon = hLon + (rand() - 0.5) * 7.8;
-      const phi = ((90 - lat) * Math.PI) / 180;
-      const theta = ((lon + 180) * Math.PI) / 180;
-      pts.push({
-        x: -Math.sin(phi) * Math.cos(theta),
-        y: Math.cos(phi),
-        z: Math.sin(phi) * Math.sin(theta),
-        bright: true,
-        size: 0.9 + rand() * 0.78,
-      });
-    }
-  }
-  return pts;
-}
-
-function latLonToVec3(lat: number, lon: number): { x: number; y: number; z: number } {
-  const phi = ((90 - lat) * Math.PI) / 180;
-  const theta = ((lon + 180) * Math.PI) / 180;
-  return {
-    x: -Math.sin(phi) * Math.cos(theta),
-    y: Math.cos(phi),
-    z: Math.sin(phi) * Math.sin(theta),
-  };
-}
-
-function rotatePoint(
-  p: { x: number; y: number; z: number },
-  rotY: number,
-  rotX: number
-): { x: number; y: number; z: number } {
-  const cosY = Math.cos(rotY);
-  const sinY = Math.sin(rotY);
-  const x1 = p.x * cosY + p.z * sinY;
-  const z1 = -p.x * sinY + p.z * cosY;
-
-  const cosX = Math.cos(rotX);
-  const sinX = Math.sin(rotX);
-  const y2 = p.y * cosX - z1 * sinX;
-  const z2 = p.y * sinX + z1 * cosX;
-
-  return { x: x1, y: y2, z: z2 };
-}
-
-/**
- * 60fps 2x Retina 全球地理知识地球仪（点哪条知识，地球精准飞转到发布/发生城市，点亮脉冲坐标与跨洲弧线！）
- */
-function InteractiveGeoGlobeCanvas({
-  entries,
-  activeEntryId,
-  zoom,
-  resetSignal,
-  restrainedNight,
-}: {
-  entries: GeoDigestEntry[];
-  activeEntryId: string;
-  zoom: number;
-  resetSignal: number;
-  restrainedNight: boolean;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const earthPoints = useMemo(() => buildEarthPointCloud(), []);
-
-  const activeEntry = entries.find((e) => e.id === activeEntryId) ?? entries[0];
-
-  const calcAnchorFor = (lat: number, lon: number) => {
-    // 精准数学公式：rotY = -(lon + 90)° 让经度 lon 居球体正中央！
-    const y = -((lon + 90) * Math.PI) / 180;
-    const x = Math.max(-0.45, Math.min(0.62, (lat * Math.PI) / 180 * 0.78));
-    return { y, x };
-  };
-
-  const initialAnchor = calcAnchorFor(activeEntry?.lat ?? 30.27, activeEntry?.lon ?? 120.15);
-  const rotYRef = useRef(initialAnchor.y);
-  const rotXRef = useRef(initialAnchor.x);
-  const anchorRotRef = useRef(initialAnchor);
-  const manualFreeRef = useRef(false);
-  const velYRef = useRef(0);
-  const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
-    active: false,
-    lastX: 0,
-    lastY: 0,
-  });
-  const zoomRef = useRef(zoom);
-  zoomRef.current = zoom;
-
-  useEffect(() => {
-    if (!activeEntry) return;
-    manualFreeRef.current = false;
-    velYRef.current = 0;
-    const target = calcAnchorFor(activeEntry.lat, activeEntry.lon);
-    // 选择最短旋转弧度，避免地球多转半圈
-    let diff = target.y - rotYRef.current;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    anchorRotRef.current = { y: rotYRef.current + diff, x: target.x };
-  }, [activeEntry?.id, activeEntry?.lat, activeEntry?.lon, resetSignal]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let rafId = 0;
-    let time = 0;
-
-    // 柔和黑夜配色 vs 白天鲜活高能配色
-    const activeArcColor = restrainedNight ? "#9BB2CE" : "#60A5FA";
-    const activeArcGlow = restrainedNight ? "rgba(155, 178, 206, 0.55)" : "rgba(59, 130, 246, 0.9)";
-    const activeBeaconColor = restrainedNight ? "#C7B299" : "#FB7185";
-    const secondaryBeaconColor = restrainedNight ? "#83A89A" : "#34D399";
-    const cityStarColor = restrainedNight ? "226, 224, 212" : "254, 240, 138";
-    const landDotColor = restrainedNight ? "172, 184, 202" : "186, 210, 245";
-
-    const render = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = canvas.clientWidth || 330;
-      const height = canvas.clientHeight || 208;
-      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-      }
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
-
-      time += 0.014;
-      if (!dragRef.current.active) {
-        if (manualFreeRef.current) {
-          rotYRef.current += velYRef.current;
-          velYRef.current *= 0.94;
-          if (Math.abs(velYRef.current) < 0.0006) velYRef.current = 0.0006;
-        } else {
-          const desiredY = anchorRotRef.current.y + Math.sin(time * 0.34) * 0.12;
-          const desiredX = anchorRotRef.current.x + Math.cos(time * 0.24) * 0.03;
-          rotYRef.current += (desiredY - rotYRef.current) * 0.085;
-          rotXRef.current += (desiredX - rotXRef.current) * 0.085;
-        }
-      }
-
-      const cx = width / 2;
-      const cy = height / 2 + 2;
-      const radius = Math.min(width, height) * 0.44 * zoomRef.current;
-
-      // 1. 球体大气辉光
-      const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.74, cx, cy, radius * 1.26);
-      outerHalo.addColorStop(
-        0,
-        restrainedNight ? "rgba(148, 163, 184, 0.14)" : "rgba(59, 130, 246, 0.26)"
-      );
-      outerHalo.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = outerHalo;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.26, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 2. 暗黑球体本底
-      const sphereGrad = ctx.createRadialGradient(
-        cx - radius * 0.28,
-        cy - radius * 0.32,
-        radius * 0.08,
-        cx,
-        cy,
-        radius
-      );
-      sphereGrad.addColorStop(0, restrainedNight ? "#222631" : "#28334E");
-      sphereGrad.addColorStop(0.58, restrainedNight ? "#12151C" : "#141A2C");
-      sphereGrad.addColorStop(1, "#080A0F");
-      ctx.fillStyle = sphereGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = restrainedNight
-        ? "rgba(203, 213, 225, 0.16)"
-        : "rgba(147, 197, 253, 0.28)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // 3. 经纬线与陆地星光点云
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.clip();
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
-      ctx.lineWidth = 0.7;
-      for (let lat = -45; lat <= 45; lat += 30) {
-        ctx.beginPath();
-        let started = false;
-        for (let lon = -180; lon <= 180; lon += 10) {
-          const r = rotatePoint(latLonToVec3(lat, lon), rotYRef.current, rotXRef.current);
-          if (r.z > -0.05) {
-            const px = cx + r.x * radius;
-            const py = cy - r.y * radius;
-            if (!started) {
-              ctx.moveTo(px, py);
-              started = true;
-            } else {
-              ctx.lineTo(px, py);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-      }
-
-      for (let i = 0; i < earthPoints.length; i++) {
-        const pt = earthPoints[i];
-        const r = rotatePoint(pt, rotYRef.current, rotXRef.current);
-        if (r.z < -0.12) continue;
-        const px = cx + r.x * radius;
-        const py = cy - r.y * radius;
-        const depth = Math.max(0, (r.z + 0.12) / 1.12);
-
-        if (pt.bright) {
-          const twinkle = 0.8 + 0.2 * Math.sin(time * 2.2 + i);
-          ctx.fillStyle = `rgba(${cityStarColor}, ${(0.46 + depth * 0.48) * twinkle})`;
-          ctx.beginPath();
-          ctx.arc(px, py, pt.size * (0.74 + depth * 0.54), 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = `rgba(${landDotColor}, ${0.2 + depth * 0.38})`;
-          ctx.beginPath();
-          ctx.arc(px, py, pt.size * (0.68 + depth * 0.45), 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-
-      // 4. 从当前选中知识城市向其他情报节点连出高空弧线
-      const focusItem = entries.find((e) => e.id === activeEntryId) ?? entries[0];
-      if (focusItem) {
-        const peers = entries.filter((e) => e.id !== focusItem.id).slice(0, 3);
-        const vFrom = latLonToVec3(focusItem.lat, focusItem.lon);
-        peers.forEach((peer, pIdx) => {
-          const vTo = latLonToVec3(peer.lat, peer.lon);
-          const steps = 32;
-          const projected: Array<{ x: number; y: number; z: number }> = [];
-          for (let s = 0; s <= steps; s++) {
-            const t = s / steps;
-            const ix = vFrom.x * (1 - t) + vTo.x * t;
-            const iy = vFrom.y * (1 - t) + vTo.y * t;
-            const iz = vFrom.z * (1 - t) + vTo.z * t;
-            const len = Math.hypot(ix, iy, iz) || 1;
-            const lift = 1 + Math.sin(t * Math.PI) * 0.3;
-            const r = rotatePoint(
-              { x: (ix / len) * lift, y: (iy / len) * lift, z: (iz / len) * lift },
-              rotYRef.current,
-              rotXRef.current
-            );
-            projected.push({ x: cx + r.x * radius, y: cy - r.y * radius, z: r.z });
-          }
-
-          ctx.save();
-          ctx.lineCap = "round";
-          ctx.shadowColor = activeArcGlow;
-          ctx.shadowBlur = restrainedNight ? 8 : 14;
-          ctx.strokeStyle = pIdx === 0 ? activeBeaconColor : activeArcColor;
-          ctx.lineWidth = pIdx === 0 ? 1.9 : 1.35;
-          ctx.globalAlpha = pIdx === 0 ? 0.92 : 0.6;
-          ctx.beginPath();
-          let down = false;
-          for (const p of projected) {
-            if (p.z > -0.15) {
-              if (!down) {
-                ctx.moveTo(p.x, p.y);
-                down = true;
-              } else {
-                ctx.lineTo(p.x, p.y);
-              }
-            } else {
-              down = false;
-            }
-          }
-          ctx.stroke();
-
-          const pulseT = (time * 0.4 + pIdx * 0.31) % 1;
-          const pt = projected[Math.min(steps - 1, Math.floor(pulseT * steps))];
-          if (pt && pt.z > -0.05) {
-            ctx.fillStyle = "#FFFFFF";
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        });
-      }
-
-      // 5. 标注所有可见知识发生地坐标点（当前选中城市高亮声呐脉冲！）
-      const uniqueCities = new Map<string, { entry: GeoDigestEntry; isFocused: boolean }>();
-      entries.forEach((e) => {
-        const prev = uniqueCities.get(e.city);
-        const isFocused = e.id === activeEntryId;
-        if (!prev || isFocused) uniqueCities.set(e.city, { entry: e, isFocused });
-      });
-
-      let idx = 0;
-      uniqueCities.forEach(({ entry, isFocused }) => {
-        idx++;
-        const r = rotatePoint(latLonToVec3(entry.lat, entry.lon), rotYRef.current, rotXRef.current);
-        if (r.z < 0.06) return;
-
-        const px = cx + r.x * radius;
-        const py = cy - r.y * radius;
-        const alpha = Math.min(1, (r.z - 0.06) / 0.4);
-        const ripple = (time * 0.85 + idx * 0.23) % 1;
-        const dotColor = isFocused ? activeBeaconColor : secondaryBeaconColor;
-
-        ctx.save();
-        ctx.globalAlpha = alpha * (1 - ripple) * (isFocused ? 0.85 : 0.5);
-        ctx.strokeStyle = dotColor;
-        ctx.lineWidth = isFocused ? 1.4 : 1;
-        ctx.beginPath();
-        ctx.arc(px, py, (isFocused ? 5 : 3.5) + ripple * (isFocused ? 18 : 11), 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = dotColor;
-        ctx.beginPath();
-        ctx.arc(px, py, isFocused ? 4 : 2.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (isFocused || r.z > 0.35) {
-          const label = `${entry.emoji} ${entry.city}`;
-          ctx.font = isFocused ? "600 10px sans-serif" : "500 9px sans-serif";
-          const tw = ctx.measureText(label).width;
-          const bw = tw + 12;
-          const bh = 17;
-          const bx = px - bw / 2;
-          const by = py - 24;
-          ctx.fillStyle = isFocused ? "rgba(12, 14, 20, 0.9)" : "rgba(12, 14, 20, 0.68)";
-          ctx.strokeStyle = isFocused ? dotColor : "rgba(255,255,255,0.18)";
-          ctx.lineWidth = isFocused ? 1.1 : 0.7;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, bw, bh, 8.5);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = "#FFFFFF";
-          ctx.textAlign = "center";
-          ctx.fillText(label, px, by + 11.8);
-        }
-        ctx.restore();
-      });
-
-      ctx.restore();
-      rafId = requestAnimationFrame(render);
-    };
-
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
-  }, [earthPoints, entries, activeEntryId, restrainedNight]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      onPointerDown={(e) => {
-        manualFreeRef.current = true;
-        dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
-        (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        if (!dragRef.current.active) return;
-        const dx = e.clientX - dragRef.current.lastX;
-        const dy = e.clientY - dragRef.current.lastY;
-        dragRef.current.lastX = e.clientX;
-        dragRef.current.lastY = e.clientY;
-        rotYRef.current += dx * 0.008;
-        rotXRef.current = Math.max(-0.82, Math.min(0.82, rotXRef.current + dy * 0.007));
-        velYRef.current = dx * 0.003;
-      }}
-      onPointerUp={(e) => {
-        dragRef.current.active = false;
-        try {
-          (e.currentTarget as HTMLCanvasElement).releasePointerCapture(e.pointerId);
-        } catch {
-          // ignore
-        }
-      }}
-      onPointerCancel={() => {
-        dragRef.current.active = false;
-      }}
-      className="w-full h-[204px] cursor-grab active:cursor-grabbing touch-none select-none block"
-      aria-label="3D 全球地理知识日报地球仪"
-    />
-  );
-}
 
 const CHANNEL_STORAGE_KEY = "zhijie_globe_channel_v1";
 
@@ -968,11 +507,25 @@ export function CognitiveColliderGlobe({
               </div>
             )}
 
-            {/* 嵌装 3D 光学地球舱（白天模式像嵌入白瓷机身内的深邃徕卡光学镜窗！） */}
-            <div className="relative rounded-[22px] bg-[#090B10] overflow-hidden border border-white/[0.08] keep-dark">
+            {/* Three.js 昼夜双版实景 3D 地球舱（白天：NASA Blue Marble + 飘逸云层 + 晴空氛围；黑夜：NASA 夜景 + 克制月光银） */}
+            <div
+              className={`relative rounded-[22px] overflow-hidden border transition-colors duration-300 ${
+                isDark
+                  ? "bg-gradient-to-b from-[#090B10] via-[#0B0E16] to-[#08090C] border-white/[0.08] keep-dark"
+                  : "bg-gradient-to-b from-[#D4E7FF] via-[#E8F3FF] to-[#F4F9FF] border-[#93C5FD]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+              }`}
+            >
               <div className="pointer-events-none absolute top-2.5 left-3 z-20 flex items-center gap-1.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#0D1018]/90 border border-white/15 text-[10px] font-mono font-medium text-white shadow-sm inline-flex items-center gap-1">
-                  <MapPin className="w-2.5 h-2.5 text-[#93C5FD]" />
+                <span
+                  className={`px-2.5 py-0.5 rounded-full border text-[10px] font-mono font-semibold shadow-sm inline-flex items-center gap-1 ${
+                    isDark
+                      ? "bg-[#0D1018]/90 border-white/15 text-white"
+                      : "bg-white/95 border-[#2563EB]/20 text-[#0E1016]"
+                  }`}
+                >
+                  <MapPin
+                    className={`w-2.5 h-2.5 ${isDark ? "text-[#93C5FD]" : "text-[#2563EB]"}`}
+                  />
                   <span>
                     {activeEntry?.city} · {activeEntry?.country}
                   </span>
@@ -982,8 +535,12 @@ export function CognitiveColliderGlobe({
               <div className="absolute top-2.5 right-2.5 z-20 flex flex-col gap-1">
                 <button
                   type="button"
-                  onClick={() => setZoom((z) => Math.min(1.22, Number((z + 0.1).toFixed(2))))}
-                  className="w-6 h-6 rounded-full bg-[#0D1018]/85 hover:bg-[#1B2030] border border-white/15 flex items-center justify-center text-white/90 tactile-press"
+                  onClick={() => setZoom((z) => Math.min(1.24, Number((z + 0.1).toFixed(2))))}
+                  className={`w-6 h-6 rounded-full border flex items-center justify-center tactile-press transition ${
+                    isDark
+                      ? "bg-[#0D1018]/85 hover:bg-[#1B2030] border-white/15 text-white/90"
+                      : "bg-white/95 hover:bg-white border-black/10 text-[#0E1016] shadow-sm"
+                  }`}
                   aria-label="放大"
                 >
                   <Plus className="w-3 h-3" />
@@ -991,7 +548,11 @@ export function CognitiveColliderGlobe({
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.84, Number((z - 0.1).toFixed(2))))}
-                  className="w-6 h-6 rounded-full bg-[#0D1018]/85 hover:bg-[#1B2030] border border-white/15 flex items-center justify-center text-white/90 tactile-press"
+                  className={`w-6 h-6 rounded-full border flex items-center justify-center tactile-press transition ${
+                    isDark
+                      ? "bg-[#0D1018]/85 hover:bg-[#1B2030] border-white/15 text-white/90"
+                      : "bg-white/95 hover:bg-white border-black/10 text-[#0E1016] shadow-sm"
+                  }`}
                   aria-label="缩小"
                 >
                   <Minus className="w-3 h-3" />
@@ -1002,19 +563,31 @@ export function CognitiveColliderGlobe({
                     setZoom(1);
                     setResetTick((t) => t + 1);
                   }}
-                  className="w-6 h-6 rounded-full bg-[#0D1018]/85 hover:bg-[#1B2030] border border-white/15 flex items-center justify-center text-white/90 tactile-press"
+                  className={`w-6 h-6 rounded-full border flex items-center justify-center tactile-press transition ${
+                    isDark
+                      ? "bg-[#0D1018]/85 hover:bg-[#1B2030] border-white/15 text-white/90"
+                      : "bg-white/95 hover:bg-white border-black/10 text-[#0E1016] shadow-sm"
+                  }`}
                   aria-label="归位"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                 </button>
               </div>
 
-              <InteractiveGeoGlobeCanvas
-                entries={visibleEntries}
-                activeEntryId={activeEntry?.id ?? ""}
+              <ThreeEarthGlobe
+                markers={visibleEntries.slice(0, 8).map((e) => ({
+                  id: e.id,
+                  city: e.city,
+                  country: e.country,
+                  emoji: e.emoji,
+                  lat: e.lat,
+                  lon: e.lon,
+                }))}
+                activeId={activeEntry?.id ?? ""}
+                onSelect={(id) => setActiveEntryId(id)}
                 zoom={zoom}
-                resetSignal={resetTick}
-                restrainedNight={isDark}
+                resetTick={resetTick}
+                isDark={isDark}
               />
             </div>
 

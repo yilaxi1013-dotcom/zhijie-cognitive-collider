@@ -161,7 +161,14 @@ export function CognitivePassportPanel({
     try {
       const res = await fetch("/api/account", { method: "DELETE" });
       if (res.ok) {
-        onToast("已重置本地认知档案");
+        try {
+          window.localStorage.removeItem("zhijie_tutorial_done_v2");
+          window.localStorage.removeItem("zhijie_tutorial_done_v1");
+          window.localStorage.removeItem("zhijie_globe_channel_v1");
+        } catch {
+          // ignore
+        }
+        onToast("已重置本地认知档案与新手引导");
         window.location.href = "/";
       }
     } finally {
