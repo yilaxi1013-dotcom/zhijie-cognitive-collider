@@ -823,7 +823,9 @@ export function WatchOwlApp() {
                   type="button"
                   onClick={() => openAiDrawer("chat")}
                   className={`relative w-9 h-9 rounded-full flex items-center justify-center tactile-press ${
-                    isDark ? "liquid-glass-pill" : "crystal-orb"
+                    isDark
+                      ? "bg-[#191D28] border border-white/15 shadow-sm"
+                      : "bg-gradient-to-br from-[#23293A] to-[#121520] border border-black/15 shadow-[0_6px_14px_-6px_rgba(15,23,42,0.45)]"
                   }`}
                   title="看山 AI 参谋"
                   aria-label="看山 AI 参谋"
@@ -947,8 +949,10 @@ export function WatchOwlApp() {
                           <button
                             type="button"
                             onClick={() => openAiDrawer("chat")}
-                            className={`relative w-10 h-10 rounded-full flex items-center justify-center overflow-visible tactile-press group ${
-                              isDark ? "liquid-glass-pill" : "crystal-orb"
+                            className={`relative w-10 h-10 rounded-full flex items-center justify-center tactile-press group ${
+                              isDark
+                                ? "bg-[#191D28] border border-white/15 shadow-sm"
+                                : "bg-gradient-to-br from-[#23293A] to-[#121520] border border-black/15 shadow-[0_8px_18px_-6px_rgba(15,23,42,0.45)]"
                             }`}
                             title="问刘看山 AI 参谋"
                             aria-label="问刘看山 AI 参谋"
@@ -956,7 +960,7 @@ export function WatchOwlApp() {
                             <img
                               src="/images/kanshan-hero.png"
                               alt="刘看山 AI"
-                              className="w-8 h-8 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.35)] group-hover:scale-110 transition-transform"
+                              className="w-8 h-8 object-contain group-hover:scale-110 transition-transform"
                             />
                             <span
                               className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 ${

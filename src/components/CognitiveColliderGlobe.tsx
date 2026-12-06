@@ -969,11 +969,13 @@ export function CognitiveColliderGlobe({
             )}
 
             {/* 嵌装 3D 光学地球舱（白天模式像嵌入白瓷机身内的深邃徕卡光学镜窗！） */}
-            <div className="relative rounded-[22px] bg-[#090B10] overflow-hidden border border-white/[0.08]">
-              <div className="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full bg-white/[0.1] backdrop-blur-md text-[10px] font-mono text-white/90 inline-flex items-center gap-1">
-                  <MapPin className="w-2.5 h-2.5" />
-                  {activeEntry?.city} · {activeEntry?.country}
+            <div className="relative rounded-[22px] bg-[#090B10] overflow-hidden border border-white/[0.08] keep-dark">
+              <div className="pointer-events-none absolute top-2.5 left-3 z-20 flex items-center gap-1.5">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#0D1018]/90 border border-white/15 text-[10px] font-mono font-medium text-white shadow-sm inline-flex items-center gap-1">
+                  <MapPin className="w-2.5 h-2.5 text-[#93C5FD]" />
+                  <span>
+                    {activeEntry?.city} · {activeEntry?.country}
+                  </span>
                 </span>
               </div>
 
@@ -981,7 +983,7 @@ export function CognitiveColliderGlobe({
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.min(1.22, Number((z + 0.1).toFixed(2))))}
-                  className="w-6 h-6 rounded-full bg-white/[0.1] hover:bg-white/[0.2] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/85 tactile-press"
+                  className="w-6 h-6 rounded-full bg-[#0D1018]/85 hover:bg-[#1B2030] border border-white/15 flex items-center justify-center text-white/90 tactile-press"
                   aria-label="放大"
                 >
                   <Plus className="w-3 h-3" />
@@ -989,7 +991,7 @@ export function CognitiveColliderGlobe({
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(0.84, Number((z - 0.1).toFixed(2))))}
-                  className="w-6 h-6 rounded-full bg-white/[0.1] hover:bg-white/[0.2] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/85 tactile-press"
+                  className="w-6 h-6 rounded-full bg-[#0D1018]/85 hover:bg-[#1B2030] border border-white/15 flex items-center justify-center text-white/90 tactile-press"
                   aria-label="缩小"
                 >
                   <Minus className="w-3 h-3" />
@@ -1000,7 +1002,7 @@ export function CognitiveColliderGlobe({
                     setZoom(1);
                     setResetTick((t) => t + 1);
                   }}
-                  className="w-6 h-6 rounded-full bg-white/[0.1] hover:bg-white/[0.2] border border-white/10 backdrop-blur-md flex items-center justify-center text-white/85 tactile-press"
+                  className="w-6 h-6 rounded-full bg-[#0D1018]/85 hover:bg-[#1B2030] border border-white/15 flex items-center justify-center text-white/90 tactile-press"
                   aria-label="归位"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />

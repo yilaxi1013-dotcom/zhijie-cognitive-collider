@@ -237,8 +237,10 @@ export function OnboardingTour({
               <button
                 type="button"
                 onClick={() => onEnterApp(false, pickedChannel)}
-                className={`w-full py-1.5 text-[11.5px] font-medium transition ${
-                  isDark ? "text-white/45 hover:text-white" : "text-[#646B7A] hover:text-[#0E1016]"
+                className={`w-full py-1.5 rounded-full text-[11.5px] font-medium transition ${
+                  isDark
+                    ? "text-white/65 hover:text-white hover:bg-white/[0.06]"
+                    : "text-[#374151] hover:text-[#0E1016] hover:bg-black/[0.04]"
                 }`}
               >
                 跳过教学，直接开始使用
