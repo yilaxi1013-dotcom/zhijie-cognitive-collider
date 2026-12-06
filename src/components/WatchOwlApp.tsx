@@ -58,7 +58,7 @@ import { CognitivePassportPanel, type TokenLogView } from "./CognitivePassportPa
 import { CognitiveStarMap } from "./CognitiveStarMap";
 import { SilkWavePattern } from "./Instruments";
 import { LuxeDock, type LuxeTabId } from "./LuxeDock";
-import { SpotlightCard } from "./MotionPrimitives";
+import { SpotlightCard, StackedColorDeck } from "./MotionPrimitives";
 import { RoundtableTheaterDrawer } from "./RoundtableTheaterDrawer";
 import { ZhiJieMark } from "./ZhiJieMark";
 
@@ -268,6 +268,7 @@ export function WatchOwlApp() {
   const [todayDateLabel, setTodayDateLabel] = useState("今日");
   const [installPrompt, setInstallPrompt] = useState<{ prompt: () => Promise<void> } | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
+  const feedSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -702,29 +703,30 @@ export function WatchOwlApp() {
             </span>
           </div>
 
-          {/* 非首页深空玻璃顶栏 */}
+          {/* 非首页极简顶栏 */}
           {tab !== "briefing" && (
-            <header className="px-5 pt-2.5 pb-2 flex items-center justify-between shrink-0 z-20">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center shrink-0">
-                  <ZhiJieMark className="w-4 h-4" inverted />
-                </div>
-                <div className="min-w-0 leading-tight">
-                  <div className="text-[14px] font-semibold tracking-[-0.02em] text-white truncate">
-                    知界 <span className="font-normal text-white/45 text-[10.5px] ml-1 font-mono">ZHIJIE</span>
-                  </div>
-                </div>
+            <header className="px-5 pt-2 pb-1 flex items-center justify-between shrink-0 z-20">
+              <div className="flex items-center gap-2 min-w-0">
+                <ZhiJieMark className="w-5 h-5 shrink-0" inverted />
+                <span className="text-[13.5px] font-bold tracking-[-0.02em] text-white/90">
+                  知界
+                </span>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => openAiDrawer("chat")}
-                  className="h-8 px-3 rounded-full crystal-orb inline-flex items-center gap-1 text-[11px] font-medium text-white tactile-press"
-                  title="打开 AI 参谋室"
+                  className="relative w-9 h-9 rounded-full liquid-glass-pill flex items-center justify-center tactile-press"
+                  title="看山 AI 参谋"
+                  aria-label="看山 AI 参谋"
                 >
-                  <Sparkles className="w-3 h-3 text-[#60A5FA]" />
-                  <span>AI</span>
+                  <img
+                    src="/images/kanshan-hero.png"
+                    alt="刘看山 AI"
+                    className="w-7 h-7 object-contain"
+                  />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#6EE7A8] border border-[#06070A]" />
                 </button>
                 {installPrompt && (
                   <button
@@ -786,26 +788,16 @@ export function WatchOwlApp() {
               </div>
             ) : (
               <div>
-                {/* ================= TAB 1: 知界 · 深空极光 Bento 重排主页 ================= */}
+                {/* ================= TAB 1: 知界 · 极简高互动混合排版主页 ================= */}
                 <div className={tab === "briefing" ? "block" : "hidden"}>
                   <div className="space-y-4">
-                    {/* 1. 无缝一体化极光顶栏 + 智能搜索舱 + 3 枚色彩语义 Bento 快捷卡 */}
+                    {/* 1. 极简无废话顶栏 + 发光搜索舱 */}
                     <section className="space-y-3">
                       <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => openAiDrawer("model")}
-                            className="inline-flex items-center gap-1.5 text-[10.5px] text-[#93C5FD]/85 hover:text-white transition truncate"
-                            title="点击切换 AI 云端引擎"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
-                            <span>
-                              {greetingText}，{state.user.nickname} · {state.ai_config.effective_provider || "知乎云端 AI"}
-                            </span>
-                          </button>
-                          <h1 className="text-[22px] font-semibold leading-[1.22] tracking-[-0.025em] mt-0.5 bg-gradient-to-r from-white via-[#E2E8F0] to-[#93C5FD] bg-clip-text text-transparent">
-                            发现真相，先看反面
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ZhiJieMark className="w-6 h-6 shrink-0" inverted />
+                          <h1 className="text-[20px] font-bold leading-none tracking-[-0.03em] text-white">
+                            知界
                           </h1>
                         </div>
 
@@ -813,26 +805,36 @@ export function WatchOwlApp() {
                           <button
                             type="button"
                             onClick={() => openAiDrawer("chat")}
-                            className="w-9 h-9 rounded-full crystal-orb flex items-center justify-center text-[#93C5FD] hover:text-white tactile-press"
-                            title="AI 参谋室"
-                            aria-label="AI 参谋室"
+                            className="relative w-10 h-10 rounded-full liquid-glass-pill flex items-center justify-center overflow-visible tactile-press group"
+                            title="问刘看山 AI 参谋"
+                            aria-label="问刘看山 AI 参谋"
                           >
-                            <Sparkles className="w-4 h-4" />
+                            <img
+                              src="/images/kanshan-hero.png"
+                              alt="刘看山 AI"
+                              className="w-8 h-8 object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)] group-hover:scale-110 transition-transform"
+                            />
+                            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#6EE7A8] border-2 border-[#06070A]" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => setTab("passport")}
-                            className="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center tactile-press"
-                            title="个人认知护照"
+                            onClick={() => setShowRadarsDrawer((v) => !v)}
+                            className={`w-9 h-9 rounded-full flex items-center justify-center tactile-press transition ${
+                              showRadarsDrawer
+                                ? "bg-white text-[#06070A]"
+                                : "crystal-orb text-white/80 hover:text-white"
+                            }`}
+                            title="信源雷达"
+                            aria-label="信源雷达"
                           >
-                            <ZhiJieMark className="w-5 h-5" inverted />
+                            <LayoutGrid className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
 
                       {/* 发光毛玻璃搜索舱 */}
-                      <div className="h-12 rounded-[18px] bg-[#161B29]/90 backdrop-blur-2xl border border-white/[0.12] px-3.5 flex items-center gap-2 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.12)] focus-within:border-[#60A5FA]/50 transition-colors">
-                        <Search className="w-4 h-4 text-[#60A5FA] shrink-0" />
+                      <div className="h-11 rounded-full bg-[#12151E] border border-white/[0.12] pl-3.5 pr-1.5 flex items-center gap-2 shadow-[0_12px_28px_-12px_rgba(0,0,0,0.75)] focus-within:border-[#6EE7A8]/55 transition-colors">
+                        <Search className="w-4 h-4 text-white/45 shrink-0" />
                         <input
                           value={topicQuery}
                           onChange={(e) => setTopicQuery(e.target.value)}
@@ -844,10 +846,10 @@ export function WatchOwlApp() {
                               });
                             }
                           }}
-                          placeholder="输入任意议题，立即三方对撞拆坑..."
+                          placeholder="输入议题，直接三方对撞..."
                           className="flex-1 min-w-0 bg-transparent text-[12.5px] text-white placeholder:text-white/40 focus:outline-none"
                         />
-                        {topicQuery.trim().length >= 2 ? (
+                        {topicQuery.trim().length >= 2 && (
                           <button
                             type="button"
                             disabled={Boolean(collidingTopic)}
@@ -857,92 +859,11 @@ export function WatchOwlApp() {
                                 source_type: "custom_query",
                               })
                             }
-                            className="px-3.5 py-1.5 rounded-full apple-white-cta text-[11px] font-semibold shrink-0 tactile-press disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-full bg-[#6EE7A8] text-[#06070A] text-[11px] font-bold shrink-0 tactile-press disabled:opacity-50"
                           >
                             对撞
                           </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setShowRadarsDrawer((v) => !v)}
-                            className={`w-8 h-8 rounded-[12px] flex items-center justify-center shrink-0 tactile-press transition ${
-                              showRadarsDrawer
-                                ? "bg-white text-[#090B12]"
-                                : "bg-white/10 text-white/80 hover:bg-white/20"
-                            }`}
-                            title="雷达与过滤管理"
-                          >
-                            <LayoutGrid className="w-3.5 h-3.5" />
-                          </button>
                         )}
-                      </div>
-
-                      {/* 3 列色彩语义 Bento 快捷入口（一眼想点、零枯燥灰条！） */}
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQuickExplorePrompt(
-                              "我想系统提升服装搭配和日常审美，请区分国内平台（知乎/B站/小红书）和国外平台（YouTube/Pinterest/Instagram），给我推荐高口碑不恰饭的国内外博主、穿搭工具软件与避坑建议。"
-                            );
-                            setTab("blueprint");
-                          }}
-                          className="rounded-[16px] bg-gradient-to-br from-[#FB7185]/20 via-[#1A1D2B] to-[#121520] border border-[#FB7185]/25 hover:border-[#FB7185]/50 px-2.5 py-2.5 text-left space-y-1 transition tactile-press"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="w-2 h-2 rounded-full bg-[#FB7185] shadow-[0_0_8px_#FB7185]" />
-                            <span className="text-[9px] font-mono text-[#FDA4AF]/80">国内外</span>
-                          </div>
-                          <div className="text-[11.5px] font-semibold text-white leading-tight">
-                            服装搭配
-                          </div>
-                          <div className="text-[9.5px] text-white/50 truncate">宝藏博主榜</div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setQuickExplorePrompt(
-                              "我想系统学好英语口语和听力，请区分国内外平台给我推荐最靠谱的英语博主（B站/知乎 vs YouTube/Podcast）、热门学习软件排行和历年真题。"
-                            );
-                            setTab("blueprint");
-                          }}
-                          className="rounded-[16px] bg-gradient-to-br from-[#3B82F6]/25 via-[#1A1D2B] to-[#121520] border border-[#60A5FA]/25 hover:border-[#60A5FA]/50 px-2.5 py-2.5 text-left space-y-1 transition tactile-press"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="w-2 h-2 rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
-                            <span className="text-[9px] font-mono text-[#93C5FD]/80">双语</span>
-                          </div>
-                          <div className="text-[11.5px] font-semibold text-white leading-tight">
-                            英语提升
-                          </div>
-                          <div className="text-[9.5px] text-white/50 truncate">口语听力路线</div>
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={theaterStreaming || !state.zhihu_hot?.signal_items?.[0]}
-                          onClick={() => {
-                            const top = state.zhihu_hot?.signal_items?.[0];
-                            if (!top) return;
-                            void handleRunCollision({
-                              topic: top.title,
-                              source_type: "zhihu_hot",
-                              hot_excerpt: top.excerpt,
-                              hot_url: top.url,
-                            });
-                          }}
-                          className="rounded-[16px] bg-gradient-to-br from-[#34D399]/20 via-[#1A1D2B] to-[#121520] border border-[#34D399]/25 hover:border-[#34D399]/50 px-2.5 py-2.5 text-left space-y-1 transition tactile-press disabled:opacity-45"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="w-2 h-2 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
-                            <span className="text-[9px] font-mono text-[#6EE7B7]/85">TOP 1</span>
-                          </div>
-                          <div className="text-[11.5px] font-semibold text-white leading-tight">
-                            热榜秒辩
-                          </div>
-                          <div className="text-[9.5px] text-white/50 truncate">一键进圆桌</div>
-                        </button>
                       </div>
                     </section>
 
@@ -959,7 +880,7 @@ export function WatchOwlApp() {
                               setShowRadarsDrawer(false);
                               setTab("blueprint");
                             }}
-                            className="text-[11px] text-[#93C5FD] hover:text-white"
+                            className="text-[11px] text-[#6EE7A8] hover:text-white"
                           >
                             定制 ›
                           </button>
@@ -973,11 +894,11 @@ export function WatchOwlApp() {
                                 type="button"
                                 onClick={() => void handleToggleRadar(r.id, !r.enabled)}
                                 className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 ${
-                                  r.enabled ? "bg-[#3B82F6]" : "bg-white/15"
+                                  r.enabled ? "bg-[#6EE7A8]" : "bg-white/15"
                                 }`}
                               >
                                 <span
-                                  className={`block w-4 h-4 rounded-full bg-white transition-transform shadow-sm ${
+                                  className={`block w-4 h-4 rounded-full bg-[#06070A] transition-transform shadow-sm ${
                                     r.enabled ? "translate-x-4" : "translate-x-0"
                                   }`}
                                 />
@@ -1002,7 +923,7 @@ export function WatchOwlApp() {
                           <button
                             type="button"
                             onClick={() => void handleAddUrlRadar()}
-                            className="px-3 py-1.5 rounded-full apple-white-cta text-[11px] font-medium shrink-0 tactile-press"
+                            className="px-3 py-1.5 rounded-full bg-[#6EE7A8] text-[#06070A] text-[11px] font-bold shrink-0 tactile-press"
                           >
                             追踪
                           </button>
@@ -1010,7 +931,7 @@ export function WatchOwlApp() {
                       </div>
                     )}
 
-                    {/* 2. 旗舰 3D 交互「知界全球认知对撞球」（支持点击镜头飞向对应地理节点并即时预览三方论据！） */}
+                    {/* 2. 像素 LED 物理拨动开关 + 3D 全球对撞球 / 薄荷斜纹去水柱图 */}
                     <CognitiveColliderGlobe
                       mode={dialMode}
                       onModeChange={setDialMode}
@@ -1032,20 +953,98 @@ export function WatchOwlApp() {
                       hotSignalCount={hotSignalCount}
                     />
 
-                    {/* 3. 前置瑞士实体打孔「认知通票」画廊（高视觉食欲，一滑即阅核心反共识结论！） */}
+                    {/* 3. 多巴胺色彩物理叠层手风琴卡（参考图 1 下排：点卡弹簧展开真实预览，点圆钮直达功能！） */}
+                    <StackedColorDeck
+                      items={[
+                        {
+                          id: "hot-top1",
+                          title: "热榜头条秒辩",
+                          tag: "TOP 1",
+                          preview:
+                            state.zhihu_hot?.signal_items?.[0]?.title ||
+                            "实时拉取知乎热榜高价值议题，一键启动三方 AI 圆桌对撞",
+                          actionLabel: "进圆桌",
+                          tone: "lime",
+                          icon: <Zap className="w-3.5 h-3.5 stroke-[2.3]" />,
+                          disabled: theaterStreaming || !state.zhihu_hot?.signal_items?.[0],
+                          onAction: () => {
+                            const top = state.zhihu_hot?.signal_items?.[0];
+                            if (!top) return;
+                            void handleRunCollision({
+                              topic: top.title,
+                              source_type: "zhihu_hot",
+                              hot_excerpt: top.excerpt,
+                              hot_url: top.url,
+                            });
+                          },
+                        },
+                        {
+                          id: "fashion-creators",
+                          title: "服装搭配博主榜",
+                          tag: "国内外",
+                          preview:
+                            "知乎 / B站 / 小红书 × YouTube / Pinterest 高口碑不恰饭穿搭博主与工具清单",
+                          actionLabel: "去生成",
+                          tone: "coral",
+                          icon: <Flame className="w-3.5 h-3.5 stroke-[2.2]" />,
+                          onAction: () => {
+                            setQuickExplorePrompt(
+                              "我想系统提升服装搭配和日常审美，请区分国内平台（知乎/B站/小红书）和国外平台（YouTube/Pinterest/Instagram），给我推荐高口碑不恰饭的国内外博主、穿搭工具软件与避坑建议。"
+                            );
+                            setTab("blueprint");
+                          },
+                        },
+                        {
+                          id: "blue-ocean",
+                          title: "蓝海高潜好问",
+                          tag: discoverItems.length > 0 ? `${discoverItems.length} 题` : "直达",
+                          preview:
+                            discoverItems[0]?.title ||
+                            "发掘高关注低回答的知乎高潜好问题，用三方证据抢先输出深度回答",
+                          actionLabel: "看榜单",
+                          tone: "mint",
+                          icon: <Compass className="w-3.5 h-3.5 stroke-[2.2]" />,
+                          onAction: () => {
+                            setHomeViewMode("discover");
+                            if (discoverItems.length === 0 && !loadingDiscover) {
+                              void loadDiscoverQuestions(false);
+                            }
+                            feedSectionRef.current?.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            });
+                          },
+                        },
+                        {
+                          id: "english-dual",
+                          title: "英语口语与听力",
+                          tag: "双语",
+                          preview:
+                            "对照 B站/知乎 × YouTube/Podcast 宝藏英语博主、软件排行与每日打卡节奏",
+                          actionLabel: "去生成",
+                          tone: "violet",
+                          icon: <Globe className="w-3.5 h-3.5 stroke-[2.2]" />,
+                          onAction: () => {
+                            setQuickExplorePrompt(
+                              "我想系统学好英语口语和听力，请区分国内外平台给我推荐最靠谱的英语博主（B站/知乎 vs YouTube/Podcast）、热门学习软件排行和历年真题。"
+                            );
+                            setTab("blueprint");
+                          },
+                        },
+                      ]}
+                    />
+
+                    {/* 4. 瑞士实体打孔「认知通票」横滑画廊 */}
                     {state.collisions.length > 0 && (
                       <section className="space-y-2.5">
                         <div className="flex items-center justify-between px-0.5">
-                          <h2 className="text-[15px] font-semibold text-white flex items-center gap-1.5">
-                            <span className="w-1.5 h-4 rounded-full bg-gradient-to-b from-[#60A5FA] to-[#FB7185]" />
-                            认知通票
-                          </h2>
+                          <h2 className="text-[14.5px] font-bold text-white">认知通票</h2>
                           <button
                             type="button"
                             onClick={() => setTab("passport")}
-                            className="text-[11.5px] text-[#93C5FD]/80 hover:text-white"
+                            className="text-[11px] text-white/50 hover:text-white"
                           >
-                            全部 ({state.collisions.length}) ›
+                            全部 {state.collisions.length} ›
                           </button>
                         </div>
 
@@ -1059,21 +1058,21 @@ export function WatchOwlApp() {
                                 onClick={() => handleOpenSavedCollision(col)}
                                 spotlightColor={
                                   isFeatured
-                                    ? "rgba(96, 165, 250, 0.24)"
-                                    : "rgba(52, 211, 153, 0.2)"
+                                    ? "rgba(110, 231, 168, 0.24)"
+                                    : "rgba(167, 139, 250, 0.2)"
                                 }
-                                className={`snap-start shrink-0 rounded-[22px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press w-[228px] h-[202px] ${
+                                className={`snap-start shrink-0 rounded-[22px] p-4 flex flex-col justify-between cursor-pointer select-none tactile-press w-[228px] h-[196px] ${
                                   isFeatured
-                                    ? "bg-gradient-to-br from-[#1C243C] via-[#131726] to-[#0D101B] border border-[#60A5FA]/30 obsidian-sheen shadow-[0_18px_38px_-14px_rgba(37,99,235,0.4)]"
+                                    ? "bg-gradient-to-br from-[#192030] via-[#121520] to-[#0B0D14] border border-[#6EE7A8]/30 obsidian-sheen"
                                     : "crystal-card-bright"
                                 }`}
                               >
                                 <div className="relative z-10 flex items-center justify-between gap-2">
                                   <span
-                                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-medium truncate ${
+                                    className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold truncate ${
                                       isFeatured
-                                        ? "bg-[#3B82F6]/20 text-[#93C5FD] border border-[#60A5FA]/30"
-                                        : "bg-[#34D399]/15 text-[#6EE7B7] border border-[#34D399]/25"
+                                        ? "bg-[#6EE7A8]/20 text-[#6EE7A8]"
+                                        : "bg-[#A78BFA]/20 text-[#C4B5FD]"
                                     }`}
                                   >
                                     {col.blindspot_tag}
@@ -1094,19 +1093,19 @@ export function WatchOwlApp() {
                                   <h3 className="text-[13.5px] font-semibold leading-[1.36] text-white line-clamp-2">
                                     {col.topic}
                                   </h3>
-                                  <p className="text-[10.5px] leading-[1.52] text-white/60 line-clamp-2">
+                                  <p className="text-[10.5px] leading-[1.52] text-white/55 line-clamp-2">
                                     “{col.insight_quote}”
                                   </p>
                                 </div>
 
-                                {/* 实体打孔切口（与深空画布 #090B12 严丝合缝） */}
+                                {/* 实体打孔切口（严丝合缝匹配纯黑画布 #06070A） */}
                                 <div className="relative z-10 -mx-4 px-4 pt-2.5 mt-1">
                                   <span
-                                    className="pointer-events-none absolute -left-2 top-0 w-4 h-4 rounded-full bg-[#090B12]"
+                                    className="pointer-events-none absolute -left-2 top-0 w-4 h-4 rounded-full bg-[#06070A]"
                                     style={{ transform: "translateY(-50%)" }}
                                   />
                                   <span
-                                    className="pointer-events-none absolute -right-2 top-0 w-4 h-4 rounded-full bg-[#090B12]"
+                                    className="pointer-events-none absolute -right-2 top-0 w-4 h-4 rounded-full bg-[#06070A]"
                                     style={{ transform: "translateY(-50%)" }}
                                   />
                                   <div className="border-t border-dashed border-white/15 mb-2.5 -mt-2.5" />
@@ -1121,7 +1120,7 @@ export function WatchOwlApp() {
                                       </div>
                                       <div className="h-1.5 rounded-full bg-white/10 overflow-hidden flex">
                                         <div
-                                          className="bg-gradient-to-r from-[#2563EB] to-[#60A5FA]"
+                                          className="bg-gradient-to-r from-[#3B82F6] to-[#60A5FA]"
                                           style={{ width: `${col.consensus_pct}%` }}
                                         />
                                         <div
@@ -1130,7 +1129,7 @@ export function WatchOwlApp() {
                                         />
                                       </div>
                                     </div>
-                                    <span className="w-7 h-7 rounded-full bg-white text-[#090B12] flex items-center justify-center shrink-0">
+                                    <span className="w-7 h-7 rounded-full bg-white text-[#06070A] flex items-center justify-center shrink-0">
                                       <ChevronRight className="w-3.5 h-3.5 stroke-[2.4]" />
                                     </span>
                                   </div>
@@ -1142,9 +1141,9 @@ export function WatchOwlApp() {
                       </section>
                     )}
 
-                    {/* 4. 深空磨砂玻璃探索流：知乎干货热榜 · 蓝海好问 · 神经星图 */}
+                    {/* 5. 探索流：干货热榜 · 蓝海好问 · 认知星图 */}
                     {state.zhihu_hot && state.zhihu_hot.connected && (
-                      <section className="space-y-3">
+                      <section ref={feedSectionRef} className="space-y-3">
                         <div className="flex items-center justify-between gap-2 px-0.5">
                           <div className="flex items-baseline gap-4">
                             {(

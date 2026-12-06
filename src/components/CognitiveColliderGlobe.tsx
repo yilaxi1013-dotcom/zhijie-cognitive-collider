@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
-import { NumberTicker } from "./MotionPrimitives";
+import { ArrowUpRight, Minus, Plus, RotateCcw } from "lucide-react";
+import { NumberTicker, PixelLedSwitch } from "./MotionPrimitives";
 
 export interface ColliderGlobeProps {
   mode: "globe" | "filter";
@@ -659,6 +659,7 @@ export function CognitiveColliderGlobe({
   const [zoom, setZoom] = useState(1);
   const [resetTick, setResetTick] = useState(0);
   const [focusLens, setFocusLens] = useState<"contrarian" | "mainstream" | "global">("contrarian");
+  const [activeBarIdx, setActiveBarIdx] = useState<number>(1);
   const [spot, setSpot] = useState({ x: 50, y: 20, active: false });
 
   const activeLensCopy =
@@ -668,17 +669,40 @@ export function CognitiveColliderGlobe({
       ? mainstreamView || "主流媒体与行业普遍看好的显性趋势与红利路径"
       : globalGapView || "对照海外英文社区（HN / GitHub / YouTube）一线实证温差";
 
-  // 30 格热榜矩阵：用固定分布把精选干货点与已滤吃瓜点可视化
-  const totalSlots = Math.max(12, Math.min(30, totalHotFetched || 30));
-  const signalIndices = useMemo(() => {
-    const count = Math.max(1, Math.min(totalSlots, hotSignalCount || 5));
-    const set = new Set<number>();
-    const stride = totalSlots / count;
-    for (let i = 0; i < count; i++) {
-      set.add(Math.min(totalSlots - 1, Math.floor(i * stride + 1)));
-    }
-    return set;
-  }, [totalSlots, hotSignalCount]);
+  // 4 根建筑斜纹交互柱（灵感：参考图 1 左上 Workforce Management 薄荷斜纹柱图，100% 绑定实时热榜去水数据！）
+  const filterBars = useMemo(() => {
+    const total = Math.max(1, totalHotFetched || 30);
+    const noise = Math.max(0, hotNoiseCount);
+    const sig = Math.max(0, hotSignalCount);
+    const ratio = Math.min(100, Math.max(12, filteredHotPct));
+    const deepCount = Math.max(1, Math.min(sig, Math.ceil(sig * 0.6)));
+    return [
+      {
+        label: "吃瓜噪音",
+        valueText: `${noise}条`,
+        heightPct: Math.min(96, Math.max(28, Math.round((noise / total) * 100))),
+        desc: `从 ${total} 条知乎热榜中实时拦截 ${noise} 条低质吃瓜与情绪水文`,
+      },
+      {
+        label: "降噪率",
+        valueText: `${ratio}%`,
+        heightPct: Math.min(98, Math.max(38, ratio)),
+        desc: `当前去水净化率 ${ratio}%，仅保留高信息密度与可实操议题`,
+      },
+      {
+        label: "精选干货",
+        valueText: `${sig}条`,
+        heightPct: Math.min(88, Math.max(32, Math.round((sig / total) * 100) + 26)),
+        desc: `直出 ${sig} 条硬核知乎干货，可一键拉起三方 AI 专家圆桌对撞`,
+      },
+      {
+        label: "硬核深挖",
+        valueText: `${deepCount}条`,
+        heightPct: Math.min(78, Math.max(26, deepCount * 16)),
+        desc: `含技术架构/真实避坑/海外对照的深度议题，点击下方列表即可开辩`,
+      },
+    ];
+  }, [totalHotFetched, hotNoiseCount, hotSignalCount, filteredHotPct]);
 
   return (
     <section
@@ -691,57 +715,29 @@ export function CognitiveColliderGlobe({
         });
       }}
       onPointerLeave={() => setSpot((s) => ({ ...s, active: false }))}
-      className="relative rounded-[28px] bg-[#0E1016] text-white border border-white/[0.09] shadow-[0_26px_54px_-18px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.12)] overflow-hidden"
+      className="relative rounded-[28px] bg-[#0B0D12] text-white border border-white/[0.09] shadow-[0_26px_54px_-18px_rgba(0,0,0,0.68),inset_0_1px_0_rgba(255,255,255,0.1)] overflow-hidden"
     >
       {/* 随动光学星云光晕 */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
-          opacity: spot.active ? 1 : 0.45,
-          background: `radial-gradient(260px circle at ${spot.x}% ${spot.y}%, rgba(59,130,246,0.16), transparent 68%)`,
+          opacity: spot.active ? 1 : 0.35,
+          background: `radial-gradient(260px circle at ${spot.x}% ${spot.y}%, ${
+            mode === "filter" ? "rgba(110,231,168,0.14)" : "rgba(129,140,248,0.16)"
+          }, transparent 68%)`,
         }}
       />
 
-      {/* 顶部模式切换 + 实时状态 */}
-      <div className="relative z-10 px-4 pt-3.5 pb-1 flex items-center justify-between gap-2">
-        <div className="relative p-0.5 rounded-full bg-white/[0.07] border border-white/[0.08] grid grid-cols-2 w-[176px]">
-          {(
-            [
-              { id: "globe" as const, label: "全球对撞" },
-              { id: "filter" as const, label: "热榜去水" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onModeChange(item.id)}
-              className={`relative z-10 py-1 rounded-full text-[11px] font-medium transition-colors ${
-                mode === item.id ? "text-[#0E1016]" : "text-white/60 hover:text-white"
-              }`}
-            >
-              {mode === item.id && (
-                <motion.span
-                  layoutId="colliderHeroModePill"
-                  transition={{ type: "spring", stiffness: 460, damping: 34 }}
-                  className="absolute inset-0 rounded-full bg-white shadow-sm -z-10"
-                />
-              )}
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {evidenceGrade && mode === "globe" && (
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.09] border border-white/15 font-mono text-[9.5px] font-semibold text-white/90">
-              实证 {evidenceGrade}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] text-[9.5px] font-mono text-white/60">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399] animate-pulse" />
-            LIVE
-          </span>
-        </div>
+      {/* 参考图 3：像素 LED 硬件物理拨动开关（全球对撞 ↔ 热榜去水） */}
+      <div className="relative z-10 px-3.5 pt-3.5 pb-1">
+        <PixelLedSwitch
+          isRight={mode === "filter"}
+          onToggle={(right) => onModeChange(right ? "filter" : "globe")}
+          leftLabel="全球对撞"
+          rightLabel="热榜去水"
+          leftGlyph="globe"
+          rightGlyph="filter"
+        />
       </div>
 
       <AnimatePresence mode="wait">
@@ -754,22 +750,24 @@ export function CognitiveColliderGlobe({
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="relative"
           >
-            {/* 左上精密核心指标 */}
-            <div className="pointer-events-none absolute top-2 left-4 z-10 space-y-0.5">
-              <div className="text-[9.5px] font-mono uppercase tracking-[0.12em] text-white/45">
-                反面提醒指数
-              </div>
-              <div className="flex items-baseline gap-1">
+            {/* 左上极简大字核心指标（零多余小字） */}
+            <div className="pointer-events-none absolute top-2.5 left-4 z-10 flex items-center gap-2">
+              <div className="flex items-baseline gap-0.5">
                 <NumberTicker
                   value={contrarianPct}
-                  className="font-mono text-[28px] font-semibold leading-none tracking-[-0.04em] text-white"
+                  className="font-mono text-[30px] font-semibold leading-none tracking-[-0.04em] text-white"
                 />
                 <span className="font-mono text-[13px] text-[#FB7185] font-semibold">%</span>
               </div>
+              {evidenceGrade && (
+                <span className="px-2 py-0.5 rounded-full bg-white/[0.08] border border-white/15 font-mono text-[10px] font-semibold text-[#6EE7A8]">
+                  {evidenceGrade}
+                </span>
+              )}
             </div>
 
-            {/* 右侧 Dashcube 风格极简缩放 / 归位浮控条 */}
-            <div className="absolute top-3 right-3.5 z-20 flex flex-col gap-1.5">
+            {/* 右侧极简缩放 / 归位浮控条 */}
+            <div className="absolute top-2.5 right-3.5 z-20 flex flex-col gap-1.5">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(1.22, Number((z + 0.1).toFixed(2))))}
@@ -802,7 +800,7 @@ export function CognitiveColliderGlobe({
               </button>
             </div>
 
-            {/* 60fps 3D 可拖拽地球画布（随下方视角切换平滑飞向对应地理坐标！） */}
+            {/* 60fps 3D 可拖拽地球画布 */}
             <InteractiveGlobeCanvas
               consensusPct={consensusPct}
               contrarianPct={contrarianPct}
@@ -811,7 +809,7 @@ export function CognitiveColliderGlobe({
               focusLens={focusLens}
             />
 
-            {/* 交互式三视角坐标镜头（点击旋转地球并即时预览该视角核心论据！） */}
+            {/* 交互式三视角坐标镜头 */}
             <div className="relative z-10 px-4 pb-4 -mt-3 space-y-2.5">
               <div className="grid grid-cols-3 gap-1.5">
                 {(
@@ -831,8 +829,8 @@ export function CognitiveColliderGlobe({
                     {
                       id: "global" as const,
                       label: "海外对照",
-                      dot: "bg-[#34D399] shadow-[0_0_8px_#34D399]",
-                      activeCls: "bg-[#34D399]/[0.18] border-[#34D399]/45 text-white",
+                      dot: "bg-[#6EE7A8] shadow-[0_0_8px_#6EE7A8]",
+                      activeCls: "bg-[#6EE7A8]/[0.18] border-[#6EE7A8]/45 text-white",
                     },
                   ] as const
                 ).map((lens) => (
@@ -852,22 +850,6 @@ export function CognitiveColliderGlobe({
                 ))}
               </div>
 
-              {/* 发光双极对撞能量条 */}
-              <div className="relative h-1.5 rounded-full bg-white/10 overflow-hidden flex">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${consensusPct}%` }}
-                  transition={{ type: "spring", stiffness: 220, damping: 28 }}
-                  className="h-full bg-gradient-to-r from-[#2563EB] to-[#60A5FA] shadow-[0_0_12px_rgba(96,165,250,0.8)]"
-                />
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${contrarianPct}%` }}
-                  transition={{ type: "spring", stiffness: 220, damping: 28 }}
-                  className="h-full bg-gradient-to-r from-[#FB7185] to-[#E11D48] shadow-[0_0_12px_rgba(251,113,133,0.85)]"
-                />
-              </div>
-
               {topicTitle && (
                 <button
                   type="button"
@@ -877,7 +859,7 @@ export function CognitiveColliderGlobe({
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5">
                       {blindspotTag && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#3B82F6]/25 border border-[#60A5FA]/30 text-[#93C5FD] text-[9px] font-medium shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-[#6EE7A8]/20 text-[#6EE7A8] text-[9px] font-semibold shrink-0">
                           {blindspotTag}
                         </span>
                       )}
@@ -889,8 +871,8 @@ export function CognitiveColliderGlobe({
                       {activeLensCopy}
                     </p>
                   </div>
-                  <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#60A5FA] to-[#3B82F6] text-white flex items-center justify-center shrink-0 shadow-[0_6px_14px_-3px_rgba(59,130,246,0.7)]">
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span className="w-7 h-7 rounded-full bg-white text-[#06070A] flex items-center justify-center shrink-0">
+                    <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.4]" />
                   </span>
                 </button>
               )}
@@ -903,138 +885,89 @@ export function CognitiveColliderGlobe({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 px-4 pt-3 pb-4 space-y-4"
+            className="relative z-10 px-4 pt-3 pb-4 space-y-3.5"
           >
-            {/* 顶部数字滚轮 + 双指标 */}
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-[0.12em] text-white/45">
-                  知乎热榜语义降噪率
-                </div>
-                <div className="flex items-baseline gap-1 mt-1">
+            {/* 参考图 1 左上：高饱和薄荷绿大字主卡（视觉极强冲击力，极简信息密度） */}
+            <div className="rounded-[22px] bg-gradient-to-br from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#090B10] p-4 space-y-3 shadow-[0_14px_30px_-10px_rgba(91,217,158,0.45)]">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold tracking-tight opacity-75">热榜净水总览</span>
+                <span className="px-2 py-0.5 rounded-full bg-black/10 font-mono text-[10px] font-bold">
+                  {hotNoiseCount}/{totalHotFetched} 过滤
+                </span>
+              </div>
+              <div className="flex items-end justify-between gap-3">
+                <div className="flex items-baseline gap-1">
                   <NumberTicker
                     value={filteredHotPct}
-                    className="font-mono text-[38px] font-semibold leading-none tracking-[-0.04em] text-white"
+                    className="font-mono text-[42px] font-bold leading-none tracking-[-0.04em] text-[#090B10]"
                   />
-                  <span className="font-mono text-[16px] text-[#34D399] font-semibold">%</span>
+                  <span className="font-mono text-[16px] font-bold">%</span>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-3 text-right">
-                <div>
-                  <div className="text-[9.5px] text-white/45">已拦吃瓜</div>
-                  <div className="font-mono text-[15px] font-semibold text-[#FB7185]">
-                    {hotNoiseCount}
-                    <span className="text-[10px] text-white/40 font-normal">/{totalHotFetched}</span>
+                <div className="flex-1 max-w-[146px] space-y-1.5 pb-1">
+                  <div className="flex justify-between font-mono text-[10px] font-bold">
+                    <span>干货 {hotSignalCount}条</span>
+                    <span>+{Math.round(filteredHotPct * 0.14)}dB</span>
                   </div>
-                </div>
-                <div className="w-px h-7 bg-white/10" />
-                <div>
-                  <div className="text-[9.5px] text-white/45">精选干货</div>
-                  <div className="font-mono text-[15px] font-semibold text-[#34D399]">
-                    {hotSignalCount}
-                    <span className="text-[10px] text-white/40 font-normal">条</span>
+                  <div className="h-2 rounded-full bg-black/15 overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.max(12, filteredHotPct)}%` }}
+                      transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                      className="h-full rounded-full bg-[#090B10]"
+                    />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 30 格发光 LED 滤网矩阵（灵感：Onero & Dashcube LED 精密矩阵！） */}
-            <div className="relative rounded-[18px] bg-white/[0.04] border border-white/[0.08] p-3.5 space-y-2.5 overflow-hidden">
-              {/* 扫光光束 */}
-              <div className="pointer-events-none absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent laser-sweep" />
-
-              <div className="flex items-center justify-between text-[10px] font-mono text-white/50">
-                <span className="inline-flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-[#34D399]" />
-                  {totalSlots} 条实时热榜光点滤网
-                </span>
-                <span className="flex items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1 text-[#34D399]">
-                    <span className="w-2 h-1 rounded-full bg-[#34D399]" /> 干货
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-white/40">
-                    <span className="w-2 h-1 rounded-full bg-[#FB7185]/45" /> 噪音
-                  </span>
-                </span>
-              </div>
-
-              <div className="grid grid-cols-10 gap-1.5">
-                {Array.from({ length: totalSlots }).map((_, idx) => {
-                  const isSignal = signalIndices.has(idx);
+            {/* 参考图 1 左下：4 列可点击建筑斜纹柱图（点击任意柱切换薄荷绿斜纹高亮并读明细！） */}
+            <div className="space-y-2">
+              <div className="grid grid-cols-4 gap-2 items-end h-[112px] pt-2">
+                {filterBars.map((bar, idx) => {
+                  const active = activeBarIdx === idx;
                   return (
-                    <motion.div
-                      key={idx}
-                      initial={{ scale: 0.4, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{
-                        delay: idx * 0.015,
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 22,
-                      }}
-                      className={`h-3 rounded-[4px] ${
-                        isSignal
-                          ? "bg-[#34D399] shadow-[0_0_10px_rgba(52,211,153,0.85)]"
-                          : "bg-[#FB7185]/[0.28] border border-[#FB7185]/20"
-                      }`}
-                    />
+                    <button
+                      key={bar.label}
+                      type="button"
+                      onClick={() => setActiveBarIdx(idx)}
+                      className="h-full flex flex-col items-center justify-end gap-1.5 group focus:outline-none"
+                    >
+                      <span
+                        className={`font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full transition ${
+                          active
+                            ? "bg-[#6EE7A8] text-[#090B10]"
+                            : "text-white/50 group-hover:text-white"
+                        }`}
+                      >
+                        {bar.valueText}
+                      </span>
+                      <div className="w-full flex-1 flex items-end">
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: `${bar.heightPct}%` }}
+                          transition={{ type: "spring", stiffness: 320, damping: 26 }}
+                          className={`w-full rounded-[14px] border transition-colors ${
+                            active
+                              ? "hatch-mint border-[#6EE7A8]/70 shadow-[0_0_20px_-4px_rgba(110,231,168,0.5)]"
+                              : "hatch-dark border-white/[0.08] group-hover:border-white/20"
+                          }`}
+                        />
+                      </div>
+                      <span
+                        className={`text-[10px] truncate transition ${
+                          active ? "text-white font-semibold" : "text-white/45"
+                        }`}
+                      >
+                        {bar.label}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* 蓝红双轨实时信号波（灵感：Dashcube 右下双色流光曲线！） */}
-            <div className="rounded-[18px] bg-white/[0.04] border border-white/[0.08] px-3.5 pt-2.5 pb-2 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] text-white/55">
-                <span>高价值信号密度 vs 情绪吃瓜波动</span>
-                <span className="font-mono text-[#60A5FA]">SNR +{(filteredHotPct * 0.14).toFixed(1)}dB</span>
+              <div className="rounded-[14px] bg-white/[0.05] border border-white/[0.08] px-3 py-2 text-[11px] text-white/75 leading-relaxed">
+                {filterBars[activeBarIdx]?.desc}
               </div>
-              <svg viewBox="0 0 300 54" className="w-full h-[50px] overflow-visible">
-                <defs>
-                  <linearGradient id="sigBlue" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#3B82F6" />
-                    <stop offset="100%" stopColor="#34D399" />
-                  </linearGradient>
-                  <linearGradient id="sigRose" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#F43F5E" />
-                    <stop offset="100%" stopColor="#FB7185" />
-                  </linearGradient>
-                  <filter id="waveGlow">
-                    <feGaussianBlur stdDeviation="2.5" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                </defs>
-                {/* 吃瓜噪音波（赤红） */}
-                <motion.path
-                  d="M 4 38 C 34 12, 62 44, 96 24 C 128 6, 158 46, 194 28 C 226 14, 260 40, 296 34"
-                  fill="none"
-                  stroke="url(#sigRose)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  opacity="0.72"
-                  filter="url(#waveGlow)"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                />
-                {/* 筛选后干货信号波（电光蓝→翡翠绿） */}
-                <motion.path
-                  d="M 4 44 C 40 36, 70 28, 108 32 C 146 36, 174 14, 212 18 C 248 22, 272 10, 296 8"
-                  fill="none"
-                  stroke="url(#sigBlue)"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  filter="url(#waveGlow)"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
-                />
-                <circle cx="296" cy="8" r="3.5" fill="#34D399" filter="url(#waveGlow)" />
-              </svg>
             </div>
           </motion.div>
         )}

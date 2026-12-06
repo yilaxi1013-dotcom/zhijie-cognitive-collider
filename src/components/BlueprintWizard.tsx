@@ -21,7 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { BlueprintDraft, CoachTone, SavedBlueprintRecord } from "@/lib/types";
-import { SpotlightCard } from "./MotionPrimitives";
+import { SpotlightCard, TactileGlowIntensityControl } from "./MotionPrimitives";
 
 const PERSONA_PRESETS = [
   {
@@ -256,29 +256,23 @@ export function BlueprintWizard({
 
   return (
     <div className="space-y-5">
-      {/* 深空极光引导头 */}
-      <div className="space-y-1.5 pt-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-[#60A5FA]">深度探索</span>
-          {onOpenAiSettings && (
-            <button
-              type="button"
-              onClick={onOpenAiSettings}
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full crystal-orb font-mono text-[9.5px] text-white/75 hover:text-white tactile-press"
-            >
-              <Cpu className="w-2.5 h-2.5 text-[#34D399] shrink-0" />
-              <span className="max-w-[140px] truncate">
-                {isRealLlm ? aiModelLabel || "AI 引擎" : "配置模型"}
-              </span>
-            </button>
-          )}
-        </div>
-        <h1 className="text-[21px] font-semibold leading-tight tracking-[-0.025em] text-white">
-          {onboardingDone ? "重新定制你的探索" : "你在探索什么？"}
+      {/* 极简无废话顶栏 */}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-white">
+          探索
         </h1>
-        <p className="text-[11.5px] leading-[1.55] text-white/55">
-          说一句想看或想学的方向，自动配齐国内外平台博主、避坑指南与计划。
-        </p>
+        {onOpenAiSettings && (
+          <button
+            type="button"
+            onClick={onOpenAiSettings}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full crystal-orb font-mono text-[10px] text-white/80 hover:text-white tactile-press"
+          >
+            <Cpu className="w-3 h-3 text-[#6EE7A8] shrink-0" />
+            <span className="max-w-[130px] truncate">
+              {isRealLlm ? "云端引擎" : "配置模型"}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* 横滑场景胶囊 */}
@@ -291,79 +285,57 @@ export function BlueprintWizard({
               setRawInput(p.text);
               void handleAnalyze(p.text);
             }}
-            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-white/85 hover:bg-white hover:text-[#090B12] transition tactile-press"
+            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-white/85 hover:bg-[#6EE7A8] hover:text-[#06070A] transition tactile-press"
           >
             {p.tag}
           </button>
         ))}
       </div>
 
-      {/* 暗夜磨砂玻璃输入卡 */}
-      <div className="crystal-card rounded-ios-lg p-4 space-y-3">
+      {/* 暗夜磨砂玻璃输入卡 + 物理调光强度控台 */}
+      <div className="crystal-card rounded-[24px] p-4 space-y-3">
         <textarea
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
-          rows={4}
-          placeholder="例如：我想看服装搭配有哪些国内外平台和博主；或我想学英语口语推荐哪些国内外博主和软件..."
-          className="w-full resize-none bg-transparent text-[12.5px] leading-[1.68] text-white placeholder:text-white/40 focus:outline-none no-scrollbar"
+          rows={3}
+          placeholder="输入想探索的方向（如：服装搭配国内外博主 / 英语口语 / 雅思 / 考研）..."
+          className="w-full resize-none bg-transparent text-[12.5px] leading-[1.65] text-white placeholder:text-white/40 focus:outline-none no-scrollbar"
         />
 
-        {/* 精细定制参数条 */}
-        <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium text-white/55 inline-flex items-center gap-1 shrink-0">
-              <Globe className="w-3 h-3 text-[#60A5FA]" />
-              内容视野
-            </span>
-            <div className="flex items-center gap-1">
-              {NEWS_SCOPE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setNewsScope(opt.id)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition tactile-press ${
-                    newsScope === opt.id
-                      ? "bg-white text-[#090B12] font-semibold shadow-sm"
-                      : "bg-white/[0.07] border border-white/[0.06] text-white/60 hover:text-white"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium text-white/55 inline-flex items-center gap-1 shrink-0">
-              <Compass className="w-3 h-3 text-[#34D399]" />
-              每日投入
-            </span>
-            <div className="flex items-center gap-1">
-              {INTENSITY_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setIntensity(opt.id)}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition tactile-press ${
-                    intensity === opt.id
-                      ? "bg-white text-[#090B12] font-semibold shadow-sm"
-                      : "bg-white/[0.07] border border-white/[0.06] text-white/60 hover:text-white"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+        {/* 视野切换胶囊 */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
+          <span className="text-[10.5px] font-medium text-white/55 inline-flex items-center gap-1 shrink-0">
+            <Globe className="w-3 h-3 text-[#60A5FA]" />
+            视野
+          </span>
+          <div className="flex items-center gap-1">
+            {NEWS_SCOPE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setNewsScope(opt.id)}
+                className={`px-2.5 py-1 rounded-full text-[10px] font-medium transition tactile-press ${
+                  newsScope === opt.id
+                    ? "bg-white text-[#06070A] font-bold shadow-sm"
+                    : "bg-white/[0.07] border border-white/[0.06] text-white/60 hover:text-white"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
         </div>
+
+        {/* 参考图 1 右下角：触控发光灯柱强度档位控制（实时绑定投入强度参数！） */}
+        <TactileGlowIntensityControl value={intensity} onChange={setIntensity} />
 
         <button
           type="button"
           disabled={analyzing}
           onClick={() => void handleAnalyze()}
-          className="w-full py-2.5 rounded-full apple-white-cta text-[13px] font-semibold tactile-press flex items-center justify-center gap-1.5 disabled:opacity-60"
+          className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#06070A] text-[13px] font-bold shadow-[0_12px_26px_-8px_rgba(91,217,158,0.55)] tactile-press flex items-center justify-center gap-1.5 disabled:opacity-60"
         >
-          <Sparkles className={`w-3.5 h-3.5 text-white ${analyzing ? "animate-spin" : ""}`} />
+          <Sparkles className={`w-3.5 h-3.5 ${analyzing ? "animate-spin" : ""}`} />
           <span>
             {analyzing
               ? isRealLlm

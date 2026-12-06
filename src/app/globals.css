@@ -59,13 +59,13 @@ body {
   }
 }
 
-/* 机内主画布：深空曜黑 + 顶部极光微雾（通透、高级、极富浏览欲望） */
+/* 机内主画布：深邃纯黑画廊底（参照顶级暗黑极简设计，让薄荷绿/酸橙/珊瑚橙与液态玻璃折射极致出彩） */
 .panther-canvas {
-  background-color: #090b12;
+  background-color: #06070a;
   background-image:
-    radial-gradient(ellipse 85% 36% at 15% 0%, rgba(59, 130, 246, 0.18) 0%, transparent 68%),
-    radial-gradient(ellipse 70% 32% at 88% 8%, rgba(16, 185, 129, 0.13) 0%, transparent 64%),
-    radial-gradient(ellipse 65% 28% at 50% 98%, rgba(99, 102, 241, 0.1) 0%, transparent 65%);
+    radial-gradient(ellipse 90% 34% at 20% 0%, rgba(110, 231, 168, 0.08) 0%, transparent 66%),
+    radial-gradient(ellipse 75% 30% at 88% 6%, rgba(129, 140, 248, 0.11) 0%, transparent 64%),
+    radial-gradient(ellipse 65% 26% at 50% 98%, rgba(251, 122, 60, 0.06) 0%, transparent 65%);
 }
 
 /* 暗夜磨砂液态玻璃面板（有景深、有顶部高光折射边） */
@@ -245,6 +245,117 @@ body {
 
 .laser-sweep {
   animation: laserSweep 4.2s var(--ease-apple) infinite;
+}
+
+/* ===== V8 旗舰视觉纹理：建筑斜纹 + iOS 26 真液态玻璃折射 + 像素激光边缘 ===== */
+.hatch-dark {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.09) 0px,
+    rgba(255, 255, 255, 0.09) 2.5px,
+    transparent 2.5px,
+    transparent 7px
+  );
+}
+
+.hatch-mint {
+  background-color: rgba(110, 231, 168, 0.14);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #6ee7a8 0px,
+    #6ee7a8 3.5px,
+    rgba(6, 7, 10, 0.72) 3.5px,
+    rgba(6, 7, 10, 0.72) 8.5px
+  );
+}
+
+.hatch-coral {
+  background-color: rgba(251, 113, 133, 0.14);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #fb7185 0px,
+    #fb7185 3px,
+    rgba(6, 7, 10, 0.72) 3px,
+    rgba(6, 7, 10, 0.72) 8px
+  );
+}
+
+/* iOS 26 真实液态玻璃折射壳（多层高光折射边 + 暖云雾滤镜） */
+.liquid-glass-shell {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.08) 46%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.56),
+    inset -1px -1px 1.5px rgba(255, 255, 255, 0.2),
+    0 24px 48px -16px rgba(0, 0, 0, 0.62);
+}
+
+.liquid-glass-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(16, 18, 28, 0.32) 100%);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.52),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.14),
+    0 10px 24px -8px rgba(0, 0, 0, 0.42);
+}
+
+.liquid-glass-pill:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.14) 100%);
+}
+
+@keyframes cloudFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.08);
+  }
+}
+
+.cloud-drift-a {
+  animation: cloudFloat 11s ease-in-out infinite;
+}
+.cloud-drift-b {
+  animation: cloudFloat 14s ease-in-out infinite reverse;
+}
+
+/* 参考图 3：像素 LED 硬件开关滑动玻璃钮 + 激光边缘折射辉光 */
+.led-knob-blue {
+  background: radial-gradient(
+    circle at 28% 28%,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(129, 140, 248, 0.22) 48%,
+    rgba(30, 34, 54, 0.85) 100%
+  );
+  border: 1px solid rgba(199, 210, 254, 0.55);
+  box-shadow:
+    -3px 2px 16px rgba(129, 140, 248, 0.85),
+    0 0 10px rgba(96, 165, 250, 0.55),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.65);
+}
+
+.led-knob-mint {
+  background: radial-gradient(
+    circle at 28% 28%,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(110, 231, 168, 0.28) 48%,
+    rgba(16, 40, 34, 0.85) 100%
+  );
+  border: 1px solid rgba(167, 243, 208, 0.6);
+  box-shadow:
+    3px 2px 16px rgba(52, 211, 153, 0.82),
+    0 0 10px rgba(110, 231, 168, 0.5),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.65);
 }
 
 .app-sheet {

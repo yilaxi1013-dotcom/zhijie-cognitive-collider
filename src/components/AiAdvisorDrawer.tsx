@@ -190,23 +190,31 @@ export function AiAdvisorDrawer({
 
           {/* 顶部深空极光分段切换栏 */}
           <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-white/[0.08]">
-            <div>
-              <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" />
-                <span>知界 AI 参谋</span>
-              </Drawer.Title>
-              <Drawer.Description className="text-[10.5px] font-mono text-white/50 truncate max-w-[180px] flex items-center gap-1.5">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    aiConfig.is_real_llm
-                      ? "bg-[#34D399] shadow-[0_0_6px_#34D399]"
-                      : "bg-white/40"
-                  }`}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-full liquid-glass-pill flex items-center justify-center shrink-0">
+                <img
+                  src="/images/kanshan-front.png"
+                  alt="刘看山"
+                  className="w-7 h-7 object-contain drop-shadow"
                 />
-                <span className="truncate">
-                  {aiConfig.effective_provider || aiConfig.model_name}
-                </span>
-              </Drawer.Description>
+              </div>
+              <div className="min-w-0">
+                <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
+                  <span>看山 AI 参谋</span>
+                </Drawer.Title>
+                <Drawer.Description className="text-[10px] font-mono text-white/50 truncate max-w-[140px] flex items-center gap-1.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      aiConfig.is_real_llm
+                        ? "bg-[#6EE7A8] shadow-[0_0_6px_#6EE7A8]"
+                        : "bg-white/40"
+                    }`}
+                  />
+                  <span className="truncate">
+                    {aiConfig.effective_provider || aiConfig.model_name}
+                  </span>
+                </Drawer.Description>
+              </div>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -269,13 +277,20 @@ export function AiAdvisorDrawer({
               >
                 {messages.length === 0 ? (
                   <div className="space-y-3.5 pt-1">
-                    <div className="rounded-ios-lg bg-white/[0.06] border border-white/10 p-4 space-y-1.5">
-                      <div className="text-[12.5px] font-semibold text-white">
-                        知界 AI 实时待命
+                    <div className="rounded-[22px] bg-white/[0.06] border border-white/10 p-4 flex items-center gap-3.5">
+                      <img
+                        src="/images/kanshan-hero.png"
+                        alt="刘看山"
+                        className="w-16 h-16 object-contain shrink-0 drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)]"
+                      />
+                      <div className="space-y-1 min-w-0">
+                        <div className="text-[13px] font-bold text-white">
+                          看山已就位
+                        </div>
+                        <p className="text-[11px] leading-[1.58] text-white/65">
+                          问穿搭、学英语、AI 开发或备考，直出国内外博主、避坑要点与周计划。
+                        </p>
                       </div>
-                      <p className="text-[11.5px] leading-[1.65] text-white/65">
-                        问任何方向（服装搭配、学英语、AI 开发、考研雅思或兴趣领域），自动对比国内外平台博主、避坑要点与可执行周计划。
-                      </p>
                     </div>
 
                     <div className="space-y-1.5">

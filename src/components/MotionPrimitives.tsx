@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 
 /**
  * 精密数字滚轮动画（Apple Stock / Watch 级丝滑数字跳动）
@@ -164,6 +165,375 @@ export function SegmentedLedBar({
           />
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * 像素点阵 LED 硬件物理拨动开关（精准复刻参考图 3：磨砂玻璃方圆钮 + 激光边缘外辉 + 7×7 像素矩阵图标 + 弹簧滑轨）
+ */
+const PIXEL_ICONS: Record<"globe" | "filter" | "dual" | "focus", number[][]> = {
+  globe: [
+    [0, 0, 1, 1, 1, 0, 0],
+    [0, 1, 2, 1, 2, 1, 0],
+    [1, 2, 1, 1, 1, 2, 1],
+    [1, 1, 1, 2, 1, 1, 1],
+    [1, 2, 1, 1, 1, 2, 1],
+    [0, 1, 2, 1, 2, 1, 0],
+    [0, 0, 1, 1, 1, 0, 0],
+  ],
+  filter: [
+    [1, 1, 1, 1, 1, 1, 1],
+    [0, 1, 2, 1, 2, 1, 0],
+    [0, 0, 1, 1, 1, 0, 0],
+    [0, 0, 1, 2, 1, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0],
+    [0, 0, 1, 1, 1, 0, 0],
+  ],
+  dual: [
+    [0, 1, 1, 0, 1, 1, 0],
+    [1, 1, 2, 0, 2, 1, 1],
+    [1, 2, 1, 1, 1, 2, 1],
+    [0, 0, 1, 2, 1, 0, 0],
+    [1, 2, 1, 1, 1, 2, 1],
+    [1, 1, 2, 0, 2, 1, 1],
+    [0, 1, 1, 0, 1, 1, 0],
+  ],
+  focus: [
+    [0, 0, 0, 1, 0, 0, 0],
+    [0, 0, 1, 1, 0, 0, 0],
+    [0, 1, 1, 2, 1, 0, 0],
+    [1, 1, 1, 1, 1, 1, 0],
+    [0, 0, 0, 1, 1, 0, 0],
+    [0, 0, 1, 1, 0, 0, 0],
+    [0, 0, 1, 0, 0, 0, 0],
+  ],
+};
+
+function PixelMatrixGlyph({
+  kind,
+  glowColor,
+}: {
+  kind: keyof typeof PIXEL_ICONS;
+  glowColor: string;
+}) {
+  const grid = PIXEL_ICONS[kind];
+  return (
+    <svg viewBox="0 0 28 28" className="w-[20px] h-[20px] shrink-0">
+      {grid.map((row, r) =>
+        row.map((cell, c) =>
+          cell === 0 ? null : (
+            <rect
+              key={`${r}-${c}`}
+              x={c * 4 + 0.5}
+              y={r * 4 + 0.5}
+              width={2.8}
+              height={2.8}
+              rx={0.6}
+              fill={cell === 1 ? "#FFFFFF" : glowColor}
+              fillOpacity={cell === 1 ? 0.96 : 0.45}
+            />
+          )
+        )
+      )}
+    </svg>
+  );
+}
+
+export function PixelLedSwitch({
+  isRight,
+  onToggle,
+  leftLabel,
+  rightLabel,
+  leftGlyph = "globe",
+  rightGlyph = "filter",
+  compact = false,
+}: {
+  isRight: boolean;
+  onToggle: (nextRight: boolean) => void;
+  leftLabel: string;
+  rightLabel: string;
+  leftGlyph?: keyof typeof PIXEL_ICONS;
+  rightGlyph?: keyof typeof PIXEL_ICONS;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={`${leftLabel} / ${rightLabel}`}
+      className={`relative rounded-[20px] bg-[#040508] border border-white/[0.12] p-1 shadow-[inset_0_2px_10px_rgba(0,0,0,0.85)] grid grid-cols-2 items-center ${
+        compact ? "h-[40px]" : "h-[46px]"
+      }`}
+    >
+      {/* 左选项 */}
+      <button
+        type="button"
+        onClick={() => onToggle(false)}
+        className="relative z-10 h-full rounded-[16px] flex items-center justify-center gap-2 px-2.5 transition-colors select-none"
+      >
+        {!isRight && (
+          <motion.span
+            layoutId={`pixelLedKnob-${leftLabel}-${rightLabel}`}
+            transition={{ type: "spring", stiffness: 460, damping: 32 }}
+            className="absolute inset-0 rounded-[15px] led-knob-blue -z-10"
+          />
+        )}
+        <PixelMatrixGlyph kind={leftGlyph} glowColor={!isRight ? "#C7D2FE" : "#64748B"} />
+        <span
+          className={`text-[12px] tracking-[-0.01em] ${
+            !isRight ? "font-semibold text-white" : "font-medium text-white/45 hover:text-white/75"
+          }`}
+        >
+          {leftLabel}
+        </span>
+      </button>
+
+      {/* 右选项 */}
+      <button
+        type="button"
+        onClick={() => onToggle(true)}
+        className="relative z-10 h-full rounded-[16px] flex items-center justify-center gap-2 px-2.5 transition-colors select-none"
+      >
+        {isRight && (
+          <motion.span
+            layoutId={`pixelLedKnob-${leftLabel}-${rightLabel}`}
+            transition={{ type: "spring", stiffness: 460, damping: 32 }}
+            className="absolute inset-0 rounded-[15px] led-knob-mint -z-10"
+          />
+        )}
+        <PixelMatrixGlyph kind={rightGlyph} glowColor={isRight ? "#A7F3D0" : "#64748B"} />
+        <span
+          className={`text-[12px] tracking-[-0.01em] ${
+            isRight ? "font-semibold text-white" : "font-medium text-white/45 hover:text-white/75"
+          }`}
+        >
+          {rightLabel}
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/**
+ * 多巴胺色彩物理叠层手风琴卡（精准复刻参考图 1 下排 Smart Home 酸橙/珊瑚/薄荷/电光紫叠层卡片组！）
+ * 每张卡片都是真实业务入口，点击卡身弹簧展开实时预览，点击右侧黑曜圆钮直达功能。
+ */
+export interface StackedDeckItem {
+  id: string;
+  title: string;
+  tag: string;
+  preview: string;
+  actionLabel: string;
+  tone: "lime" | "coral" | "mint" | "violet";
+  icon: React.ReactNode;
+  disabled?: boolean;
+  onAction: () => void;
+}
+
+const DECK_TONE_STYLES: Record<
+  StackedDeckItem["tone"],
+  { bg: string; badge: string; text: string; sub: string }
+> = {
+  lime: {
+    bg: "bg-gradient-to-br from-[#DEF96E] via-[#C8F14B] to-[#AEE22D]",
+    badge: "bg-black/10 text-[#090B10]",
+    text: "text-[#090B10]",
+    sub: "text-[#090B10]/75",
+  },
+  coral: {
+    bg: "bg-gradient-to-br from-[#FF864E] via-[#FB6B35] to-[#EA5426]",
+    badge: "bg-black/15 text-[#090B10]",
+    text: "text-[#090B10]",
+    sub: "text-[#090B10]/80",
+  },
+  mint: {
+    bg: "bg-gradient-to-br from-[#7CEFB7] via-[#5BD99E] to-[#3AC286]",
+    badge: "bg-black/10 text-[#090B10]",
+    text: "text-[#090B10]",
+    sub: "text-[#090B10]/75",
+  },
+  violet: {
+    bg: "bg-gradient-to-br from-[#B89EFF] via-[#9D7DFA] to-[#8360F2]",
+    badge: "bg-black/15 text-[#090B10]",
+    text: "text-[#090B10]",
+    sub: "text-[#090B10]/80",
+  },
+};
+
+export function StackedColorDeck({ items }: { items: StackedDeckItem[] }) {
+  const [expandedId, setExpandedId] = useState<string>(items[0]?.id ?? "");
+
+  return (
+    <div className="relative pt-0.5">
+      {items.map((item, idx) => {
+        const isOpen = expandedId === item.id;
+        const st = DECK_TONE_STYLES[item.tone];
+        return (
+          <motion.div
+            key={item.id}
+            layout
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            onClick={() => setExpandedId(item.id)}
+            style={{ zIndex: idx + 1 }}
+            className={`relative rounded-[24px] px-4 transition-shadow cursor-pointer select-none shadow-[0_-10px_24px_-12px_rgba(0,0,0,0.62)] ${
+              idx > 0 ? "-mt-3.5" : ""
+            } ${isOpen ? "py-3.5 pb-6" : "py-3 pb-5 hover:-translate-y-1"} ${st.bg}`}
+          >
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-black/[0.11] flex items-center justify-center shrink-0 text-[#090B10]">
+                  {item.icon}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[13.5px] font-bold tracking-[-0.02em] truncate ${st.text}`}>
+                      {item.title}
+                    </span>
+                    <span className={`px-1.5 py-0.5 rounded-full font-mono text-[9.5px] font-semibold shrink-0 ${st.badge}`}>
+                      {item.tag}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={item.disabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  item.onAction();
+                }}
+                aria-label={item.actionLabel}
+                title={item.actionLabel}
+                className="w-8 h-8 rounded-full bg-[#090B10] text-white flex items-center justify-center shrink-0 shadow-[0_6px_14px_rgba(0,0,0,0.35)] tactile-press disabled:opacity-45"
+              >
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="pt-2.5 flex items-end justify-between gap-2.5">
+                    <p className={`text-[11.5px] leading-[1.52] font-medium line-clamp-2 flex-1 ${st.sub}`}>
+                      {item.preview}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={item.disabled}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        item.onAction();
+                      }}
+                      className="px-2.5 py-1 rounded-full bg-[#090B10] text-white text-[10.5px] font-semibold shrink-0 tactile-press disabled:opacity-45"
+                    >
+                      {item.actionLabel}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * 触控发光灯罩档位滑块（灵感：参考图 1 右下角物理调光台灯滑块，绑定真实探索投入强度！）
+ */
+export function TactileGlowIntensityControl({
+  value,
+  onChange,
+}: {
+  value: "light" | "standard" | "sprint";
+  onChange: (next: "light" | "standard" | "sprint") => void;
+}) {
+  const levels: Array<{
+    id: "light" | "standard" | "sprint";
+    label: string;
+    pct: number;
+    glow: string;
+    bar: string;
+  }> = [
+    {
+      id: "light",
+      label: "轻量 30m",
+      pct: 36,
+      glow: "rgba(110, 231, 168, 0.45)",
+      bar: "from-[#34D399] to-[#6EE7A8]",
+    },
+    {
+      id: "standard",
+      label: "标准 1-2h",
+      pct: 68,
+      glow: "rgba(167, 139, 250, 0.58)",
+      bar: "from-[#6366F1] to-[#A78BFA]",
+    },
+    {
+      id: "sprint",
+      label: "冲刺 3h+",
+      pct: 100,
+      glow: "rgba(251, 146, 60, 0.65)",
+      bar: "from-[#FB7185] via-[#FB923C] to-[#FDE047]",
+    },
+  ];
+  const cur = levels.find((l) => l.id === value) ?? levels[1];
+
+  return (
+    <div className="rounded-[20px] bg-[#0B0D14] border border-white/[0.09] p-3 flex items-center gap-3">
+      {/* 动态物理发光微缩灯柱 */}
+      <div className="relative w-10 h-12 rounded-[14px] bg-[#141724] border border-white/10 flex flex-col items-center justify-end p-1 overflow-hidden shrink-0">
+        <motion.div
+          animate={{ height: `${cur.pct}%` }}
+          transition={{ type: "spring", stiffness: 360, damping: 28 }}
+          style={{ boxShadow: `0 0 18px ${cur.glow}` }}
+          className={`w-full rounded-[10px] bg-gradient-to-t ${cur.bar}`}
+        />
+        <span className="absolute inset-0 flex items-center justify-center font-mono text-[9.5px] font-bold text-white drop-shadow">
+          {cur.pct}%
+        </span>
+      </div>
+
+      {/* 右侧三档触控滑轨 */}
+      <div className="flex-1 min-w-0 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-medium text-white/60">投入强度</span>
+          <span className="font-mono text-[11px] font-semibold text-white">{cur.label}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5 bg-white/[0.05] p-1 rounded-full border border-white/[0.08]">
+          {levels.map((lv) => {
+            const active = lv.id === value;
+            return (
+              <button
+                key={lv.id}
+                type="button"
+                onClick={() => onChange(lv.id)}
+                className={`relative py-1 rounded-full text-[10.5px] transition-colors ${
+                  active ? "text-[#090B10] font-semibold" : "text-white/55 hover:text-white"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="glowIntensityPill"
+                    transition={{ type: "spring", stiffness: 460, damping: 32 }}
+                    className={`absolute inset-0 rounded-full bg-gradient-to-r ${lv.bar} -z-10`}
+                  />
+                )}
+                {lv.label.split(" ")[0]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   Copy,
@@ -9,6 +9,7 @@ import {
   Download,
   ExternalLink,
   KeyRound,
+  RotateCw,
   Send,
   ShieldCheck,
   Sparkles,
@@ -20,8 +21,14 @@ import type {
   CognitiveCollisionView,
   ZhihuIntegrationConfig,
 } from "@/lib/types";
-import { ZhiJieMark } from "./ZhiJieMark";
-import { NumberTicker, SpotlightCard } from "./MotionPrimitives";
+import { NumberTicker } from "./MotionPrimitives";
+
+const KANSHAN_VIEWS = [
+  { src: "/images/kanshan-hero.png", label: "3/4 招牌" },
+  { src: "/images/kanshan-front.png", label: "正面" },
+  { src: "/images/kanshan-side.png", label: "侧面" },
+  { src: "/images/kanshan-back.png", label: "背面" },
+] as const;
 
 export interface TokenLogView {
   id: string;
@@ -158,113 +165,121 @@ export function CognitivePassportPanel({
     }
   };
 
-  const [fanExpanded, setFanExpanded] = useState(false);
+  const [kanshanIdx, setKanshanIdx] = useState(0);
+  const currentKanshan = KANSHAN_VIEWS[kanshanIdx];
+
+  const handleFlipKanshan = () => {
+    setKanshanIdx((prev) => (prev + 1) % KANSHAN_VIEWS.length);
+  };
 
   return (
     <div className="space-y-5">
-      {/* 1. 旗舰 3D 可展开扇形哑光金属黑卡（灵感：参考图 4 银灰→曜黑 3D 扇形卡组，点击/悬停平滑展开！） */}
-      <section className="relative pt-2 pb-1">
-        <div
-          onMouseEnter={() => setFanExpanded(true)}
-          onMouseLeave={() => setFanExpanded(false)}
-          onClick={() => setFanExpanded((v) => !v)}
-          className="relative h-[232px] w-full flex items-center justify-center cursor-pointer"
-        >
-          {/* 后排卡 2：拉丝钛银灰卡 */}
-          <motion.div
-            animate={{
-              rotate: fanExpanded ? 18 : 13,
-              x: fanExpanded ? 42 : 28,
-              y: fanExpanded ? -28 : -16,
-              scale: fanExpanded ? 1.02 : 1,
-            }}
-            transition={{ type: "spring", stiffness: 320, damping: 24 }}
-            className="absolute w-[240px] h-[146px] rounded-[24px] bg-gradient-to-br from-[#64646E] via-[#45454E] to-[#27272E] border border-white/20 shadow-[0_18px_36px_-14px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none"
-          >
-            <div className="flex items-center justify-between text-[9.5px] font-mono tracking-[0.14em]">
-              <span>NOISE FILTERED</span>
-              <span className="text-[#34D399]">● LIVE</span>
-            </div>
-            <div className="text-right font-mono text-[16px] font-semibold text-white">
-              -{stats.total_noise_filtered}
-            </div>
-          </motion.div>
+      {/* 1. iOS 26 真实液态玻璃折射身份卡 × 可交互 360° 刘看山三视图（精准复刻参考图 2 Pink Sky 质感！） */}
+      <section className="relative rounded-[32px] overflow-hidden p-3.5 border border-white/15 shadow-[0_26px_60px_-18px_rgba(0,0,0,0.78)]">
+        {/* 底层动态暖霞与极光云雾（穿过液态玻璃形成真实光学折射！） */}
+        <div className="pointer-events-none absolute inset-0 bg-[#1B1420]">
+          <div className="absolute -top-10 -left-10 w-52 h-52 rounded-full bg-gradient-to-br from-[#FF8C5A] via-[#F472B6] to-[#FB923C] blur-[46px] opacity-80 cloud-drift-a" />
+          <div className="absolute -bottom-12 -right-8 w-56 h-56 rounded-full bg-gradient-to-tr from-[#6366F1] via-[#38BDF8] to-[#C084FC] blur-[50px] opacity-70 cloud-drift-b" />
+          <div className="absolute top-1/3 right-1/4 w-36 h-36 rounded-full bg-[#FDE68A]/55 blur-[42px] opacity-60" />
+        </div>
 
-          {/* 后排卡 1：深石墨金属卡 */}
-          <motion.div
-            animate={{
-              rotate: fanExpanded ? -14 : -9,
-              x: fanExpanded ? -34 : -20,
-              y: fanExpanded ? -18 : -8,
-              scale: fanExpanded ? 1.02 : 1,
-            }}
-            transition={{ type: "spring", stiffness: 320, damping: 24 }}
-            className="absolute w-[248px] h-[150px] rounded-[24px] bg-gradient-to-br from-[#343640] via-[#22242C] to-[#14161C] border border-white/15 shadow-[0_20px_40px_-14px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] px-4 py-3 flex flex-col justify-between text-white/80 pointer-events-none select-none"
-          >
-            <div className="flex items-center justify-between text-[9.5px] font-mono tracking-[0.14em] text-white/60">
-              <span>ZHIJIE S3</span>
-              <span>{stats.collisions_count} CARDS</span>
-            </div>
-            <div className="font-mono text-[11px] text-white/60">
-              已省盲搜 {stats.total_minutes_saved} 分钟
-            </div>
-          </motion.div>
-
-          {/* 前排纯黑光学高定主卡（3D 随动聚光 + 金属扫光） */}
-          <SpotlightCard
-            spotlightColor="rgba(96, 165, 250, 0.24)"
-            className="relative z-10 w-[298px] h-[180px] rounded-[28px] obsidian-glass p-5 flex flex-col justify-between text-white obsidian-sheen"
-          >
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <ZhiJieMark className="w-6 h-6 shrink-0" inverted />
-                <div className="min-w-0">
-                  <div className="font-mono text-[9px] tracking-[0.18em] text-white/45 uppercase">
-                    ZHIJIE PASS · 轻点展开
-                  </div>
-                  <div className="text-[12.5px] font-medium text-white truncate">
-                    {nickname} · {profession || "知识探索者"}
-                  </div>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/[0.12] font-mono text-[9.5px] text-white/85 shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA]" />
-                CLOUD
+        {/* 前景双层折射高光液态玻璃壳 */}
+        <div className="relative z-10 rounded-[26px] liquid-glass-shell p-4 space-y-4 text-white">
+          <div className="flex items-center gap-3.5">
+            {/* 点击刘看山即 3D 弹跳切换 正面 / 侧面 / 背面 / 3/4 视图！ */}
+            <button
+              type="button"
+              onClick={handleFlipKanshan}
+              title="点击翻转刘看山三视图"
+              aria-label="切换刘看山三视图"
+              className="relative w-[76px] h-[76px] rounded-full liquid-glass-pill flex items-center justify-center shrink-0 overflow-visible group tactile-press"
+            >
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={currentKanshan.src}
+                  src={currentKanshan.src}
+                  alt={`刘看山 · ${currentKanshan.label}`}
+                  initial={{ scale: 0.72, rotateY: -70, opacity: 0 }}
+                  animate={{ scale: 1, rotateY: 0, opacity: 1 }}
+                  exit={{ scale: 0.72, rotateY: 70, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 24 }}
+                  className="w-[66px] h-[66px] object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.45)]"
+                />
+              </AnimatePresence>
+              <span className="absolute -bottom-1 px-1.5 py-0.5 rounded-full bg-[#06070A]/80 border border-white/25 text-[8.5px] font-mono text-white/90">
+                {currentKanshan.label}
               </span>
-            </div>
+            </button>
 
-            <div className="relative z-10 flex items-end justify-between gap-2">
-              <div>
-                <div className="text-[10px] text-white/45">防信息茧房指数</div>
-                <div className="flex items-baseline gap-1">
-                  <NumberTicker
-                    value={purityScore}
-                    className="font-mono text-[36px] font-semibold leading-none tracking-[-0.03em] text-white"
-                  />
-                  <span className="font-mono text-[12px] text-white/45 font-medium">/ 100</span>
-                </div>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="text-[19px] font-bold tracking-[-0.02em] text-white truncate drop-shadow-sm">
+                  {nickname}
+                </h1>
+                <span className="font-mono text-[20px] font-bold leading-none text-white drop-shadow-sm shrink-0">
+                  <NumberTicker value={purityScore} />
+                  <span className="text-[11px] font-medium text-white/75 ml-0.5">分</span>
+                </span>
               </div>
-              <div className="text-right space-y-0.5">
-                <div className="font-mono text-[10px] text-white/80">
-                  对撞 {stats.collisions_count} · 打卡 {stats.actions_completed}
-                </div>
-                <div className="font-mono text-[9.5px] text-white/45 truncate max-w-[140px]">
-                  {aiConfig.effective_provider || aiConfig.model_name}
-                </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/30 text-[10px] font-medium text-white backdrop-blur-md truncate max-w-[130px]">
+                  {profession || "知界探索者"}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/30 font-mono text-[10px] font-medium text-white backdrop-blur-md">
+                  防茧房 · -{stats.total_noise_filtered}水
+                </span>
               </div>
             </div>
+          </div>
 
-            <div className="relative z-10 flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-white/50">
-              <span className="truncate">知界 · 知乎黑客松 S3</span>
-              <a
-                href="/api/export"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white text-[#0E1016] font-semibold text-[10px] whitespace-nowrap tactile-press"
+          {/* 3 项关键数据微条 */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { k: "对撞卡", v: String(stats.collisions_count) },
+              { k: "微行动", v: String(stats.actions_completed) },
+              { k: "省盲搜", v: `${stats.total_minutes_saved}m` },
+            ].map((item) => (
+              <div
+                key={item.k}
+                className="rounded-[16px] bg-black/20 border border-white/20 px-2.5 py-2 text-center backdrop-blur-md"
               >
-                <Download className="w-2.5 h-2.5" /> 导出
-              </a>
-            </div>
-          </SpotlightCard>
+                <div className="font-mono text-[14px] font-bold text-white leading-tight">
+                  {item.v}
+                </div>
+                <div className="text-[9.5px] text-white/70 mt-0.5">{item.k}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* 精准复刻参考图 2 底部操作栏：大号液态玻璃胶囊 CTA + 2 枚液态玻璃圆形功能钮 */}
+          <div className="flex items-center gap-2 pt-0.5">
+            <a
+              href="/api/export"
+              className="flex-1 h-11 rounded-full liquid-glass-pill flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-white tactile-press"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>导出认知资产</span>
+            </a>
+            <button
+              type="button"
+              onClick={onOpenAiSettings}
+              title="AI 云端模型设置"
+              aria-label="AI 云端模型设置"
+              className="w-11 h-11 rounded-full liquid-glass-pill flex items-center justify-center text-white shrink-0 tactile-press"
+            >
+              <Cpu className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleFlipKanshan}
+              title="旋转刘看山视角"
+              aria-label="旋转刘看山视角"
+              className="w-11 h-11 rounded-full liquid-glass-pill flex items-center justify-center text-white shrink-0 tactile-press"
+            >
+              <RotateCw className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </section>
 

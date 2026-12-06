@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   BookOpen,
+  Calendar,
   Check,
   ChevronDown,
   ChevronUp,
@@ -16,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import type { DomainResourceLink, StudyPlanPhase } from "@/lib/types";
-import { NumberTicker, SegmentedLedBar, SpotlightCard } from "./MotionPrimitives";
+import { NumberTicker } from "./MotionPrimitives";
 
 export interface CampaignView {
   id: string;
@@ -94,6 +96,9 @@ export function CampaignsPanel({
   const [newMsTitle, setNewMsTitle] = useState("");
   const [newMsDate, setNewMsDate] = useState(
     new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
+  );
+  const [selectedCalDate, setSelectedCalDate] = useState<string>(
+    new Date().toISOString().slice(0, 10)
   );
 
   // 当有新方案/新计划自动保存进列表顶部，或当前选中的计划被移除时，自动聚焦最新计划
@@ -284,23 +289,59 @@ export function CampaignsPanel({
       ? Math.round((doneCount / activeCamp.milestones.length) * 100)
       : 0;
 
-  const stageIdx =
-    activeCamp?.stage === "final_push" || activeCamp?.stage === "ended"
-      ? 2
-      : activeCamp?.stage === "sprint"
-      ? 1
-      : 0;
+  // 28 天彩色点阵冲刺日程矩阵（参考图 1 右上 Working Schedule：100% 绑定真实日期、真实里程碑与目标日！）
+  const calendarData = useMemo(() => {
+    const today = new Date();
+    const todayIso = today.toISOString().slice(0, 10);
+    // 从本周一开始连续生成 28 天（4 周 × 7 列）
+    const dayOfWeek = (today.getDay() + 6) % 7; // Monday = 0
+    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dayOfWeek);
+    const msByDate = new Map<string, CampaignView["milestones"]>();
+    for (const m of activeCamp?.milestones ?? []) {
+      const k = m.due_date.slice(0, 10);
+      const list = msByDate.get(k) || [];
+      list.push(m);
+      msByDate.set(k, list);
+    }
+    const cells = Array.from({ length: 28 }).map((_, idx) => {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + idx);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+        d.getDate()
+      ).padStart(2, "0")}`;
+      const list = msByDate.get(iso) || [];
+      const isToday = iso === todayIso;
+      const isTarget = activeCamp?.target_date?.slice(0, 10) === iso;
+      const hasDone = list.some((m) => m.completed);
+      const hasCritical = list.some((m) => !m.completed && m.alert_level === "critical");
+      const hasPending = list.some((m) => !m.completed);
+      return {
+        iso,
+        dayNum: d.getDate(),
+        isToday,
+        isTarget,
+        milestones: list,
+        hasDone,
+        hasCritical,
+        hasPending,
+      };
+    });
+    const monthLabel = `${today.getFullYear()}年${today.getMonth() + 1}月`;
+    return { cells, monthLabel, todayIso };
+  }, [activeCamp]);
+
+  const selectedCell =
+    calendarData.cells.find((c) => c.iso === selectedCalDate) ??
+    calendarData.cells.find((c) => c.milestones.length > 0) ??
+    calendarData.cells.find((c) => c.isToday) ??
+    calendarData.cells[0];
 
   return (
     <div className="space-y-5">
-      {/* 深空极光顶栏 */}
-      <div className="flex items-end justify-between pt-0.5">
-        <div className="space-y-0.5">
-          <div className="text-[11px] font-medium text-[#34D399]/85">目标倒计时与里程碑</div>
-          <h1 className="text-[21px] font-semibold leading-tight tracking-[-0.025em] text-white">
-            行动计划
-          </h1>
-        </div>
+      {/* 极简无废话顶栏 */}
+      <div className="flex items-center justify-between pt-0.5">
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.03em] text-white">
+          计划
+        </h1>
         <div className="flex items-center gap-1.5">
           {activeCamp && (
             <>
@@ -327,7 +368,7 @@ export function CampaignsPanel({
             type="button"
             onClick={() => setAddingCampaign((v) => !v)}
             className={`w-8 h-8 rounded-full flex items-center justify-center tactile-press ${
-              addingCampaign ? "apple-white-cta" : "crystal-orb text-white"
+              addingCampaign ? "bg-[#6EE7A8] text-[#06070A]" : "crystal-orb text-white"
             }`}
             aria-label="新建计划"
           >
@@ -346,12 +387,14 @@ export function CampaignsPanel({
                 key={c.id}
                 type="button"
                 onClick={() => setSelectedId(c.id)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-medium tactile-press ${
-                  selected ? "apple-white-cta" : "crystal-orb text-white/70 hover:text-white"
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold tactile-press ${
+                  selected
+                    ? "bg-white text-[#06070A]"
+                    : "crystal-orb text-white/70 hover:text-white"
                 }`}
               >
                 <span className="max-w-[132px] truncate">{c.title}</span>
-                <span className="font-mono text-[10.5px] opacity-80">{c.days_left}d</span>
+                <span className="font-mono text-[10.5px] opacity-75">{c.days_left}d</span>
               </button>
             );
           })}
@@ -367,7 +410,7 @@ export function CampaignsPanel({
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="如：雅思 7.5 / 英语口语打卡 / 服装审美提升 / 考研 408"
-            className="w-full rounded-full bg-white/[0.07] border border-white/10 px-3.5 py-2 text-[12px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#60A5FA]/50"
+            className="w-full rounded-full bg-white/[0.07] border border-white/10 px-3.5 py-2 text-[12px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#6EE7A8]/55"
           />
           <div className="crystal-track rounded-full p-1 grid grid-cols-4 gap-1">
             {CATEGORY_PILLS.map((cat) => (
@@ -395,7 +438,7 @@ export function CampaignsPanel({
             <button
               type="button"
               onClick={() => void handleCreateCampaign()}
-              className="px-4 py-1.5 rounded-full apple-white-cta text-[12px] font-semibold tactile-press"
+              className="px-4 py-1.5 rounded-full bg-[#6EE7A8] text-[#06070A] text-[12px] font-bold tactile-press"
             >
               建档
             </button>
@@ -410,124 +453,178 @@ export function CampaignsPanel({
         </div>
       ) : (
         <>
-          {/* 曜黑光学 3D 堆叠主卡 + Onero 发光 LED 进度矩阵（全面取代半圆） */}
-          <div className="relative pt-4">
-            <div
-              className="pointer-events-none absolute top-0 left-5 right-5 h-20 rounded-ios-lg border border-white/10 bg-[#242B3E]/70"
-              style={{ transform: "scale(0.98)" }}
-            />
-            <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 h-20 rounded-ios-lg border border-white/10 bg-[#1B1F2A]/90" />
-
-            <SpotlightCard
-              spotlightColor="rgba(52, 211, 153, 0.16)"
-              className="relative rounded-ios-xl p-5 obsidian-glass obsidian-sheen space-y-4 text-white"
-            >
-              <div className="relative z-10 flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="inline-flex items-center gap-1.5 text-[10.5px] text-white/60">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_8px_#34D399]" />
-                    <span>{activeCamp.stage_label}</span>
-                  </div>
-                  <h2 className="text-[15.5px] font-semibold leading-snug text-white truncate mt-0.5">
-                    {activeCamp.title}
-                  </h2>
+          {/* 参考图 1 左上：高饱和薄荷绿倒计时总览主卡（极简、强视觉层次、暗墨数字超高清晰度！） */}
+          <section className="rounded-[26px] bg-gradient-to-br from-[#7CEFB7] via-[#5BD99E] to-[#3AC286] text-[#06070A] p-5 space-y-4 shadow-[0_20px_42px_-16px_rgba(91,217,158,0.45)]">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider opacity-70">
+                  {activeCamp.stage_label}
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-white/[0.08] border border-white/10 font-mono text-[10px] text-white/70 shrink-0">
-                  {activeCamp.target_date.slice(5)} 截止
+                <h2 className="text-[16px] font-bold leading-snug truncate mt-0.5">
+                  {activeCamp.title}
+                </h2>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full bg-black/10 font-mono text-[10.5px] font-bold shrink-0">
+                {activeCamp.target_date.slice(5)}
+              </span>
+            </div>
+
+            <div className="flex items-end justify-between gap-4">
+              <div className="flex items-baseline gap-1">
+                <NumberTicker
+                  value={activeCamp.days_left}
+                  padZero
+                  className="font-mono text-[46px] font-bold leading-none tracking-[-0.04em] text-[#06070A]"
+                />
+                <span className="text-[14px] font-bold opacity-75">天</span>
+              </div>
+
+              <div className="flex-1 max-w-[162px] space-y-1.5 pb-1">
+                <div className="flex items-center justify-between font-mono text-[11px] font-bold">
+                  <span>
+                    {doneCount}/{activeCamp.milestones.length} 节点
+                  </span>
+                  <span>{progressPct}%</span>
+                </div>
+                <div className="h-2.5 rounded-full bg-black/15 overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(8, progressPct)}%` }}
+                    transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                    className="h-full rounded-full bg-[#06070A]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2.5 border-t border-black/10 flex items-start gap-2 text-[11.5px] font-medium leading-[1.55] text-[#06070A]/80">
+              <Target className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{activeCamp.strategy_hint}</span>
+            </div>
+          </section>
+
+          {/* 参考图 1 右上：彩色圆点矩阵 4 周冲刺日历（点击任意圆点即查看/切换对应日期的真实里程碑！） */}
+          <section className="rounded-[26px] bg-[#0D1017] border border-white/[0.09] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[#6EE7A8]" />
+                <span className="text-[13.5px] font-bold text-white">{calendarData.monthLabel}</span>
+              </div>
+              <div className="flex items-center gap-2 text-[9.5px] text-white/55">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#FDE047]" /> 今日
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#6EE7A8]" /> 已完
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#FB7185]" /> 节点
                 </span>
               </div>
+            </div>
 
-              {/* 左侧巨幕倒计时 + 右侧精密发光圆环进度 */}
-              <div className="relative z-10 flex items-center justify-between gap-3 py-1">
-                <div>
-                  <div className="text-[9.5px] font-mono uppercase tracking-[0.12em] text-white/45">
-                    DISTANCE TO TARGET
-                  </div>
-                  <div className="flex items-baseline gap-1.5 mt-1">
-                    <NumberTicker
-                      value={activeCamp.days_left}
-                      padZero
-                      className="font-mono text-[44px] font-semibold leading-none tracking-[-0.04em] text-white"
-                    />
-                    <span className="text-[13px] font-medium text-white/60">天</span>
-                  </div>
-                  <div className="text-[11px] text-white/55 mt-1 font-mono">
-                    节点完成 {doneCount}/{activeCamp.milestones.length} · {progressPct}%
-                  </div>
+            <div className="grid grid-cols-7 gap-1.5 text-center">
+              {["一", "二", "三", "四", "五", "六", "日"].map((d) => (
+                <div key={d} className="text-[10px] font-medium text-white/40 pb-0.5">
+                  {d}
                 </div>
+              ))}
+              {calendarData.cells.map((cell) => {
+                const isSel = selectedCell?.iso === cell.iso;
+                let dotCls =
+                  "hatch-dark text-white/55 border border-white/[0.07] hover:border-white/25";
+                if (cell.isToday) {
+                  dotCls =
+                    "bg-[#FDE047] text-[#06070A] font-bold shadow-[0_0_12px_rgba(253,224,71,0.5)]";
+                } else if (cell.hasDone && !cell.hasPending) {
+                  dotCls =
+                    "bg-[#6EE7A8] text-[#06070A] font-bold shadow-[0_0_12px_rgba(110,231,168,0.45)]";
+                } else if (cell.hasCritical || cell.hasPending) {
+                  dotCls =
+                    "bg-[#FB7185] text-[#06070A] font-bold shadow-[0_0_12px_rgba(251,113,133,0.45)]";
+                } else if (cell.isTarget) {
+                  dotCls =
+                    "bg-[#A78BFA] text-[#06070A] font-bold shadow-[0_0_12px_rgba(167,139,250,0.5)]";
+                }
+                return (
+                  <button
+                    key={cell.iso}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCalDate(cell.iso);
+                      setNewMsDate(cell.iso);
+                    }}
+                    className={`w-9 h-9 mx-auto rounded-full font-mono text-[11px] flex items-center justify-center transition tactile-press ${dotCls} ${
+                      isSel ? "ring-2 ring-white ring-offset-2 ring-offset-[#0D1017] scale-105" : ""
+                    }`}
+                    title={cell.iso}
+                  >
+                    {cell.dayNum}
+                  </button>
+                );
+              })}
+            </div>
 
-                {/* 精致 Apple Fitness 发光轨道小环 */}
-                <div className="relative w-[74px] h-[74px] flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 74 74" className="w-full h-full -rotate-90">
-                    <defs>
-                      <linearGradient id="campRingGrad" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor="#34D399" />
-                        <stop offset="100%" stopColor="#60A5FA" />
-                      </linearGradient>
-                    </defs>
-                    <circle
-                      cx="37"
-                      cy="37"
-                      r="30"
-                      fill="none"
-                      stroke="rgba(255,255,255,0.1)"
-                      strokeWidth="5.5"
-                    />
-                    <circle
-                      cx="37"
-                      cy="37"
-                      r="30"
-                      fill="none"
-                      stroke="url(#campRingGrad)"
-                      strokeWidth="5.5"
-                      strokeLinecap="round"
-                      strokeDasharray={2 * Math.PI * 30}
-                      strokeDashoffset={
-                        2 * Math.PI * 30 * (1 - Math.max(0.08, progressPct / 100))
-                      }
-                      style={{
-                        transition: "stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)",
-                        filter: "drop-shadow(0 0 6px rgba(52,211,153,0.55))",
-                      }}
-                    />
-                  </svg>
-                  <span className="absolute font-mono text-[13px] font-semibold text-white">
-                    {progressPct}%
+            {/* 选中日期的真实节点详情 / 快捷加节点 */}
+            {selectedCell && (
+              <div className="rounded-[16px] bg-white/[0.05] border border-white/[0.08] px-3 py-2.5 space-y-2">
+                <div className="flex items-center justify-between text-[10.5px]">
+                  <span className="font-mono text-white/70">
+                    {selectedCell.iso}
+                    {selectedCell.isToday ? " · 今日" : ""}
+                    {selectedCell.isTarget ? " · 截止日" : ""}
                   </span>
-                </div>
-              </div>
-
-              {/* Onero 风格 20 格发光分段 LED 矩阵 */}
-              <div className="relative z-10 space-y-2">
-                <SegmentedLedBar
-                  segments={20}
-                  filledRatio={Math.max(0.1, progressPct / 100)}
-                  secondaryRatio={Math.max(0, (1 - Math.max(0.1, progressPct / 100)) * 0.25)}
-                  activeColor="bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.65)]"
-                  secondaryColor="bg-[#60A5FA]/55"
-                  inactiveColor="bg-white/10"
-                  heightClass="h-2.5"
-                />
-                <div className="grid grid-cols-3 gap-2 pt-0.5">
-                  {["蓄力期", "攻坚期", "决战期"].map((st, idx) => (
-                    <div
-                      key={st}
-                      className={`text-[10px] ${
-                        idx === stageIdx ? "text-white font-medium" : "text-white/40"
-                      } ${idx === 1 ? "text-center" : idx === 2 ? "text-right" : ""}`}
+                  {selectedCell.milestones.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewMsDate(selectedCell.iso);
+                        setAddingMs(true);
+                      }}
+                      className="text-[#6EE7A8] font-medium hover:underline"
                     >
-                      {idx === stageIdx ? `● ${st}` : st}
-                    </div>
-                  ))}
+                      + 当天加节点
+                    </button>
+                  )}
                 </div>
+                {selectedCell.milestones.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {selectedCell.milestones.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() =>
+                          void handleToggleMilestone(activeCamp.id, m.id, !m.completed)
+                        }
+                        className="w-full flex items-center justify-between gap-2 text-left rounded-xl bg-white/[0.05] hover:bg-white/10 px-2.5 py-1.5 transition"
+                      >
+                        <span
+                          className={`text-[11.5px] font-medium truncate ${
+                            m.completed ? "line-through text-white/40" : "text-white"
+                          }`}
+                        >
+                          {m.title}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold shrink-0 ${
+                            m.completed
+                              ? "bg-[#6EE7A8] text-[#06070A]"
+                              : "bg-white/10 text-white/80"
+                          }`}
+                        >
+                          {m.completed ? "已完成" : "点此打卡"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-white/45">
+                    当天暂无里程碑，点击右上角可在此日期排期。
+                  </div>
+                )}
               </div>
-
-              <div className="relative z-10 pt-3 border-t border-white/10 flex items-start gap-2 text-[11px] leading-[1.6] text-white/70">
-                <Target className="w-3.5 h-3.5 text-[#34D399] shrink-0 mt-0.5" />
-                <span>{activeCamp.strategy_hint}</span>
-              </div>
-            </SpotlightCard>
-          </div>
+            )}
+          </section>
 
           {/* 配套权威入口与阶段计划 */}
           {((activeCamp.resources && activeCamp.resources.length > 0) ||
