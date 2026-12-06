@@ -15,6 +15,7 @@ import {
   History,
   Lightbulb,
   Plus,
+  RefreshCw,
   Scale,
   ShieldAlert,
   Smartphone,
@@ -146,6 +147,9 @@ export function BlueprintWizard({
   const [activeSavedId, setActiveSavedId] = useState<string>(savedBlueprints[0]?.id ?? "");
   const [newNoise, setNewNoise] = useState("");
   const [newRadarTitle, setNewRadarTitle] = useState("");
+  const [refreshingCreators, setRefreshingCreators] = useState(false);
+  const [replacingCreatorIdx, setReplacingCreatorIdx] = useState<number | null>(null);
+  const [seenCreatorNames, setSeenCreatorNames] = useState<string[]>([]);
 
   // 刷新或首次加载数据后，自动恢复最近一次已保存的方案，确保方案绝不丢失
   useEffect(() => {
@@ -197,6 +201,7 @@ export function BlueprintWizard({
       }
       const bp = data.blueprint as BlueprintDraft;
       setBlueprint(bp);
+      setSeenCreatorNames((bp.recommended_creators || []).map((c) => c.name));
       if (data.saved_blueprint?.id) {
         setActiveSavedId(String(data.saved_blueprint.id));
       }
@@ -212,6 +217,58 @@ export function BlueprintWizard({
     } finally {
       setAnalyzing(false);
       onAnalyzingChange?.(false);
+    }
+  };
+
+  const handleRefreshCreators = async (replaceIdx?: number) => {
+    if (!blueprint || refreshingCreators || replacingCreatorIdx !== null) return;
+    const isSingle = typeof replaceIdx === "number";
+    const currentList = blueprint.recommended_creators || [];
+    const exclude = Array.from(
+      new Set([...seenCreatorNames, ...currentList.map((c) => c.name)])
+    );
+
+    if (isSingle) setReplacingCreatorIdx(replaceIdx);
+    else setRefreshingCreators(true);
+
+    try {
+      const res = await fetch("/api/blueprint/refresh-creators", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: rawInput.trim() || blueprint.sub_focus || blueprint.profession,
+          domain_track: blueprint.domain_track,
+          scope: newsScope,
+          exclude_names: exclude,
+          replace_index: isSingle ? replaceIdx : undefined,
+          preferred_region: isSingle ? currentList[replaceIdx]?.region : undefined,
+          saved_blueprint_id: activeSavedId || undefined,
+          current_creators: currentList,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !Array.isArray(data.creators)) {
+        onToast(data.error || "重新查找博主失败，请稍后重试");
+        return;
+      }
+      const nextCreators = data.creators;
+      setBlueprint((prev) => (prev ? { ...prev, recommended_creators: nextCreators } : prev));
+      setSeenCreatorNames((prev) =>
+        Array.from(
+          new Set([...prev, ...currentList.map((c) => c.name), ...nextCreators.map((c: { name: string }) => c.name)])
+        )
+      );
+      await onAnalyzed?.();
+      onToast(
+        isSingle && data.replaced_creator?.name
+          ? `已更换为新博主：${data.replaced_creator.name}`
+          : `已重新查找 ${nextCreators.length} 位新博主`
+      );
+    } catch {
+      onToast("网络波动，重新查找博主失败");
+    } finally {
+      setRefreshingCreators(false);
+      setReplacingCreatorIdx(null);
     }
   };
 
@@ -534,45 +591,89 @@ export function BlueprintWizard({
           {/* ================= 子页 1：观点对撞 + 国内外博主 + 实战建议 + 真题 + 热门软件 ================= */}
           {dossierTab === "guide" && (
             <div className="space-y-4 app-sheet">
-              {/* 0. 国内外宝藏平台与博主（放在最前，直观好用） */}
+              {/* 0. 国内外宝藏平台与博主（支持「换一批」与单卡「更换」重新查找新博主） */}
               {blueprint.recommended_creators && blueprint.recommended_creators.length > 0 && (
                 <section className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
                       <Globe className="w-3.5 h-3.5 text-[#60A5FA]" />
                       国内外平台与博主
                     </h2>
-                    <span className="text-[10px] text-white/45">国内 × 海外原版</span>
+                    <button
+                      type="button"
+                      disabled={refreshingCreators || replacingCreatorIdx !== null}
+                      onClick={() => void handleRefreshCreators()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-[10.5px] font-medium text-[#93C5FD] transition tactile-press disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`w-3 h-3 ${refreshingCreators ? "animate-spin" : ""}`}
+                      />
+                      <span>{refreshingCreators ? "查找中..." : "换一批"}</span>
+                    </button>
                   </div>
                   <div className="space-y-2">
-                    {blueprint.recommended_creators.map((c, idx) => (
-                      <a
-                        key={c.name + idx}
-                        href={c.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block rounded-ios-md crystal-card p-3.5 space-y-1.5 transition tactile-press"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <RegionPill region={c.region} />
-                            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/80 font-medium text-[9.5px] shrink-0">
-                              {c.platform}
-                            </span>
-                            <span className="text-[12.5px] font-semibold text-white truncate">
-                              {c.name}
-                            </span>
+                    {blueprint.recommended_creators.map((c, idx) => {
+                      const isSwapping = replacingCreatorIdx === idx;
+                      return (
+                        <div
+                          key={`${c.name}-${idx}`}
+                          className="rounded-ios-md crystal-card p-3.5 space-y-1.5 transition"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <a
+                              href={c.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center gap-1.5 min-w-0 flex-1 group"
+                            >
+                              <RegionPill region={c.region} />
+                              <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/80 font-medium text-[9.5px] shrink-0">
+                                {c.platform}
+                              </span>
+                              <span className="text-[12.5px] font-semibold text-white truncate group-hover:underline">
+                                {c.name}
+                              </span>
+                            </a>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={refreshingCreators || replacingCreatorIdx !== null}
+                                onClick={() => void handleRefreshCreators(idx)}
+                                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white/[0.08] hover:bg-white/15 border border-white/10 text-[9.5px] font-medium text-white/75 transition tactile-press disabled:opacity-50"
+                                title="更换此博主并查找新的推荐"
+                              >
+                                <RefreshCw
+                                  className={`w-2.5 h-2.5 ${isSwapping ? "animate-spin" : ""}`}
+                                />
+                                <span>{isSwapping ? "查找中" : "更换"}</span>
+                              </button>
+                              <a
+                                href={c.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`打开 ${c.name}`}
+                                className="text-white/40 hover:text-white transition"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
                           </div>
-                          <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0" />
+                          <a
+                            href={c.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block space-y-1"
+                          >
+                            <div className="text-[11px] font-medium text-[#93C5FD]">
+                              {c.specialty}
+                            </div>
+                            <p className="text-[10.5px] leading-[1.58] text-white/60">
+                              {c.why_trust}
+                            </p>
+                          </a>
                         </div>
-                        <div className="text-[11px] font-medium text-[#93C5FD]">
-                          {c.specialty}
-                        </div>
-                        <p className="text-[10.5px] leading-[1.58] text-white/60">
-                          {c.why_trust}
-                        </p>
-                      </a>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
               )}

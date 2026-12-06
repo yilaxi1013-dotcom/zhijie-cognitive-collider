@@ -256,6 +256,9 @@ export function WatchOwlApp() {
 
   const [showRadarsDrawer, setShowRadarsDrawer] = useState(false);
   const [showPlaybookDrawer, setShowPlaybookDrawer] = useState(false);
+  const [refreshingDrawerCreators, setRefreshingDrawerCreators] = useState(false);
+  const [replacingDrawerCreatorIdx, setReplacingDrawerCreatorIdx] = useState<number | null>(null);
+  const [seenDrawerCreators, setSeenDrawerCreators] = useState<string[]>([]);
   const [activeBriefingId, setActiveBriefingId] = useState<string | null>(null);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiDrawerMode, setAiDrawerMode] = useState<"chat" | "model">("chat");
@@ -336,6 +339,57 @@ export function WatchOwlApp() {
     setDialMode("globe");
     showToast("新手引导已完成，点击顶部日/夜按钮或地球城市即刻体验");
   }, [showToast]);
+
+  const handleRefreshDrawerCreators = useCallback(
+    async (replaceIdx?: number) => {
+      if (!state || refreshingDrawerCreators || replacingDrawerCreatorIdx !== null) return;
+      const isSingle = typeof replaceIdx === "number";
+      const currentList = state.recommended_creators || [];
+      const exclude = Array.from(
+        new Set([...seenDrawerCreators, ...currentList.map((c) => c.name)])
+      );
+      if (isSingle) setReplacingDrawerCreatorIdx(replaceIdx);
+      else setRefreshingDrawerCreators(true);
+      try {
+        const res = await fetch("/api/blueprint/refresh-creators", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic: state.user.raw_input || state.user.sub_focus || state.user.profession,
+            domain_track: state.user.domain_track,
+            scope: "dual",
+            exclude_names: exclude,
+            replace_index: isSingle ? replaceIdx : undefined,
+            preferred_region: isSingle ? currentList[replaceIdx]?.region : undefined,
+            current_creators: currentList,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !Array.isArray(data.creators)) {
+          showToast(data.error || "重新查找博主失败，请稍后重试");
+          return;
+        }
+        const nextCreators = data.creators as CreatorPlatformRec[];
+        setState((prev) => (prev ? { ...prev, recommended_creators: nextCreators } : prev));
+        setSeenDrawerCreators((prev) =>
+          Array.from(
+            new Set([...prev, ...currentList.map((c) => c.name), ...nextCreators.map((c) => c.name)])
+          )
+        );
+        showToast(
+          isSingle && data.replaced_creator?.name
+            ? `已更换为新博主：${data.replaced_creator.name}`
+            : `已重新查找 ${nextCreators.length} 位新博主`
+        );
+      } catch {
+        showToast("网络波动，重新查找博主失败");
+      } finally {
+        setRefreshingDrawerCreators(false);
+        setReplacingDrawerCreatorIdx(null);
+      }
+    },
+    [state, refreshingDrawerCreators, replacingDrawerCreatorIdx, seenDrawerCreators, showToast]
+  );
 
   const openAiDrawer = useCallback((mode: "chat" | "model" = "chat", prompt = "") => {
     setAiDrawerMode(mode);
@@ -2077,47 +2131,88 @@ export function WatchOwlApp() {
                   <div className="overflow-y-auto px-5 py-4 space-y-5 no-scrollbar">
                     {state.recommended_creators && state.recommended_creators.length > 0 && (
                       <section className="space-y-2">
-                        <h3 className="text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5">
-                          <Globe className="w-3.5 h-3.5 text-[#60A5FA]" />
-                          国内外平台与博主
-                        </h3>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                            <Globe className="w-3.5 h-3.5 text-[#60A5FA]" />
+                            国内外平台与博主
+                          </h3>
+                          <button
+                            type="button"
+                            disabled={refreshingDrawerCreators || replacingDrawerCreatorIdx !== null}
+                            onClick={() => void handleRefreshDrawerCreators()}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[10px] font-medium text-[#93C5FD] transition tactile-press disabled:opacity-50"
+                          >
+                            <RefreshCw
+                              className={`w-2.5 h-2.5 ${refreshingDrawerCreators ? "animate-spin" : ""}`}
+                            />
+                            <span>{refreshingDrawerCreators ? "查找中..." : "换一批"}</span>
+                          </button>
+                        </div>
                         <div className="space-y-2">
-                          {state.recommended_creators.map((c, idx) => (
-                            <a
-                              key={c.name + idx}
-                              href={c.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="block rounded-ios-md bg-white/[0.05] border border-white/[0.08] p-3 space-y-1 hover:bg-white/[0.09] transition"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 min-w-0">
-                                  <span
-                                    className={`px-1.5 py-0.5 rounded text-[8.5px] font-medium shrink-0 ${
-                                      c.region === "global"
-                                        ? "bg-[#3B82F6]/25 text-[#93C5FD]"
-                                        : "bg-[#34D399]/20 text-[#6EE7B7]"
-                                    }`}
+                          {state.recommended_creators.map((c, idx) => {
+                            const isSwapping = replacingDrawerCreatorIdx === idx;
+                            return (
+                              <div
+                                key={`${c.name}-${idx}`}
+                                className="rounded-ios-md bg-white/[0.05] border border-white/[0.08] p-3 space-y-1 transition"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <a
+                                    href={c.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="flex items-center gap-1.5 min-w-0 flex-1"
                                   >
-                                    {c.region === "global" ? "国外" : "国内"}
-                                  </span>
-                                  <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-medium text-white/80 shrink-0">
-                                    {c.platform}
-                                  </span>
-                                  <span className="text-[11.5px] font-semibold text-white truncate">
-                                    {c.name}
-                                  </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded text-[8.5px] font-medium shrink-0 ${
+                                        c.region === "global"
+                                          ? "bg-[#3B82F6]/25 text-[#93C5FD]"
+                                          : "bg-[#34D399]/20 text-[#6EE7B7]"
+                                      }`}
+                                    >
+                                      {c.region === "global" ? "国外" : "国内"}
+                                    </span>
+                                    <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-medium text-white/80 shrink-0">
+                                      {c.platform}
+                                    </span>
+                                    <span className="text-[11.5px] font-semibold text-white truncate">
+                                      {c.name}
+                                    </span>
+                                  </a>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      disabled={refreshingDrawerCreators || replacingDrawerCreatorIdx !== null}
+                                      onClick={() => void handleRefreshDrawerCreators(idx)}
+                                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-white/10 hover:bg-white/15 text-[9px] text-white/75 transition tactile-press disabled:opacity-50"
+                                    >
+                                      <RefreshCw
+                                        className={`w-2.5 h-2.5 ${isSwapping ? "animate-spin" : ""}`}
+                                      />
+                                      <span>{isSwapping ? "查找" : "更换"}</span>
+                                    </button>
+                                    <a
+                                      href={c.url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      aria-label={`打开 ${c.name}`}
+                                      className="text-white/40 hover:text-white transition"
+                                    >
+                                      <ExternalLink className="w-3.5 h-3.5" />
+                                    </a>
+                                  </div>
                                 </div>
-                                <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0" />
+                                <a href={c.url} target="_blank" rel="noreferrer" className="block space-y-0.5">
+                                  <div className="text-[10.5px] font-medium text-[#93C5FD]">
+                                    {c.specialty}
+                                  </div>
+                                  <div className="text-[10px] text-white/60 leading-relaxed">
+                                    {c.why_trust}
+                                  </div>
+                                </a>
                               </div>
-                              <div className="text-[10.5px] font-medium text-[#93C5FD]">
-                                {c.specialty}
-                              </div>
-                              <div className="text-[10px] text-white/60 leading-relaxed">
-                                {c.why_trust}
-                              </div>
-                            </a>
-                          ))}
+                            );
+                          })}
                         </div>
                       </section>
                     )}
