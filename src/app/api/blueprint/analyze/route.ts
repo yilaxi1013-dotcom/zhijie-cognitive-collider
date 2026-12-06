@@ -11,6 +11,8 @@ interface StoredDossierWithHistory {
   past_papers?: unknown[];
   popular_apps?: unknown[];
   practical_advice?: unknown[];
+  policy_rules?: unknown[];
+  past_experiences?: unknown[];
   weekly_plan?: unknown[];
   viewpoint_collision?: unknown;
   ai_provider?: string;
@@ -132,7 +134,9 @@ export async function POST(req: NextRequest) {
     recommended_creators: (blueprint.recommended_creators || []).slice(0, 6),
     past_papers: (blueprint.past_papers || []).slice(0, 4),
     popular_apps: (blueprint.popular_apps || []).slice(0, 5),
-    practical_advice: (blueprint.practical_advice || []).slice(0, 4),
+    practical_advice: (blueprint.practical_advice || []).slice(0, 5),
+    policy_rules: (blueprint.policy_rules || []).slice(0, 5),
+    past_experiences: (blueprint.past_experiences || []).slice(0, 4),
     weekly_plan: (blueprint.weekly_plan || []).slice(0, 4),
     viewpoint_collision: blueprint.viewpoint_collision || null,
     ai_provider: blueprint.ai_provider || "ZhiJie-Cloud-Fallback",

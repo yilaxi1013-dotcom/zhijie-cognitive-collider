@@ -1,21 +1,44 @@
 import type { DomainNewsSeed } from "./domain-knowledge";
-import type { DomainAdviceItem, DomainResourceLink, PopularAppRec } from "./types";
+import { extractTopicCore, getDomainPolicyAndExperience } from "./knowledge-policies";
+import type {
+  DomainAdviceItem,
+  DomainResourceLink,
+  PastExperienceItem,
+  PolicyThresholdItem,
+  PopularAppRec,
+} from "./types";
 
 export interface DomainEnrichmentPack {
   pastPapers: DomainResourceLink[];
   popularApps: PopularAppRec[];
   practicalAdvice: DomainAdviceItem[];
+  policyRules: PolicyThresholdItem[];
+  pastExperiences: PastExperienceItem[];
   globalNewsSeed: DomainNewsSeed;
 }
 
 /**
- * 权威细分领域增强库：
- * 1. 往年真题 / 官方样题 / 历年标准库（100% 核验真实官网）
- * 2. 主流高口碑学习与训练软件排行（附真实使用量级 + 场景分工 + 实操技巧）
- * 3. 实战方法论与避坑建议（零废话）
- * 4. 国际一手前沿资讯种子（与国内动态形成国内+国际双轨覆盖）
+ * 权威细分领域增强库（严格按赛道隔离，杜绝跨领域无关链接混入）：
+ * 1. 权威标准手册 / 往年真题 / 资料库（100% 核验真实官网）
+ * 2. 主流高口碑工具与软件排行
+ * 3. 实战方法论与避坑建议
+ * 4. 官方政策与硬性门槛 + 往年亲历经验与复盘（融合「环球小径」溯源防坑结构）
+ * 5. 国际一手前沿资讯种子
  */
-export function getDomainEnrichment(trackId: string): DomainEnrichmentPack {
+export function getDomainEnrichment(trackId: string, rawText = ""): DomainEnrichmentPack {
+  const { policyRules, pastExperiences } = getDomainPolicyAndExperience(trackId, rawText);
+  const core = getDomainEnrichmentCore(trackId, rawText);
+  return {
+    ...core,
+    policyRules,
+    pastExperiences,
+  };
+}
+
+function getDomainEnrichmentCore(
+  trackId: string,
+  rawText = ""
+): Omit<DomainEnrichmentPack, "policyRules" | "pastExperiences"> {
   switch (trackId) {
     // =========================================================================
     // 英语四六级 CET-4 / CET-6
@@ -648,32 +671,452 @@ export function getDomainEnrichment(trackId: string): DomainEnrichmentPack {
         },
       };
 
-    default:
+    // =========================================================================
+    // 服装搭配与日常审美（100% 穿搭专属，零编码/学术杂音）
+    // =========================================================================
+    case "fashion":
       return {
         pastPapers: [
-          { title: "GitHub Trending（全球开源实战项目榜）", url: "https://github.com/trending", badge: "国际前线", desc: "每日全球开发者最热门的开源框架、AI 工具与代码范例", region: "global" },
-          { title: "Hugging Face Papers（全球 AI 前沿论文库）", url: "https://huggingface.co/papers", badge: "国际 AI", desc: "每天精选最高关注度的开源模型与 Agent 实战研究", region: "global" },
-          { title: "中国大学 MOOC（国内国家精品课程库）", url: "https://www.icourse163.org/", badge: "国内精品", desc: "覆盖计算机、英语、经济与通识的免费权威公开课", region: "domestic" },
+          {
+            title: "国家标准全文公开系统（GB 18401 纺织品安全 & GB/T 14272 羽绒新国标）",
+            url: "https://openstd.samr.gov.cn/",
+            badge: "国标手册",
+            desc: "查清 A/B/C 类安全分级、绒子含量与水洗标成分标注规则，拒绝虚标溢价",
+            region: "domestic",
+          },
+          {
+            title: "Pinterest Minimalist & Capsule Wardrobe 全球实拍灵感库",
+            url: "https://www.pinterest.com/search/pins/?q=capsule+wardrobe+outfit+ideas",
+            badge: "国际图谱",
+            desc: "按季节、色系、通勤/休闲场景检索全球设计师与造型师常用实拍参考",
+            region: "global",
+          },
+          {
+            title: "GQ Style / Vogue Runway 季度剪裁比例与面料图鉴",
+            url: "https://www.gq.com/style",
+            badge: "国际审美",
+            desc: "一手看懂高质感经典款肩线、裤脚堆积量、色温呼应与材质叠穿规律",
+            region: "global",
+          },
         ],
         popularApps: [
-          { name: "GitHub / Cursor / VS Code", users_scale: "全球千万级开发者标配", best_for: "AI 协同编码、版本管理与开源生态追踪", tip: "每天花 5 分钟逛 GitHub Trending 找可复用组件，避免重复造轮子。", url: "https://github.com/trending", region: "global" },
-          { name: "Notion / Obsidian", users_scale: "全球知识管理高口碑工具", best_for: "沉淀每日晨报高价值结论、项目复盘与个人知识库", tip: "配合黑豹一键导出 `.md` 档案，直接拖进 Obsidian 形成永久个人外脑。", url: "https://obsidian.md/", region: "global" },
-          { name: "牛客网 / 力扣 LeetCode", users_scale: "国内技术求职与算法主力", best_for: "最新大厂面经与 Hot 100 高频面试题", tip: "按题型专题刷题并总结模板，每道题用 3 句话写清复杂度与边界条件。", url: "https://leetcode.cn/", region: "domestic" },
+          {
+            name: "Whering / Acloset（AI 电子衣橱）",
+            users_scale: "海外千万级衣橱管理",
+            best_for: "拍照抠图整理现有单品 + 自动计算单件穿着成本",
+            tip: "先把衣柜里最常穿的 20 件衣服拍进去建组合，买新衣前先在 App 里试配 3 套，能挡掉 70% 冲动消费。",
+            url: "https://whering.co.uk/",
+            region: "global",
+          },
+          {
+            name: "Pinterest（全球视觉灵感板）",
+            users_scale: "全球 5 亿+ 设计师与造型师主力",
+            best_for: "用英文搜色系/风格建立个人专属审美 Moodboard",
+            tip: "搜「navy trousers white tee outfit」「smart casual layering」，按季节建板，比国内算法种草少 90% 商业广。",
+            url: "https://www.pinterest.com/",
+            region: "global",
+          },
+          {
+            name: "小红书 / B站（同体型动态试穿检索）",
+            users_scale: "国内真实身材测评主力",
+            best_for: "按精确身高体重搜索素人无滤镜全身试穿对比",
+            tip: "直接搜「你的身高+体重+梨形/窄肩/微胖+直筒裤测评」，只看自然光全身动态视频，跳过坐姿精修图。",
+            url: "https://search.bilibili.com/all?keyword=%E7%A9%BF%E6%90%AD%20%E7%89%88%E5%9E%8B%20%E6%B5%8B%E8%AF%84",
+            region: "domestic",
+          },
+          {
+            name: "得物 / 识货（鞋服细节比价与版型评价）",
+            users_scale: "国内球鞋与基础款口碑库",
+            best_for: "核查偏码情况、真实上脚效果与历史好价曲线",
+            tip: "买鞋履和经典牛仔/外套前看「尺码偏大/偏小」投票统计，大幅降低退换货率。",
+            url: "https://www.zhihu.com/search?type=content&q=%E7%A9%BF%E6%90%AD+%E9%9E%8B%E5%B1%A5+%E6%8E%A8%E8%8D%90",
+            region: "domestic",
+          },
         ],
         practicalAdvice: [
-          { tag: "信息降噪", title: "国内一手公告 + 国际顶尖源双轨对照，屏蔽二手情绪加工", detail: "每天固定 1 个时段读完去水晨报并完成 1 个最小微行动，远胜碎片化刷 2 小时资讯流。" },
-          { tag: "复利习惯", title: "每晚 10 秒复盘记录真实卡点，让 AI 次日定向喂料", detail: "在「长期战役」里记下今天真正卡住你的具体问题，黑豹次日晨报会自动为你加权同类解法。" },
+          {
+            tag: "比例优先",
+            title: "合身版型与三七腰线决定 70% 颜值，远胜堆叠 logo",
+            detail: "先选准肩线与裤长：微宽直筒/锥形裤配干净鞋面最显腿长；上衣下摆卡在髋骨上下或适度塞腰，整体立刻利落有精气神。",
+          },
+          {
+            tag: "三色法则",
+            title: "全身不超过 3 个主色：70% 中性底座 + 20% 过渡 + 10% 点缀",
+            detail: "以黑、白、灰、藏青、燕麦、卡其做衣橱主骨架，任何两件闭眼配都不出错；点缀色放在鞋袜、包袋或内搭领口最显高级。",
+          },
+          {
+            tag: "面料鉴真",
+            title: "买前翻水洗标：重磅精梳棉/羊毛/天丝质感吊打廉价化纤",
+            detail: "白 T 选 220-260g 精梳棉不透不变形；大衣认准羊毛 ≥70%；羽绒服只认新国标「绒子含量」≥85%，远离 100% 聚酯纤维起球款。",
+          },
+          {
+            tag: "胶囊衣橱",
+            title: "3 件下装 × 5 件上衣 = 15 套，先做减法再精准补齐",
+            detail: "把 60% 预算花在每天都穿的裤型、外套与一双好打理的鞋上，不要在只穿一次的猎奇款式上交智商税。",
+          },
+        ],
+        globalNewsSeed: {
+          urgency: "trend",
+          categoryLabel: "穿搭审美",
+          title: "【国际】海外极简胶囊衣橱（Capsule Wardrobe）实测：高克重基础款+材质碰撞成耐看主流",
+          factSummary: "YouTube 与 Pinterest 近期高口碑造型频道普遍强调「少而精」：减少快时尚盲买，用羊毛、重磅棉与牛仔的质感对比打造耐看高级感。",
+          whyForYou: "避开网红快消割韭菜，用更低预算建立越穿越顺眼的长期个人衣品体系。",
+          actionItem: "在手机记下你最合身 1 件上衣的平铺肩宽与胸围厘米数，下次网购直接按厘米选尺码。",
+          sourceName: "GQ Style & Pinterest · 国际",
+          sourceUrl: "https://www.pinterest.com/search/pins/?q=minimalist+capsule+wardrobe",
+        },
+      };
+
+    // =========================================================================
+    // 环球路径 · 海外留学 / 打工度假 WHV / 机会卡 / 工签 / 数字游民
+    // =========================================================================
+    case "global_lane":
+      return {
+        pastPapers: [
+          {
+            title: "澳大利亚内政部（Subclass 462 打工度假官方细则与抽签入口）",
+            url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+            badge: "澳洲官方",
+            desc: "官方年龄/雅思/存款硬条件、EOI 抽签入池说明与偏远地区续二/三签规则",
+            region: "global",
+          },
+          {
+            title: "Make it in Germany（德国机会卡 Chancenkarte 积分自测与官网）",
+            url: "https://www.make-it-in-germany.com/en/visa-residence/types/job-search-opportunity-card",
+            badge: "德国官方",
+            desc: "官方 6 分制资格自测表、Anabin 学历认定查询与赴德求职居留材料清单",
+            region: "global",
+          },
+          {
+            title: "新西兰移民局（China WHS 1000 名额官方申请指南）",
+            url: "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-working-holiday-visa",
+            badge: "新西兰官方",
+            desc: "明确标注雅思 5.5 / 4200 纽币资金证明与抢名额开放时间节点",
+            region: "global",
+          },
+          {
+            title: "GOV.UK（英国签证资格官方核验 — 明确区分大陆护照适用范围）",
+            url: "https://www.gov.uk/youth-mobility/eligibility",
+            badge: "防骗溯源",
+            desc: "官方原文核实 YMS 与技术工签/毕业工签差异，彻底规避黑中介虚假承诺",
+            region: "global",
+          },
+        ],
+        popularApps: [
+          {
+            name: "LinkedIn / StepStone / Indeed",
+            users_scale: "欧美与亚太海外求职主力",
+            best_for: "直接筛选标注 Visa Sponsorship 的海外正规岗位",
+            tip: "出发前 60 天就改好英文 ATS 格式简历并标明签证路径（如 Eligible for Chancenkarte / CSEP），直接给招聘经理发简短站内信。",
+            url: "https://www.linkedin.com/",
+            region: "global",
+          },
+          {
+            name: "Numbeo（全球城市真实生活成本库）",
+            users_scale: "全球最大众包物价数据库",
+            best_for: "行前精准核算目标城市房租、交通、餐饮与最低安全垫",
+            tip: "对比国内现居城市与墨尔本/柏林/都柏林的实际月开销，结合法定最低时薪倒推回本周期。",
+            url: "https://www.numbeo.com/cost-of-living/",
+            region: "global",
+          },
+          {
+            name: "Wise（低费率国际汇款与多币种账户）",
+            users_scale: "全球 1600 万+ 跨境用户主力",
+            best_for: "透明中间价换汇、收发外币工资与降低跨境转账手续费",
+            tip: "落地拿到当地地址与税号前，先用多币种卡解决日常刷卡，避免传统电汇隐藏汇损。",
+            url: "https://wise.com/",
+            region: "global",
+          },
+          {
+            name: "雅思哥 / 欧路词典",
+            users_scale: "国内语言通关主力",
+            best_for: "快速拿下 462 所需雅思 4.5 / 新西兰 5.5 / 德国 B2 语言成绩",
+            tip: "澳新 WHV 与多数工签均认可 PTE（机考出分快、对亚洲考生提分友好），赶窗口时可优先对照 PTE。",
+            url: "https://ielts.neea.cn/",
+            region: "domestic",
+          },
+        ],
+        practicalAdvice: [
+          {
+            tag: "条件自检",
+            title: "先按「年龄 × 预算 × 语言 × 学历」锁定 2 条大陆可申路径",
+            detail: "30 岁以下低预算优先看澳新 WHV（3-4万启动、3-4月回本）；30+ 岁或有技能/本科背景优先看德国机会卡、爱尔兰 CSEP、加拿大 RCIP 或迪拜求职签。",
+          },
+          {
+            tag: "防骗红线",
+            title: "凡宣称「大陆护照可办英国 YMS / 包中 462 抽签」一律拉黑",
+            detail: "所有合法签证资格、年度配额与官方申请费均在目标国 .gov 官网公开透明，DIY 成本仅占黑中介报价的 1/10。",
+          },
+          {
+            tag: "算清 ROI",
+            title: "留足「3 个月零收入房租安全垫 + 必备证件认证费」再起飞",
+            detail: "别只看海外高时薪！提前把机票、保险、房租押金、税号办理周期与交通买车开销全列进账本，心里有底才不会落地焦虑。",
+          },
+          {
+            tag: "前置求职",
+            title: "语言证书、学历认证（APS/Anabin/ECA）与英文简历全部国内搞定",
+            detail: "在国内把官方材料核验清零并提前远程投递 30-50 家目标企业，落地后能省下 1-2 个月空烧房租的时间。",
+          },
+        ],
+        globalNewsSeed: {
+          urgency: "high",
+          categoryLabel: "环球政策",
+          title: "【国际】德国机会卡与爱尔兰 CSEP 持续吸纳国际人才，官方强调全流程可线上 DIY 核验",
+          factSummary: "多国政府门户更新 2026 薪资线与紧缺职业清单，同步提醒申请人通过 .gov 官方渠道直接递交并核实护照适用资格。",
+          whyForYou: "用官方原件 + 量化门槛 + 往年 ROI 账本彻底消除信息差，避开高价黑中介。",
+          actionItem: "先对照本方案「政策与硬门槛」逐条核验你的年龄、语言与预算匹配哪条路径。",
+          sourceName: "Make it in Germany & Home Affairs",
+          sourceUrl: "https://www.make-it-in-germany.com/en/visa-residence/types/job-search-opportunity-card",
+        },
+      };
+
+    // =========================================================================
+    // 英语口语与听力专项
+    // =========================================================================
+    case "english_spoken":
+      return {
+        pastPapers: [
+          {
+            title: "BBC Learning English · 6 Minute English 音频与逐字稿库",
+            url: "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+            badge: "国际精听",
+            desc: "免费更新真实生活与科技文化对话，自带核心词表与英音标准示范",
+            region: "global",
+          },
+          {
+            title: "CEFR 欧洲语言共同参考框架（A1-C2 口语自测标准）",
+            url: "https://www.coe.int/en/web/common-european-framework-reference-languages",
+            badge: "国际标准",
+            desc: "量化界定日常沟通（B1）到外企职场流利表达（B2/C1）的具体能力指标",
+            region: "global",
+          },
+          {
+            title: "YouGlish 真实母语语境连读弱读检索库",
+            url: "https://youglish.com/",
+            badge: "母语语料",
+            desc: "一键听 100 位美音/英音母语者在真实演讲中如何自然说出目标词组",
+            region: "global",
+          },
+        ],
+        popularApps: [
+          {
+            name: "每日英语听力 / 欧路词典",
+            users_scale: "国内精听人数 Top 1",
+            best_for: "单句循环、盲听隐藏原文与 0.8x-1.2x 影子跟读",
+            tip: "导入 BBC 6 Minute English 或 TED，先盲听 2 遍划出没听清的连读弱读，再逐句跟读模仿语调。",
+            url: "https://www.eudic.net/v4/ting/home",
+            region: "domestic",
+          },
+          {
+            name: "ELSA Speak / 多邻国",
+            users_scale: "全球千万级 AI 纠音工具",
+            best_for: "音素级发音诊断与每日 10 分钟碎片开口热身",
+            tip: "重点攻克中国学习者最高频的 5 组音（th、r/l、长短元音、词尾清浊辅音、句子重音）。",
+            url: "https://elsaspeak.com/",
+            region: "global",
+          },
+          {
+            name: "Anki（语块记忆卡）",
+            users_scale: "全球学霸口语语块库",
+            best_for: "按场景背「整句短语块」而非孤立中文释义单词",
+            tip: "卡片正面放中文场景触发句，背面放地道英文整句+原声音频，逼自己 3 秒脱口而出。",
+            url: "https://apps.ankiweb.net/",
+            region: "global",
+          },
+          {
+            name: "YouGlish / Podcast（小宇宙/Apple Podcasts）",
+            users_scale: "原版磨耳朵首选",
+            best_for: "在通勤中无缝衔接英美真实对话语速",
+            tip: "选略高于当前水平（能听懂 70%-80%）的播客，听不懂低于 50% 的纯背景音效率极低。",
+            url: "https://youglish.com/",
+            region: "global",
+          },
+        ],
+        practicalAdvice: [
+          {
+            tag: "破哑巴",
+            title: "每天 1 段「2 分钟盲听 → 精听 → 影子跟读」，胜过泛听 2 小时",
+            detail: "精听吃透 1 段 2 分钟原声里的连读、省音与重音节奏，再延迟半秒同步跟读 5 遍，30 天即可明显听清原速母语对话。",
+          },
+          {
+            tag: "记语块",
+            title: "用「高频短语块」替代中式逐字拼装翻译",
+            detail: "放弃先想中文再逐词翻英文！直接按点餐、开会、汇报、表达反驳等 30 个高频场景攒整句表达，张口反应速度翻倍。",
+          },
+          {
+            tag: "录音复盘",
+            title: "每天录 1 分钟英文语音日记回听，专治不敢开口",
+            detail: "不求零语法错误！先坚持脱稿说满 60 秒再回听揪出 2 处卡壳表达查地道说法，比买高价外教课打底划算 10 倍。",
+          },
+        ],
+        globalNewsSeed: {
+          urgency: "trend",
+          categoryLabel: "英语口语",
+          title: "【国际】应用语言学实证：短片段高密度 Shadowing 影子跟读对口语流利度提升最显著",
+          factSummary: "研究对比显示，每天 15 分钟聚焦连读韵律的刻意跟读 + 1 分钟脱稿复述，90 天后的自然交流流畅度远高于纯背词组。",
+          whyForYou: "用零成本国际原版音频 + 科学跟读闭环，彻底告别学了十年还是哑巴英语。",
+          actionItem: "今晚挑 1 期 BBC 6 Minute English，盲听 1 遍并录下 60 秒英文复述。",
+          sourceName: "BBC Learning English · 国际",
+          sourceUrl: "https://www.bbc.co.uk/learningenglish/",
+        },
+      };
+
+    // =========================================================================
+    // 黑客松 / AI 开发 / OPC 超级个体
+    // =========================================================================
+    case "hackathon_ai":
+      return {
+        pastPapers: [
+          { title: "GitHub Trending（全球开源实战项目榜）", url: "https://github.com/trending", badge: "国际前线", desc: "每日全球开发者最高关注度的开源框架、Agent 工具与实战源码", region: "global" },
+          { title: "Hugging Face Papers & Models（全球开源模型库）", url: "https://huggingface.co/papers", badge: "国际 AI", desc: "一手追踪 Qwen/DeepSeek/FLUX/Mistral 等最新开源权重与评测论文", region: "global" },
+          { title: "Anthropic Engineering（一线 Agent 架构工程复盘）", url: "https://www.anthropic.com/engineering", badge: "工程圣经", desc: "海外一线团队公开的可靠工作流、评测集与防幻觉实战指南", region: "global" },
+        ],
+        popularApps: [
+          { name: "Cursor / VS Code / GitHub", users_scale: "全球千万级开发者标配", best_for: "AI 协同编码、架构重构与版本管理", tip: "先写清最小接口契约与测试断言，再让 AI 补齐实现，交付稳定性提升 3 倍。", url: "https://github.com/trending", region: "global" },
+          { name: "Obsidian / Notion", users_scale: "全球知识管理主力", best_for: "沉淀技术架构决策、报错复盘与产品 PRD", tip: "配合知界一键导出 Markdown 档案，直接沉淀为个人技术外脑。", url: "https://obsidian.md/", region: "global" },
+          { name: "Vercel / Cloudflare Workers", users_scale: "全球独立开发者部署主力", best_for: "5 分钟上线可访问的在线 Demo 与边缘 API", tip: "黑客松与 OPC 阶段优先把能跑通的真链接推上线，比本地录屏更有说服力。", url: "https://cloudflare.com/", region: "global" },
+        ],
+        practicalAdvice: [
+          { tag: "最小闭环", title: "首屏 10 秒看懂核心价值 + 真实可交互闭环，远胜空谈架构", detail: "黑客松与独立开发最忌铺太大摊子：先把 1 个最痛的高频场景做到丝滑可用、数据真实可复核，再扩展周边功能。" },
+          { tag: "开源借力", title: "优先复用 MIT / Apache 2.0 成熟轮子（Three.js / Qwen / Prisma）", detail: "把 80% 精力花在差异化业务体验与信息差数据质量上，绝不在基础组件上重复造轮子。" },
+          { tag: "工程兜底", title: "所有外部 API 与大模型调用必须设计超时、降级与脱敏", detail: "明确分离密钥环境变量、给每个接口留结构化降级方案，确保路演现场绝不白屏崩溃。" },
         ],
         globalNewsSeed: {
           urgency: "trend",
           categoryLabel: "国际前沿",
-          title: "【国际】Hacker News & Hugging Face 焦点：端云混合 Personal AI Agent 成为年度最高增长方向",
-          factSummary: "全球开发者社区正从单一聊天框转向「长期记忆 + 主动定时巡检 + 精准工具直连」的个人 AI 参谋形态。",
-          whyForYou: "第一时间同步硅谷与全球开源一线风向，保持认知与工具链领先半个身位。",
-          actionItem: "打开 GitHub Trending 或 Hugging Face 浏览今日 Top 3 项目，记下 1 条可落地灵感。",
+          title: "【国际】Hacker News & Hugging Face 焦点：可核验信源 + 端云协同 Agent 成年度主线",
+          factSummary: "全球开发者正从单一对话套壳转向「真实检索锚定 + 持久化状态 + 垂直工作流闭环」的高实用性 Agent 产品。",
+          whyForYou: "第一时间同步硅谷与全球开源一线风向，保持技术与产品敏锐度。",
+          actionItem: "浏览今日 Hugging Face Papers Top 3，记下 1 条可直接落到项目里的工程灵感。",
           sourceName: "GitHub & HF · 国际",
           sourceUrl: "https://huggingface.co/papers",
         },
       };
+
+    // =========================================================================
+    // 求职与面试
+    // =========================================================================
+    case "career_job":
+      return {
+        pastPapers: [
+          { title: "国家大学生就业服务平台（24365 官网）", url: "https://www.ncss.cn/", badge: "官方招聘", desc: "教育部官方校招岗位库、三方协议政策与就业权益指引", region: "domestic" },
+          { title: "牛客网 · 历年大厂真题与最新面经库", url: "https://www.nowcoder.com/", badge: "真实面经", desc: "按公司/岗位实时查看近 30 天真实面试追问与笔试原题", region: "domestic" },
+          { title: "LeetCode Hot 100 & Tech Interview Handbook", url: "https://leetcode.cn/", badge: "国际面试", desc: "高频核心算法题单与海内外科技岗系统设计标准准备路线", region: "global" },
+        ],
+        popularApps: [
+          { name: "BOSS 直聘 / 牛客网", users_scale: "国内求职直聊与面经主力", best_for: "精准对接业务负责人直聊 + 查目标部门近 30 天面经", tip: "打招呼别发默认模板！用 2 句话写清你的核心量化项目成果与岗位匹配点，回复率翻 3 倍。", url: "https://www.nowcoder.com/", region: "domestic" },
+          { name: "LinkedIn（外企与海外岗位）", users_scale: "全球 10 亿+ 职场网络", best_for: "追踪外企/远程高薪岗与直连 Hiring Manager", tip: "同步维护一份简洁量化英文简历，多一条外企与跨境远程通道。", url: "https://www.linkedin.com/", region: "global" },
+          { name: "飞书文档 / Notion（投递漏斗表）", users_scale: "高频求职复盘工具", best_for: "记录每家投递状态、面试录音复盘与谈薪底牌", tip: "每场面试结束 2 小时内必须写完复盘，把卡壳题当天消灭绝不带到下一场。", url: "https://www.feishu.cn/", region: "domestic" },
+        ],
+        practicalAdvice: [
+          { tag: "简历量化", title: "一页纸简历每条必须用「背景 → 动作 → 量化结果」重写", detail: "删掉“负责日常开发/运营”等空话，全换成具体数字（性能提升多少、转化率涨了多少、省下多少人力）。" },
+          { tag: "4层深挖", title: "把前 2 个主打项目备透「选型对比 + 线上事故 + 优化极限」", detail: "75% 的大厂终面决定胜负靠项目深挖深度，提前准备好每个关键技术/业务取舍背后的为什么。" },
+          { tag: "谈薪底牌", title: "同批拿到 2-3 个梯度 Offer 再开启终极谈薪", detail: "先核清总包结构（月薪×几薪、绩效比例、公积金基数与加班强度），别只看模糊年包上限。" },
+        ],
+        globalNewsSeed: {
+          urgency: "high",
+          categoryLabel: "求职风向",
+          title: "【国际】海内外招聘趋势：AI 协同提效作品集与真实上线链接成最高转化加分项",
+          factSummary: "全球招聘平台数据显示，附带可演示在线链接与清晰业务指标复盘的候选人，进入终面比例高出纯文字简历 2.4 倍。",
+          whyForYou: "用作品集与量化复盘打破简历同质化内卷，直接拉高面试转化与谈薪筹码。",
+          actionItem: "今晚用「动作 + 量化指标」重写你简历里最核心的 1 段经历。",
+          sourceName: "LinkedIn & 牛客 · 综合",
+          sourceUrl: "https://www.nowcoder.com/",
+        },
+      };
+
+    // =========================================================================
+    // 任意自定义主题：100% 锁定用户当前主题，绝不混入 GitHub / 考研 / 黑豹杂音！
+    // =========================================================================
+    default: {
+      const topic = extractTopicCore(rawText);
+      const q = encodeURIComponent(topic);
+      return {
+        pastPapers: [
+          {
+            title: `知乎「${topic}」高赞亲历复盘与避坑长文集`,
+            url: `https://www.zhihu.com/search?type=content&q=${q}`,
+            badge: "知乎干货",
+            desc: `聚焦一线亲历者对「${topic}」的真实成本、避坑经验与高赞实操总结`,
+            region: "domestic",
+          },
+          {
+            title: `国家/行业关于「${topic}」的规范标准与官方政策检索`,
+            url: `https://cn.bing.com/search?q=${encodeURIComponent(`${topic} 官方标准 政策 指南`)}`,
+            badge: "政策标准",
+            desc: `直达「${topic}」领域官方细则、行业白皮书与权威指南，拒绝二手失真`,
+            region: "domestic",
+          },
+          {
+            title: `YouTube & Reddit「${topic}」海外原版指南与社区口碑`,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${topic} complete guide`)}`,
+            badge: "国际一手",
+            desc: `跨语言获取海外围绕「${topic}」的一手方法论、实测对比与工具评测`,
+            region: "global",
+          },
+        ],
+        popularApps: [
+          {
+            name: "知乎（高赞亲历复盘与问答检索）",
+            users_scale: "国内深度经验分享主力",
+            best_for: `检索「${topic}」真实踩坑复盘与行家深度拆解`,
+            tip: `搜索「${topic} 避坑 / 亲历 / 劝退」，优先看近 2 年高赞带实测数据或照片的回答。`,
+            url: `https://www.zhihu.com/search?type=content&q=${q}`,
+            region: "domestic",
+          },
+          {
+            name: "哔哩哔哩 B站（免费体系长视频）",
+            users_scale: "国内免费实战教程主力",
+            best_for: `按合集系统看懂「${topic}」实操演示`,
+            tip: `搜「${topic} 系统入门 / 测评」，优先看 15 分钟以上带完整步骤与评论区反馈的视频。`,
+            url: `https://search.bilibili.com/all?keyword=${q}`,
+            region: "domestic",
+          },
+          {
+            name: "YouTube / Pinterest（海外原版参考库）",
+            users_scale: "全球创作者原版一手内容",
+            best_for: `对比海外「${topic}」前沿做法与工具实测`,
+            tip: `把「${topic}」翻成英文关键词检索，能绕开大量国内二手洗稿与软广带货。`,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${topic} guide`)}`,
+            region: "global",
+          },
+          {
+            name: "Notion / Obsidian（个人主题知识库）",
+            users_scale: "全球高口碑个人笔记工具",
+            best_for: `沉淀「${topic}」实操笔记、对比清单与每周复盘`,
+            tip: `配合知界一键导出 Markdown 档案，把每次学到的有效结论固化成长期复利资产。`,
+            url: "https://obsidian.md/",
+            region: "global",
+          },
+        ],
+        practicalAdvice: [
+          {
+            tag: "先看反面",
+            title: `入手「${topic}」前先精读 5 篇高赞踩坑复盘，避开 80% 智商税`,
+            detail: `别一上来就被情绪种草和“速成课”带节奏！先搞清「${topic}」的真实时间、资金成本与最容易翻车的 3 个环节。`,
+          },
+          {
+            tag: "双轨核验",
+            title: `把国内一手标准/实测与海外原版经验对照着看`,
+            detail: `国内平台看本土政策、价格与实操适配，海外平台看底层方法论与长青标杆，两边交叉核验最省钱省时。`,
+          },
+          {
+            tag: "最小闭环",
+            title: `围绕「${topic}」设定 14 天可验收小成果，拒绝只收藏不行动`,
+            detail: `每天花 15-30 分钟完成 1 个具体实操步骤，每晚在「计划」页用 10 秒记录卡点，复盘 7 天即可明显拉开差距。`,
+          },
+        ],
+        globalNewsSeed: {
+          urgency: "trend",
+          categoryLabel: "双轨视野",
+          title: `【国际】围绕「${topic}」的海外一手指南与真实社区口碑对照已就绪`,
+          factSummary: `结合国内知乎深度讨论与海外原版资料，帮你穿透营销噪音直击「${topic}」核心实操规律。`,
+          whyForYou: "所有资源、政策核验与行动节奏严格围绕当前主题定制，零无关干扰。",
+          actionItem: `在知乎与海外渠道各看 1 篇「${topic}」高赞复盘，写下你的首周最小行动。`,
+          sourceName: "知界双轨检索",
+          sourceUrl: `https://www.zhihu.com/search?type=content&q=${q}`,
+        },
+      };
+    }
   }
 }

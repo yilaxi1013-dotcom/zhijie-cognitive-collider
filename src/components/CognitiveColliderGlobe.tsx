@@ -30,7 +30,7 @@ export interface GeoDigestInputItem {
 export interface ColliderGlobeProps {
   mode: "globe" | "filter";
   onModeChange: (mode: "globe" | "filter") => void;
-  preferredChannel?: "all" | "opc" | "zhihu" | "growth";
+  preferredChannel?: "all" | "opc" | "global_lane" | "zhihu" | "growth";
   // 全球知识日报真实数据流
   briefings?: GeoDigestInputItem[];
   hotItems?: GeoDigestInputItem[];
@@ -61,7 +61,7 @@ interface GeoCitySpec {
 interface GeoDigestEntry {
   id: string;
   emoji: string;
-  channel: "opc" | "zhihu" | "growth";
+  channel: "opc" | "global_lane" | "zhihu" | "growth";
   title: string;
   summary: string;
   city: string;
@@ -206,6 +206,88 @@ const CURATED_OPC_DIGEST: GeoDigestEntry[] = [
   },
 ];
 
+// 融合「环球小径」官方溯源体系：为中国申请人核验的全球合法路径 + 资金/年龄/语言硬门槛 + 防骗警示
+const CURATED_GLOBAL_LANE_DIGEST: GeoDigestEntry[] = [
+  {
+    id: "gl-au-462",
+    emoji: "🦘",
+    channel: "global_lane",
+    title: "澳洲 462 打工度假签（大陆可申 · 5000名额/年）",
+    summary: "18-30岁 · 雅思4.5(或PTE) · 约5000澳元存款 · 官方EOI抽签入池；前期约3-4万，通常3-4个月回本。",
+    city: "悉尼",
+    country: "澳大利亚",
+    lat: -33.87,
+    lon: 151.21,
+    sourceTag: "immi.homeaffairs.gov.au",
+    url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+  },
+  {
+    id: "gl-de-chancenkarte",
+    emoji: "🧭",
+    channel: "global_lane",
+    title: "德国机会卡 Chancenkarte（无需提前拿 Offer）",
+    summary: "认可学历+德语A1或英语B2 · 自保金约1.2万欧/年 · 最长赴德求职1-2年，期间合法每周打工20小时。",
+    city: "柏林",
+    country: "德国",
+    lat: 52.52,
+    lon: 13.4,
+    sourceTag: "make-it-in-germany.com",
+    url: "https://www.make-it-in-germany.com/en/visa-residence/types/job-search-opportunity-card",
+  },
+  {
+    id: "gl-nz-whs",
+    emoji: "🥝",
+    channel: "global_lane",
+    title: "新西兰中国打工度假 WHS（1000名额/年）",
+    summary: "18-30岁 · 雅思5.5(PTE 42) · 高中及以上 · 4200纽币资金证明；先到先得拼手速，单雇主最长6个月。",
+    city: "奥克兰",
+    country: "新西兰",
+    lat: -36.85,
+    lon: 174.76,
+    sourceTag: "immigration.govt.nz",
+    url: "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-working-holiday-visa",
+  },
+  {
+    id: "gl-ie-csep",
+    emoji: "🍀",
+    channel: "global_lane",
+    title: "爱尔兰关键技能工签 CSEP（无年龄上限）",
+    summary: "获紧缺职业Offer即可申办 · 满21个月直转Stamp 4长期居留不再绑雇主 · 英语国家高薪科技枢纽。",
+    city: "都柏林",
+    country: "爱尔兰",
+    lat: 53.35,
+    lon: -6.26,
+    sourceTag: "enterprise.gov.ie",
+    url: "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+  },
+  {
+    id: "gl-ae-job",
+    emoji: "🏙️",
+    channel: "global_lane",
+    title: "阿联酋迪拜求职访问签（60-120天无担保入境）",
+    summary: "本科+MOHRE技能1-3级或世界前500毕业生可申 · 零个税枢纽 · 入境面谈拿Offer后再转工作居留。",
+    city: "迪拜",
+    country: "阿联酋",
+    lat: 25.2,
+    lon: 55.27,
+    sourceTag: "u.ae 官方门户",
+    url: "https://u.ae/en/information-and-services/visa-and-emirates-id/visit-visas/job-exploration-visa",
+  },
+  {
+    id: "gl-uk-yms-warn",
+    emoji: "🛡️",
+    channel: "global_lane",
+    title: "⚠️ 防骗警示：英国 YMS 青年流动计划（大陆暂不适用）",
+    summary: "2026年官方名单含港澳台等13地但不含中国大陆护照！谨防黑中介收费代抢，正规路径为学生签+毕业工签。",
+    city: "伦敦",
+    country: "英国",
+    lat: 51.51,
+    lon: -0.13,
+    sourceTag: "gov.uk 防骗核验",
+    url: "https://www.gov.uk/youth-mobility/eligibility",
+  },
+];
+
 function inferGeo(text: string, fallbackIdx: number): { geo: GeoCitySpec; emoji: string } {
   for (const rule of CITY_GEO_RULES) {
     if (rule.pattern.test(text)) {
@@ -245,7 +327,7 @@ export function CognitiveColliderGlobe({
   const { isDark } = useAppTheme();
   const [zoom, setZoom] = useState(1);
   const [resetTick, setResetTick] = useState(0);
-  const [channel, setChannel] = useState<"all" | "opc" | "zhihu" | "growth">("opc");
+  const [channel, setChannel] = useState<"all" | "opc" | "global_lane" | "zhihu" | "growth">("opc");
   const [customKeyword, setCustomKeyword] = useState("");
   const [showCustomize, setShowCustomize] = useState(false);
   const [expandDigestList, setExpandDigestList] = useState(false);
@@ -259,7 +341,13 @@ export function CognitiveColliderGlobe({
     }
     try {
       const saved = window.localStorage.getItem(CHANNEL_STORAGE_KEY);
-      if (saved === "all" || saved === "opc" || saved === "zhihu" || saved === "growth") {
+      if (
+        saved === "all" ||
+        saved === "opc" ||
+        saved === "global_lane" ||
+        saved === "zhihu" ||
+        saved === "growth"
+      ) {
         setChannel(saved);
       }
     } catch {
@@ -267,7 +355,7 @@ export function CognitiveColliderGlobe({
     }
   }, [preferredChannel]);
 
-  const handleSelectChannel = (next: "all" | "opc" | "zhihu" | "growth") => {
+  const handleSelectChannel = (next: "all" | "opc" | "global_lane" | "zhihu" | "growth") => {
     setChannel(next);
     try {
       window.localStorage.setItem(CHANNEL_STORAGE_KEY, next);
@@ -312,7 +400,12 @@ export function CognitiveColliderGlobe({
       };
     });
 
-    return [...CURATED_OPC_DIGEST, ...zhihuEntries, ...growthEntries];
+    return [
+      ...CURATED_OPC_DIGEST,
+      ...CURATED_GLOBAL_LANE_DIGEST,
+      ...zhihuEntries,
+      ...growthEntries,
+    ];
   }, [briefings, hotItems]);
 
   const visibleEntries = useMemo(() => {
@@ -435,6 +528,7 @@ export function CognitiveColliderGlobe({
                 {(
                   [
                     { id: "opc" as const, label: "AI·OPC" },
+                    { id: "global_lane" as const, label: "环球路径" },
                     { id: "zhihu" as const, label: "知乎热榜" },
                     { id: "growth" as const, label: "专属追踪" },
                     { id: "all" as const, label: "全部" },

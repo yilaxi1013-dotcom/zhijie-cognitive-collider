@@ -17,6 +17,8 @@ import type {
   DomainAdviceItem,
   DomainResourceLink,
   FactCheckClaim,
+  PastExperienceItem,
+  PolicyThresholdItem,
   PopularAppRec,
   SavedBlueprintRecord,
   StudyPlanPhase,
@@ -29,6 +31,8 @@ interface PersistedBlueprintDossier {
   past_papers?: DomainResourceLink[];
   popular_apps?: PopularAppRec[];
   practical_advice?: DomainAdviceItem[];
+  policy_rules?: PolicyThresholdItem[];
+  past_experiences?: PastExperienceItem[];
   weekly_plan?: StudyPlanPhase[];
   viewpoint_collision?: {
     mainstream: string;
@@ -82,7 +86,7 @@ export async function GET() {
     campaignTitles: full.campaigns.map((c) => c.title),
     radarTitles: full.radars.map((r) => r.title),
   });
-  const userEnrichment = getDomainEnrichment(userKnowledge.primaryTrack);
+  const userEnrichment = getDomainEnrichment(userKnowledge.primaryTrack, full.rawInput || full.profession);
 
   let persistedDossier: PersistedBlueprintDossier | null = null;
   if (full.blueprintDossierJson) {
@@ -121,6 +125,16 @@ export async function GET() {
     persistedDossier?.practical_advice && persistedDossier.practical_advice.length > 0
       ? persistedDossier.practical_advice
       : userEnrichment.practicalAdvice;
+
+  const policyRules =
+    persistedDossier?.policy_rules && persistedDossier.policy_rules.length > 0
+      ? persistedDossier.policy_rules
+      : userEnrichment.policyRules;
+
+  const pastExperiences =
+    persistedDossier?.past_experiences && persistedDossier.past_experiences.length > 0
+      ? persistedDossier.past_experiences
+      : userEnrichment.pastExperiences;
 
   const weeklyPlan =
     persistedDossier?.weekly_plan && persistedDossier.weekly_plan.length > 0
@@ -300,6 +314,8 @@ export async function GET() {
     past_papers: pastPapers,
     popular_apps: popularApps,
     practical_advice: practicalAdvice,
+    policy_rules: policyRules,
+    past_experiences: pastExperiences,
     viewpoint_collision: persistedDossier?.viewpoint_collision || null,
     dossier_meta: persistedDossier
       ? {

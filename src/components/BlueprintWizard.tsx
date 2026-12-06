@@ -12,9 +12,11 @@ import {
   ExternalLink,
   Flame,
   Globe,
+  History,
   Lightbulb,
   Plus,
   Scale,
+  ShieldAlert,
   Smartphone,
   Sparkles,
   X,
@@ -28,6 +30,10 @@ const PERSONA_PRESETS = [
   {
     tag: "服装搭配·国内外",
     text: "我想系统提升服装搭配和日常审美，请区分国内平台（知乎/B站/小红书）和国外平台（YouTube/Pinterest/Instagram），给我推荐高口碑不恰饭的国内外博主、穿搭工具软件、避坑建议与每周练习计划。",
+  },
+  {
+    tag: "环球路径·海外机会",
+    text: "我想了解中国大陆护照合法可申的海外工作、打工度假（澳洲462/新西兰WHS）、德国机会卡和数字游民路径，请帮我核验官方政策硬门槛、资金与语言要求、防黑中介警示和往年回本经验。",
   },
   {
     tag: "学英语·宝藏博主",
@@ -647,13 +653,106 @@ export function BlueprintWizard({
                 </section>
               )}
 
-              {/* 3. 往年真题 / 官方样卷直达 */}
+              {/* 2.5 最新政策、国标与硬性门槛（官方溯源 + 防骗警示） */}
+              {blueprint.policy_rules && blueprint.policy_rules.length > 0 && (
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <ShieldAlert className="w-3.5 h-3.5 text-[#60A5FA]" />
+                      政策规范与硬门槛
+                    </h2>
+                    <span className="font-mono text-[10px] text-white/45">官方溯源</span>
+                  </div>
+                  <div className="space-y-2">
+                    {blueprint.policy_rules.map((rule, idx) => {
+                      const isWarning = /警示|防骗|暂不适用|红线|⚠️/.test(
+                        `${rule.badge} ${rule.title}`
+                      );
+                      return (
+                        <a
+                          key={rule.title + idx}
+                          href={rule.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block rounded-ios-lg crystal-card p-3.5 space-y-2 transition tactile-press"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center flex-wrap gap-1.5 min-w-0">
+                              <RegionPill region={rule.region} />
+                              <span
+                                className={`px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold border shrink-0 ${
+                                  isWarning
+                                    ? "bg-[#FB7185]/20 text-[#FDA4AF] border-[#FB7185]/35"
+                                    : "bg-[#3B82F6]/20 text-[#93C5FD] border-[#60A5FA]/30"
+                                }`}
+                              >
+                                {rule.badge}
+                              </span>
+                            </div>
+                            <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0 mt-0.5" />
+                          </div>
+                          <div className="text-[12.5px] font-semibold text-white leading-snug">
+                            {rule.title}
+                          </div>
+                          <div className="rounded-ios-sm bg-white/[0.06] border border-white/[0.08] px-2.5 py-1.5 text-[10.5px] font-medium text-[#93C5FD] leading-snug">
+                            硬条件：{rule.threshold}
+                          </div>
+                          <p className="text-[11px] leading-[1.62] text-white/65">{rule.detail}</p>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* 2.8 往年亲历经验、ROI 账本与避坑复盘 */}
+              {blueprint.past_experiences && blueprint.past_experiences.length > 0 && (
+                <section className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <History className="w-3.5 h-3.5 text-[#34D399]" />
+                      往年亲历经验与复盘
+                    </h2>
+                    <span className="text-[10.5px] text-white/45">过来人真话</span>
+                  </div>
+                  <div className="space-y-2">
+                    {blueprint.past_experiences.map((exp, idx) => (
+                      <div
+                        key={exp.title + idx}
+                        className="crystal-card rounded-ios-lg p-3.5 space-y-2"
+                      >
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="px-1.5 py-0.5 rounded-md bg-[#34D399]/15 border border-[#34D399]/25 text-[#6EE7B7] text-[9.5px] font-medium shrink-0">
+                            {exp.year_tag}
+                          </span>
+                          <span className="text-[12.5px] font-semibold text-white leading-snug">
+                            {exp.title}
+                          </span>
+                        </div>
+                        <p className="text-[11px] leading-[1.65] text-white/70">{exp.takeaway}</p>
+                        {exp.pitfall_warning && (
+                          <div className="rounded-ios-sm bg-[#FB7185]/10 border border-[#FB7185]/25 px-2.5 py-1.5 text-[10.5px] leading-[1.58] text-[#FDA4AF]">
+                            <span className="font-semibold">避坑提醒：</span>
+                            {exp.pitfall_warning}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* 3. 往年真题 / 权威资料与标准库直达（按赛道自动区分名称，穿搭/生活不再误标“官方样卷”） */}
               {blueprint.past_papers && blueprint.past_papers.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
                     <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
                       <BookOpen className="w-3.5 h-3.5 text-[#34D399]" />
-                      官方样卷与资料
+                      {["kaoyan_408", "kaoyan_general", "ielts", "toefl", "cet46", "kaogong"].includes(
+                        blueprint.domain_track || ""
+                      )
+                        ? "官方样卷与真题"
+                        : "权威资料与标准库"}
                     </h2>
                     <span className="font-mono text-[10px] text-white/45">
                       核验直达

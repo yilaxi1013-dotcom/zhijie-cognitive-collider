@@ -73,6 +73,22 @@ export interface DomainAdviceItem {
   tag: string;
 }
 
+export interface PolicyThresholdItem {
+  title: string;
+  badge: string;          // 如：官方核验 / 大陆可申 / ⚠️防坑警示 / 国标规范 / 时间窗口
+  threshold: string;      // 如：18-30岁 · 雅思4.5 · 5000澳元存款 · 5000名额/年
+  detail: string;         // 政策规则、费用拆解或核验要点
+  url: string;            // 官方原文/核验入口
+  region: "domestic" | "global";
+}
+
+export interface PastExperienceItem {
+  year_tag: string;       // 如：2025 亲历复盘 / 近 3 年规律 / 老手避坑
+  title: string;
+  takeaway: string;       // 往年真实通过率、时间线、ROI 回本或实操复盘
+  pitfall_warning: string; // 易踩的坑或防中介/防焦虑警示
+}
+
 export interface StudyPlanPhase {
   phase: string;
   focus: string;
@@ -254,6 +270,8 @@ export interface BlueprintDraft {
   past_papers?: DomainResourceLink[];
   popular_apps?: PopularAppRec[];
   practical_advice?: DomainAdviceItem[];
+  policy_rules?: PolicyThresholdItem[];
+  past_experiences?: PastExperienceItem[];
   weekly_plan?: StudyPlanPhase[];
   viewpoint_collision?: {
     mainstream: string;

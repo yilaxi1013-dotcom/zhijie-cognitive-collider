@@ -18,6 +18,8 @@ import type {
   CreatorPlatformRec,
   DomainAdviceItem,
   DomainResourceLink,
+  PastExperienceItem,
+  PolicyThresholdItem,
   PopularAppRec,
   StudyPlanPhase,
 } from "./types";
@@ -76,12 +78,19 @@ function detectAllTracks(text: string): string[] {
     if (!tracks.includes(id)) tracks.push(id);
   };
 
+  if (/服装|穿搭|衣品|造型|日常审美|搭配|显高|衣橱|胶囊衣橱|面料|时尚|男装|女装|大衣|鞋履|配色/.test(lower)) {
+    pushUnique("fashion");
+  }
+  if (/海外|出国|留学|打工度假|whv|工签|数字游民|移民|澳洲462|新西兰|机会卡|chancenkarte|海外求职|海外实习|环球小径|国外工作|申研|签证|游学|换宿/.test(lower)) {
+    pushUnique("global_lane");
+  }
   if (/考研|研招|408|保研|复试|调剂/.test(lower)) {
     pushUnique(/408|计算机|软件/.test(lower) ? "kaoyan_408" : "kaoyan_general");
   }
   if (/雅思|ielts/.test(lower)) pushUnique("ielts");
   if (/托福|toefl/.test(lower)) pushUnique("toefl");
   if (/四级|六级|四六级|cet-?4|cet-?6|cet4|cet6/.test(lower)) pushUnique("cet46");
+  else if (/英语|英文|口语|听力|美音|英音|背单词|外刊|发音|连读/.test(lower)) pushUnique("english_spoken");
   if (/十公里|10公里|10k|5公里|5k|中跑|精英赛/.test(lower)) pushUnique("running_middle");
   else if (/短跑|60米|100米|200米|400米|百米|爆发力/.test(lower)) pushUnique("running_sprint");
   else if (/马拉松|半马|全马|长跑|跑步|越野跑/.test(lower)) pushUnique("running_marathon");
@@ -207,6 +216,42 @@ function buildFallbackCreators(topic: string): CreatorPlatformRec[] {
         specialty: "按季节/色系检索海量海外实拍街拍图库",
         why_trust: "全球设计师与造型师常用视觉检索库，搜英文色系关键词直接找灵感",
         url: buildCreatorPlatformUrl("minimalist outfit lookbook", "Pinterest", topic),
+      },
+    ];
+  }
+  if (/海外|出国|留学|打工度假|whv|工签|数字游民|移民|机会卡|环球小径|国外工作|签证/.test(topic)) {
+    return [
+      {
+        name: "知乎海外工签 / WHV / 欧洲求职亲历答主",
+        platform: "知乎",
+        region: "domestic",
+        specialty: "真实资金账本、ROI 回本实录与黑中介拆坑",
+        why_trust: "长文附官方政策原文截图与亲身税后收入明细，拒绝移民中介话术",
+        url: buildCreatorPlatformUrl("澳洲462 德国机会卡 海外求职 亲历 DIY", "知乎", topic),
+      },
+      {
+        name: "小红书 / B站 签证 DIY 与落地实测博主",
+        platform: "小红书",
+        region: "domestic",
+        specialty: "材料清单填表教程、抢名额实操与海外租房避雷",
+        why_trust: "按最新月份检索刚获签/刚落地同龄人的实拍账本与时间线",
+        url: buildCreatorPlatformUrl("WHV 德国机会卡 DIY 签证 攻略", "小红书", topic),
+      },
+      {
+        name: "Reddit r/IWantOut & 目标国本土职场社区",
+        platform: "Reddit",
+        region: "global",
+        specialty: "海外本地人视角下的真实签证门槛、税率与就业现状",
+        why_trust: "完全无国内商业中介滤镜，直接核实当地薪资水平与租房难度",
+        url: buildCreatorPlatformUrl("IWantOut work visa opportunity card", "Reddit", topic),
+      },
+      {
+        name: "YouTube 海外移居与全球职场原版频道",
+        platform: "YouTube",
+        region: "global",
+        specialty: "目标城市真实物价探访、面试复盘与政策解读",
+        why_trust: "直接看实景生活成本与当地官方解读，穿透滤镜看清真实利弊",
+        url: buildCreatorPlatformUrl("Germany Opportunity Card Australia WHV 462 guide", "YouTube", topic),
       },
     ];
   }
@@ -435,8 +480,14 @@ JSON 结构模板（必须完整输出所有键）：
   "practical_advice": [
     {"tag":"4字标签","title":"16字内实战标题","detail":"35-55字具体动作与避坑法"}
   ],
+  "policy_rules": [
+    {"title":"相关官方政策/国家标准/硬性门槛名","badge":"官方核验/大陆可申/国标规范/⚠️防坑警示","threshold":"年龄/资金/语言/标准或时间窗口量化门槛","detail":"35-60字政策规则、费用拆解与核验要点","url":"官方真实URL","region":"domestic或global"}
+  ],
+  "past_experiences": [
+    {"year_tag":"如2025亲历复盘/近3年规律","title":"18字内往年经验标题","takeaway":"40-65字往年真实通过率/时间线/ROI回本或实操复盘","pitfall_warning":"25-45字最容易踩的坑或防中介防焦虑警示"}
+  ],
   "past_papers": [
-    {"title":"往年真题或官方样卷名","badge":"4字标","desc":"20-35字说明","url":"真实官网URL","region":"domestic或global"}
+    {"title":"往年真题/行业标准手册/权威图谱名","badge":"4字标","desc":"20-35字说明","url":"真实官网URL","region":"domestic或global"}
   ],
   "popular_apps": [
     {"name":"主流热门软件名","users_scale":"使用规模如千万级/全球百万","best_for":"15字内适用场景","tip":"25-45字具体实操用法","url":"真实官网URL","region":"domestic或global"}
@@ -457,7 +508,9 @@ JSON 结构模板（必须完整输出所有键）：
     {"title":"长期认知攻坚名","category":"exam","target_date":"${defaultTargetDate}","goal_summary":"1句目标","current_focus":"当前抓手","milestones":[{"title":"节点1","due_date":"${addDaysIso(14)}","alert_level":"high","note":"提醒"},{"title":"节点2","due_date":"${addDaysIso(40)}","alert_level":"high","note":"提醒"},{"title":"节点3","due_date":"${addDaysIso(68)}","alert_level":"critical","note":"提醒"}]}
   ]
 }
-数量要求：practical_advice 3条、past_papers 3条(若非考试领域如穿搭/生活则改为核心干货图谱/标准手册)、popular_apps 4款(含国内外)、recommended_creators 4个(必须国内2个如知乎/B站/小红书 + 国外2个如YouTube/Pinterest/Instagram/Podcast，绝不编造不存在的假博主，不确定具体名时写清平台高口碑栏目方向)、recommended_resources 4个(兼顾知乎问答+国内+国际官网)、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
+铁律与数量要求：
+1. 【严格主题锁定】：全部字段必须 100% 紧扣用户当前提问的主题（例如用户问服装搭配，就全部只给穿搭版型/面料国标/穿搭博主/穿搭软件/往年买家秀避坑经验，绝不允许出现 GitHub/Hugging Face/考研/编程等无关内容！）。
+2. 数量：practical_advice 4条、policy_rules 3条（务必写清具体政策/国标/门槛或防骗警示）、past_experiences 3条（写清往年亲历经验、时间线、成本账本与踩坑复盘）、past_papers 3条（考试类给真题，非考试类给行业标准手册/图谱资料库）、popular_apps 4款(含国内外)、recommended_creators 4个(国内2个 + 国外2个)、recommended_resources 4个、weekly_plan 3阶段、radars 3条、campaigns 1个。url优先使用真实官网根域或下方联网结果，绝不编造虚假长路径。`;
 
   const userPrompt = `【用户大白话目标】
 ${clean}
@@ -501,11 +554,42 @@ ${officialHintBlock}
 
     const cleanAdvice: DomainAdviceItem[] = (Array.isArray(d.practical_advice) ? d.practical_advice : [])
       .filter((a) => a?.title && a?.detail)
-      .slice(0, 4)
+      .slice(0, 5)
       .map((a) => ({
         tag: (a.tag || "实战建议").slice(0, 10),
         title: a.title.trim().slice(0, 48),
         detail: a.detail.trim().slice(0, 220),
+      }));
+
+    const cleanPolicyRules: PolicyThresholdItem[] = (
+      Array.isArray(d.policy_rules) ? d.policy_rules : []
+    )
+      .filter((p) => p?.title && p?.detail)
+      .slice(0, 5)
+      .map((p) => {
+        const url = groundVerifiedUrl(p.url, p.title, verifiedPool);
+        return {
+          title: p.title.trim().slice(0, 56),
+          badge: (p.badge || "官方核验").trim().slice(0, 14),
+          threshold: (p.threshold || "以官方最新公告细则为准").trim().slice(0, 72),
+          detail: p.detail.trim().slice(0, 220),
+          url,
+          region: p.region === "global" || p.region === "domestic" ? p.region : inferRegionFromUrl(url),
+        };
+      });
+
+    const cleanPastExperiences: PastExperienceItem[] = (
+      Array.isArray(d.past_experiences) ? d.past_experiences : []
+    )
+      .filter((e) => e?.title && e?.takeaway)
+      .slice(0, 4)
+      .map((e) => ({
+        year_tag: (e.year_tag || "往年复盘").trim().slice(0, 16),
+        title: e.title.trim().slice(0, 52),
+        takeaway: e.takeaway.trim().slice(0, 220),
+        pitfall_warning: (e.pitfall_warning || "警惕高价速成班与未经核验的二手口头承诺。")
+          .trim()
+          .slice(0, 140),
       }));
 
     const cleanPastPapers: DomainResourceLink[] = (Array.isArray(d.past_papers) ? d.past_papers : [])
@@ -735,9 +819,23 @@ ${officialHintBlock}
         practical_advice: topUpList(
           cleanAdvice,
           semanticFallback.practical_advice || [],
-          3,
           4,
+          5,
           (a) => a.title
+        ),
+        policy_rules: topUpList(
+          cleanPolicyRules,
+          semanticFallback.policy_rules || [],
+          3,
+          5,
+          (p) => p.title
+        ),
+        past_experiences: topUpList(
+          cleanPastExperiences,
+          semanticFallback.past_experiences || [],
+          2,
+          4,
+          (e) => e.title
         ),
         weekly_plan: topUpList(
           cleanWeeklyPlan,
@@ -822,7 +920,7 @@ function buildSemanticFallbackBlueprint(text: string): BlueprintDraft {
     }
   }
 
-  const enrichment = getDomainEnrichment(primaryTrack);
+  const enrichment = getDomainEnrichment(primaryTrack, text);
   const taggedResources = resources.slice(0, 6).map((r) => ({
     ...r,
     region: r.region || inferRegionFromUrl(r.url),
@@ -833,7 +931,7 @@ function buildSemanticFallbackBlueprint(text: string): BlueprintDraft {
     profession: primaryPack.profession,
     domain_track: primaryTrack,
     sub_focus: subFocusLabels.join(" × "),
-    summary_bio: `离线模式识别至「${subFocusLabels.join(" · ")}」，聚焦：${text.slice(0, 68)}${text.length > 68 ? "…" : ""}`,
+    summary_bio: `已锁定「${subFocusLabels.join(" · ")}」，聚焦：${text.slice(0, 68)}${text.length > 68 ? "…" : ""}`,
     coach_tone: coachTone,
     push_schedule: "08:00",
     noise_filters: Array.from(noiseSet).slice(0, 6),
@@ -843,11 +941,13 @@ function buildSemanticFallbackBlueprint(text: string): BlueprintDraft {
     past_papers: enrichment.pastPapers,
     popular_apps: enrichment.popularApps,
     practical_advice: enrichment.practicalAdvice,
+    policy_rules: enrichment.policyRules,
+    past_experiences: enrichment.pastExperiences,
     weekly_plan: primaryPack.weeklyPlan,
-    ai_provider: "ZhiJie-Cloud-Fallback",
+    ai_provider: "ZhiJie-Knowledge-Engine",
     is_live_ai: false,
     live_sources_count: 0,
-    ai_rationale: `${primaryPack.advisorSummary}（当前未连接云端大模型，已使用内置结构化方案；配置知乎直答凭证或云端 API Key 即可启用实时 AI 深度分析。）`,
+    ai_rationale: primaryPack.advisorSummary,
   };
 }
 
@@ -880,7 +980,7 @@ export async function generateJournalCoachReply(params: {
   outputTokens: number;
   provider: string;
 }> {
-  const sys = `你是《黑豹》战役总参谋，风格=${params.tone}。用户正在推进长期战役「${params.campaignTitle}」（${params.stageLabel}，剩余 ${params.daysLeft} 天），职业=${params.profession}。
+  const sys = `你是《知界》行动计划总参谋，风格=${params.tone}。用户正在推进长期计划「${params.campaignTitle}」（${params.stageLabel}，剩余 ${params.daysLeft} 天），身份=${params.profession}。
 请根据用户今天的 10 秒复盘，严格返回 JSON：
 - blocker_tag: 2-8字提炼今天的核心卡点或推进亮点（如「攻坚·听力连读」「推进·间歇配速」）
 - ai_coach_reply: 直接针对用户原话给出 2-3 句极有针对性的实战战术建议（不许敷衍套话）

@@ -2,7 +2,6 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Compass, Flame, RefreshCw, ShieldCheck, Zap } from "lucide-react";
 import { useAppTheme } from "./ThemeContext";
 
 export type LuxeTabId = "briefing" | "blueprint" | "campaigns" | "passport";
@@ -12,6 +11,161 @@ interface LuxeDockProps {
   onSelectTab: (tab: LuxeTabId) => void;
   onCenterPatrol: () => void;
   patrolling: boolean;
+}
+
+/** 定制级极简双层质感 SVG 图标（仅升级图标精工度，保持底栏排版与配色不变） */
+function HomePrismIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-[18px] h-[18px]" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="8.75"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeDasharray="24 7"
+        strokeLinecap="round"
+        opacity={active ? 0.55 : 0.42}
+      />
+      <path
+        d="M12 5.2L13.95 10.05L18.8 12L13.95 13.95L12 18.8L10.05 13.95L5.2 12L10.05 10.05L12 5.2Z"
+        fill="currentColor"
+        fillOpacity={active ? 0.95 : 0.16}
+        stroke="currentColor"
+        strokeWidth="1.55"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="1.35"
+        fill={active ? "currentColor" : "none"}
+        opacity={active ? 0.28 : 0}
+      />
+    </svg>
+  );
+}
+
+function ExploreAstrolabeIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-[18px] h-[18px]" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="8.5"
+        stroke="currentColor"
+        strokeWidth="1.65"
+        fill="currentColor"
+        fillOpacity={active ? 0.14 : 0.04}
+      />
+      <path
+        d="M12 3.5V5.3M12 18.7V20.5M3.5 12H5.3M18.7 12H20.5"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        opacity={active ? 0.85 : 0.5}
+      />
+      <path
+        d="M15.4 8.6L13.45 13.45L8.6 15.4L10.55 10.55L15.4 8.6Z"
+        fill="currentColor"
+        fillOpacity={active ? 1 : 0.2}
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="1.05" fill="currentColor" opacity={active ? 0.35 : 0.85} />
+    </svg>
+  );
+}
+
+function OrbitSyncIcon({ spinning }: { spinning: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={`w-[19px] h-[19px] ${spinning ? "animate-spin" : ""}`}
+      aria-hidden="true"
+    >
+      <path
+        d="M19.2 10.3A7.4 7.4 0 0 0 6.8 6.8L5.4 8.2"
+        stroke="currentColor"
+        strokeWidth="1.95"
+        strokeLinecap="round"
+      />
+      <path
+        d="M16.9 6.3L19.6 10.5L15.1 10.1"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4.8 13.7A7.4 7.4 0 0 0 17.2 17.2L18.6 15.8"
+        stroke="currentColor"
+        strokeWidth="1.95"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7.1 17.7L4.4 13.5L8.9 13.9"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="2.1" fill="currentColor" opacity="0.88" />
+    </svg>
+  );
+}
+
+function PlanMatrixIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-[18px] h-[18px]" aria-hidden="true">
+      <rect
+        x="4.2"
+        y="5.5"
+        width="15.6"
+        height="14.3"
+        rx="4"
+        fill="currentColor"
+        fillOpacity={active ? 0.16 : 0.04}
+        stroke="currentColor"
+        strokeWidth="1.65"
+      />
+      <path
+        d="M8.5 3.6V6.4M15.5 3.6V6.4"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <circle cx="9.2" cy="11.2" r="1.45" fill="currentColor" />
+      <circle cx="14.8" cy="11.2" r="1.45" fill="currentColor" opacity={active ? 0.95 : 0.45} />
+      <circle cx="9.2" cy="15.6" r="1.45" fill="currentColor" opacity={active ? 0.65 : 0.45} />
+      <rect x="13.2" y="14.2" width="3.4" height="2.8" rx="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function PassportCrestIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="w-[18px] h-[18px]" aria-hidden="true">
+      <path
+        d="M12 3.4L18.8 6.1C19.2 6.26 19.5 6.66 19.5 7.1V12.2C19.5 16.45 16.25 19.35 12.38 20.68C12.14 20.76 11.86 20.76 11.62 20.68C7.75 19.35 4.5 16.45 4.5 12.2V7.1C4.5 6.66 4.8 6.26 5.2 6.1L12 3.4Z"
+        fill="currentColor"
+        fillOpacity={active ? 0.18 : 0.05}
+        stroke="currentColor"
+        strokeWidth="1.65"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 8.1L14.9 11.8L12 15.5L9.1 11.8L12 8.1Z"
+        fill="currentColor"
+        fillOpacity={active ? 0.95 : 0.22}
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 /**
@@ -25,17 +179,29 @@ export function LuxeDock({
 }: LuxeDockProps) {
   const { isDark } = useAppTheme();
 
-  const leftItems: Array<{ id: LuxeTabId; label: string; icon: React.ReactNode }> = [
-    { id: "briefing", label: "首页", icon: <Zap className="w-[16px] h-[16px] stroke-[2]" /> },
-    { id: "blueprint", label: "探索", icon: <Compass className="w-[16px] h-[16px] stroke-[1.9]" /> },
+  const leftItems: Array<{
+    id: LuxeTabId;
+    label: string;
+    renderIcon: (active: boolean) => React.ReactNode;
+  }> = [
+    { id: "briefing", label: "首页", renderIcon: (a) => <HomePrismIcon active={a} /> },
+    { id: "blueprint", label: "探索", renderIcon: (a) => <ExploreAstrolabeIcon active={a} /> },
   ];
 
-  const rightItems: Array<{ id: LuxeTabId; label: string; icon: React.ReactNode }> = [
-    { id: "campaigns", label: "计划", icon: <Flame className="w-[16px] h-[16px] stroke-[1.9]" /> },
-    { id: "passport", label: "我的", icon: <ShieldCheck className="w-[16px] h-[16px] stroke-[1.9]" /> },
+  const rightItems: Array<{
+    id: LuxeTabId;
+    label: string;
+    renderIcon: (active: boolean) => React.ReactNode;
+  }> = [
+    { id: "campaigns", label: "计划", renderIcon: (a) => <PlanMatrixIcon active={a} /> },
+    { id: "passport", label: "我的", renderIcon: (a) => <PassportCrestIcon active={a} /> },
   ];
 
-  const renderTab = (item: { id: LuxeTabId; label: string; icon: React.ReactNode }) => {
+  const renderTab = (item: {
+    id: LuxeTabId;
+    label: string;
+    renderIcon: (active: boolean) => React.ReactNode;
+  }) => {
     const active = activeTab === item.id;
     return (
       <button
@@ -64,7 +230,7 @@ export function LuxeDock({
           />
         )}
         <span className="relative z-10 flex flex-col items-center">
-          {item.icon}
+          {item.renderIcon(active)}
           <span
             className={`text-[9px] mt-0.5 tracking-[0.02em] leading-none ${
               active ? "font-bold" : "font-medium"
@@ -104,7 +270,7 @@ export function LuxeDock({
               : "bg-gradient-to-br from-[#7CEFB7] to-[#34D399] text-[#06070A] border border-white/70 shadow-[0_10px_24px_-4px_rgba(52,211,153,0.58),inset_0_1px_1px_rgba(255,255,255,0.8)]"
           }`}
         >
-          <RefreshCw className={`w-[17px] h-[17px] stroke-[2.3] ${patrolling ? "animate-spin" : ""}`} />
+          <OrbitSyncIcon spinning={patrolling} />
         </motion.button>
 
         <div className="flex items-center gap-0.5">{rightItems.map(renderTab)}</div>

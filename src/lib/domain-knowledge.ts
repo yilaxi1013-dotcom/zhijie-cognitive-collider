@@ -1,3 +1,4 @@
+import { extractTopicCore } from "./knowledge-policies";
 import type {
   BlueprintCampaignDraft,
   BlueprintRadarDraft,
@@ -1174,72 +1175,405 @@ export function buildDomainPack(trackId: string, rawText = ""): DomainProfilePac
         advisorSummary: "已切入「求职 Offer 攻坚」模式，挂载牛客网、LeetCode Hot 100 与国家 24365 就业官网。",
       };
 
-    default:
+    // =========================================================================
+    // 8. 服装搭配与日常审美（100% 专属穿搭体系，零无关科技链接！）
+    // =========================================================================
+    case "fashion":
       return {
-        trackId: "general_pro",
-        parentDomain: "个人成长",
-        subFocusLabel: "高信噪比情报与目标推进",
-        profession: "高成长决策者",
-        nickname: "黑豹指挥官",
-        noiseFilters: ["营销号软文", "焦虑贩卖帖", "重复转载通稿", "标题党水文"],
+        trackId: "fashion",
+        parentDomain: "生活美学",
+        subFocusLabel: "服装搭配与日常审美",
+        profession: "个人衣品与造型进阶者",
+        nickname: "衣品造型官",
+        noiseFilters: ["滤镜精修买家秀", "99元平替大牌带货", "制造身材焦虑软文", "无成分表杂牌"],
         resources: [
-          { title: "中国大学 MOOC（免费通识与专业课）", url: "https://www.icourse163.org/", badge: "系统学习", desc: "覆盖理工、经管、外语与考研的国家精品公开课平台" },
-          { title: "研招网（升学考务权威）", url: "https://yz.chsi.com.cn/", badge: "升学官网", desc: "全国硕士研究生招生官方入口" },
-          { title: "中国马拉松官方信息平台（路跑赛事）", url: "https://www.runchina.org.cn/", badge: "体育赛事", desc: "全国田协认证马拉松与 10K 路跑官方赛事日历" },
-          { title: "GitHub Trending（前沿开源工具）", url: "https://github.com/trending", badge: "科技前沿", desc: "每日高星开源 AI 与效率工具追踪" },
+          {
+            title: "国家标准全文公开系统（GB 18401 / 羽绒新国标）",
+            url: "https://openstd.samr.gov.cn/",
+            badge: "国标鉴真",
+            desc: "查询贴身衣物 A/B/C 安全级别与 GB/T 14272 羽绒服绒子含量国标原文",
+            region: "domestic",
+          },
+          {
+            title: "知乎高赞穿搭与面料版型专栏",
+            url: "https://www.zhihu.com/search?type=content&q=%E7%A9%BF%E6%90%AD+%E7%89%88%E5%9E%8B+%E9%9D%A2%E6%96%99+%E8%83%B6%E5%9B%8A%E8%A1%A3%E6%A9%B1",
+            badge: "知乎干货",
+            desc: "聚焦身材比例、版型肩线、天然面料与低成本胶囊衣橱长文拆解",
+            region: "domestic",
+          },
+          {
+            title: "Pinterest Outfit Lookbook（全球色系与剪裁灵感库）",
+            url: "https://www.pinterest.com/search/pins/?q=minimalist+smart+casual+outfit",
+            badge: "海外图库",
+            desc: "按季节/色系/身形关键词直接检索全球实拍街拍与经典配色方案",
+            region: "global",
+          },
+          {
+            title: "Vogue Runway / GQ Style（季度剪裁与风格档案）",
+            url: "https://www.gq.com/style",
+            badge: "国际审美",
+            desc: "海外一线男装/女装剪裁比例、材质叠穿与长青经典风格深度图谱",
+            region: "global",
+          },
         ],
         radars: [
           {
-            id: "r_gen_1",
-            title: "核心领域一手公告与行业风向雷达",
-            category: "industry",
-            keywords: ["行业动态", "一手公告", "关键政策"],
-            why_it_matters: "每天 3 分钟掌握真正影响决策的一手信息，滤掉 90% 碎片水文。",
-            target_url: "https://github.com/trending",
+            id: "r_fash_1",
+            title: "同体型实穿测评与高口碑版型雷达",
+            category: "custom",
+            keywords: ["版型剪裁", "身材比例", "胶囊衣橱", "平价质感基础款"],
+            why_it_matters: "自动过滤精修滤镜软广，只抓真实身形动态试穿与高复穿率单品。",
+            target_url: "https://www.zhihu.com/search?type=content&q=%E7%A9%BF%E6%90%AD+%E7%89%88%E5%9E%8B",
             frequency: "daily",
             enabled: true,
           },
           {
-            id: "r_gen_2",
-            title: "实战提效工具与高价值方法论精选",
+            id: "r_fash_2",
+            title: "面料成分鉴真、克重标准与洗护避坑雷达",
+            category: "industry",
+            keywords: ["精梳棉克重", "羊毛大衣成分", "羽绒绒子含量", "GB18401"],
+            why_it_matters: "买前看清成分表与国标线，彻底告别起球、缩水、透肉和虚标溢价。",
+            target_url: "https://openstd.samr.gov.cn/",
+            frequency: "daily",
+            enabled: true,
+          },
+          {
+            id: "r_fash_3",
+            title: "Pinterest / YouTube 极简与四季配色灵感",
             category: "custom",
-            keywords: ["实战方法", "效率工具", "避坑指南"],
-            why_it_matters: "每天吸收 1 个可直接落地的实战框架，持续拉开复利差距。",
-            target_url: "https://www.icourse163.org/",
+            keywords: ["capsule wardrobe", "color palette", "smart casual", "layering"],
+            why_it_matters: "直接对接海外原版极简/知识分子/Clean Fit 审美，审美提升快人一步。",
+            target_url: "https://www.pinterest.com/search/pins/?q=capsule+wardrobe+outfit",
             frequency: "daily",
             enabled: true,
           },
         ],
         campaign: {
-          title: "30 天高信噪比精进战役",
+          title: "30 天日常衣品与胶囊衣橱升级计划",
           category: "project",
           target_date: addDaysIso(30),
-          goal_summary: "用 30 天建立每日精准输入 + 微行动打卡闭环，跑赢碎片化信息噪音。",
-          current_focus: "每天花 3 分钟精读晨报并推进 1 个核心微行动",
+          goal_summary: "通过身形量体、三色配色与面料鉴真，搭建 15 件高复用胶囊衣橱并形成稳定个人风格。",
+          current_focus: "完成精准肩宽/胸围/裤长量体，梳理出衣柜里 3 套最合身模板",
           milestones: [
-            { title: "校准个人专属领域与权威情报源", due_date: addDaysIso(3), alert_level: "normal", note: "去「定制」页或问黑豹 AI 指定你的细分方向" },
-            { title: "中段复盘与方法论沉淀", due_date: addDaysIso(15), alert_level: "high", note: "把高价值结论转为个人行动成果" },
-            { title: "30 天战报复盘与下阶段升级", due_date: addDaysIso(30), alert_level: "high", note: "导出专属战役海报并设定下一核心目标" },
+            { title: "完成精准三围/肩宽/内长量体与旧衣断舍离", due_date: addDaysIso(5), alert_level: "critical", note: "记录自己最合身 1 件上衣和 1 条裤子的平铺厘米数" },
+            { title: "锁定个人主色盘（3 中性基底 + 1 点缀色）与灵感板", due_date: addDaysIso(14), alert_level: "high", note: "在 Pinterest / 小红书建 20 张同体型实穿参考图集" },
+            { title: "用 3 下装 × 5 上衣跑通 15 套通勤/周末实穿闭环", due_date: addDaysIso(28), alert_level: "high", note: "每天出门拍照 10 秒复盘比例与鞋包呼应" },
           ],
         },
         weeklyPlan: [
-          { phase: "第 1 周 · 目标聚焦", focus: "锁定 1 个主战场（如考研/雅思/10K跑步/求职）", weekly_cadence: "每日 3 分钟晨报 + 1 个必做微行动", deliverable: "清晰的主攻方向与官方资料夹" },
-          { phase: "第 2-4 周 · 复利推进", focus: "每晚 10 秒复盘校准明日情报权重", weekly_cadence: "每周完成 1 个关键里程碑验收", deliverable: "形成稳定高效的个人成长节奏" },
+          { phase: "第 1 周 · 身形与衣柜诊断", focus: "精准量体 + 找出身材优势与版型雷区", weekly_cadence: "记录平铺尺码表，整理衣柜剔除不合身/起球单品", deliverable: "个人专属平铺尺码卡 + 缺失基础款清单" },
+          { phase: "第 2-3 周 · 面料与三色实战", focus: "高克重精梳棉/垂坠裤装 + 70/20/10 配色法则", weekly_cadence: "每周只试穿/验证 2 组核心廓形组合，看自然光全身照", deliverable: "稳定跑通 10-15 套日常零纠结穿搭公式" },
+          { phase: "第 4 周 · 质感细节与配饰收口", focus: "鞋履清洁、腰带/包袋/眼镜与发型体态联动", weekly_cadence: "对照海外 Lookbook 微调叠穿层次与材质碰撞", deliverable: "沉淀个人四季胶囊衣橱手册" },
         ],
         newsSeeds: [
           {
             urgency: "high",
-            categoryLabel: "黑豹提示",
-            title: "告诉我你的具体细分目标，黑豹将为你解锁专属官网库与分周计划",
-            factSummary: "支持精细化区分：考研 408 / 英语四六级 / 雅思 A·G 类 / 短跑 100m 爆发 / 10公里精英赛 / 半马全马马拉松 / 公考 / 黑客松等 20+ 细分领域。",
-            whyForYou: "越细分的指令（例如“我要备战 10 公里精英赛破 42 分”或“雅思 A 类 7.5”），黑豹给出的官网地址、赛事提醒与周计划越精准。",
-            actionItem: "轻点右上角 AI 参谋或前往「定制」页，一句话告知你当前最想攻克的目标。",
-            sourceName: "黑豹领域中枢",
-            sourceUrl: "https://www.icourse163.org/",
+            categoryLabel: "穿搭避坑",
+            title: "羽绒与针织选购自查：认准 GB/T 14272「绒子含量」与水洗标前两位成分",
+            factSummary: "实测显示，避开高比例聚酯纤维与虚标克重，把预算集中在裤型、大衣和鞋履三件核心单品上，质感提升最立竿见影。",
+            whyForYou: "用国标与版型参数替代情绪化种草，省下 50% 试错退货成本。",
+            actionItem: "量出你目前最显瘦合身的一件上衣和裤子平铺厘米数，存进手机备忘录。",
+            sourceName: "知界穿搭库",
+            sourceUrl: "https://openstd.samr.gov.cn/",
           },
         ],
-        advisorSummary: "黑豹内置领域引擎已就绪！随时告诉我你想备考（考研/四六级/雅思/公考）还是训练赛事（短跑/10K精英赛/马拉松/黑客松），我会立即生成对应官方网址、分周课表与实时追踪雷达。",
+        advisorSummary: "已为你切入「服装搭配与日常审美」专属模式：100% 围绕身形比例、面料国标鉴真、国内外不恰饭穿搭博主、电子衣橱工具与 30 天胶囊衣橱实操路线定制。",
       };
+
+    // =========================================================================
+    // 9. 环球路径 · 海外留学 / 打工度假 WHV / 机会卡 / 工签 / 数字游民（融合 Global Lane）
+    // =========================================================================
+    case "global_lane":
+      return {
+        trackId: "global_lane",
+        parentDomain: "全球探索",
+        subFocusLabel: "海外合规路径与官方溯源",
+        profession: "全球路径规划探索者",
+        nickname: "环球探路者",
+        noiseFilters: ["包中抽签黑中介", "大陆可办英国YMS假广告", "免语言高薪出国务工骗局", "制造焦虑移民软文"],
+        resources: [
+          {
+            title: "澳大利亚内政部官网（462 打工度假签 Subclass 462）",
+            url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+            badge: "澳洲官方",
+            desc: "官方 EOI 抽签规则、年龄/雅思/资金硬门槛与实时签证费公示",
+            region: "global",
+          },
+          {
+            title: "新西兰移民局官网（China WHS 打工度假计划）",
+            url: "https://www.immigration.govt.nz/new-zealand-visas/visas/visa/china-working-holiday-visa",
+            badge: "新西兰官方",
+            desc: "每年 1,000 个中国大陆名额抢申开放时间、英语与资金证明官方清单",
+            region: "global",
+          },
+          {
+            title: "Make it in Germany（德国机会卡 Chancenkarte 官网）",
+            url: "https://www.make-it-in-germany.com/en/visa-residence/types/job-search-opportunity-card",
+            badge: "德国新政",
+            desc: "德国联邦政府官方求职积分自测、Anabin 学历核验与 1-2 年求职居留指南",
+            region: "global",
+          },
+          {
+            title: "爱尔兰企业贸易部（CSEP 关键技能工签）",
+            url: "https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/permit-types/critical-skills-employment-permit/",
+            badge: "爱尔兰官方",
+            desc: "紧缺职业列表、薪资门槛与 21 个月转 Stamp 4 长期居留官方细则",
+            region: "global",
+          },
+        ],
+        radars: [
+          {
+            id: "r_gl_1",
+            title: "澳新 WHV 抽签/抢名额开放窗口预警雷达",
+            category: "policy",
+            keywords: ["澳洲462抽签", "新西兰WHS开放", "immi.homeaffairs", "名额窗口"],
+            why_it_matters: "不错过每年仅开放一次的 462 EOI 入池与新西兰千人名额抢申窗口。",
+            target_url: "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462",
+            frequency: "daily",
+            enabled: true,
+          },
+          {
+            id: "r_gl_2",
+            title: "德国机会卡 / 欧洲工签 / 迪拜求职签新政雷达",
+            category: "policy",
+            keywords: ["Chancenkarte", "CSEP爱尔兰", "数字游民签证", "薪资门槛调整"],
+            why_it_matters: "第一时间核实各国签证薪资线、语言门槛与 30+ 岁可申路径变动。",
+            target_url: "https://www.make-it-in-germany.com/",
+            frequency: "daily",
+            enabled: true,
+          },
+          {
+            id: "r_gl_3",
+            title: "海外申请防骗避坑与历年 ROI 回本复盘",
+            category: "custom",
+            keywords: ["WHV账本", "海外求职DIY", "黑中介避雷", "护照资质核验"],
+            why_it_matters: "用官方原文 + 往年亲历账本拆穿夸大收益与违规代办话术。",
+            target_url: "https://www.gov.uk/youth-mobility/eligibility",
+            frequency: "daily",
+            enabled: true,
+          },
+        ],
+        campaign: {
+          title: "海外合法路径核验与 90 天启动战役",
+          category: "project",
+          target_date: addDaysIso(90),
+          goal_summary: "完成自身预算/年龄/语言/学历条件体检，锁定 1-2 条大陆护照官方可申路径并备齐 DIY 材料。",
+          current_focus: "对照官方原件核清资格门槛、启动资金账本与语言考试排期",
+          milestones: [
+            { title: "完成条件自检与目标国官方资格核验（排除暂不适用项）", due_date: addDaysIso(7), alert_level: "critical", note: "逐一在政府 .gov 官网核实大陆护照资格与年龄线" },
+            { title: "攻克核心语言门槛（雅思 4.5-6.5 / PTE / 德语 A1）", due_date: addDaysIso(45), alert_level: "high", note: "提前出分锁定入池或递签资格，不做临时抱佛脚" },
+            { title: "备齐资金证明、学历认证与官方 DIY 账号提交", due_date: addDaysIso(75), alert_level: "critical", note: "算出前期投入与 3-4 个月落地生活安全垫" },
+          ],
+        },
+        weeklyPlan: [
+          { phase: "第 1-2 周 · 官方核验与算账", focus: "按预算/年龄/学历筛出 2 条合规目标路径", weekly_cadence: "核对政府官网原文件 + 用 Numbeo 估算落地月开销与回本周期", deliverable: "2 条官方可申路径对比表 + 真实启动预算单" },
+          { phase: "第 3-8 周 · 语言与硬材料攻坚", focus: "雅思/PTE 达标 + 学历公证/APS/英文简历定稿", weekly_cadence: "每周 1 次全真语言模考 + 整理无犯罪/存款/护照基础材料", deliverable: "拿到有效语言成绩单与全套 DIY 材料夹" },
+          { phase: "第 9-12 周 · 窗口提交与远程投递", focus: "盯紧官方入池/开放日 + 提前 60 天海外岗位直投", weekly_cadence: "每周 LinkedIn / StepStone 精投 15 岗 + 跟进签证进度", deliverable: "完成官方递签或拿到海外面试邀约" },
+        ],
+        newsSeeds: [
+          {
+            urgency: "red_alert",
+            categoryLabel: "官方核验",
+            title: "海外签证 DIY 铁律：先在政府 .gov 官网查清「大陆护照适用性」再付任何一分钱",
+            factSummary: "澳洲 462、新西兰 WHS、德国机会卡、爱尔兰 CSEP 与阿联酋求职签均明确面向中国大陆申请人开放且支持官网自申；英国 YMS 则明确不包含大陆护照。",
+            whyForYou: "把所有门槛与资金账本锚定在政府原文，一眼识别黑中介信息差陷阱。",
+            actionItem: "先对照本方案「政策与硬门槛」核对你的年龄、语言与启动预算匹配哪 1-2 条路径。",
+            sourceName: "知界环球路径库",
+            sourceUrl: "https://www.make-it-in-germany.com/en/visa-residence/types/job-search-opportunity-card",
+          },
+        ],
+        advisorSummary: "已为你切入「环球路径 · 海外官方溯源」模式：严格标注中国大陆护照适用性、资金/语言/年龄硬门槛、防黑中介警示、往年 ROI 账本与政府官方直达入口。",
+      };
+
+    // =========================================================================
+    // 10. 英语口语与听力专项
+    // =========================================================================
+    case "english_spoken":
+      return {
+        trackId: "english_spoken",
+        parentDomain: "语言能力",
+        subFocusLabel: "英语口语与原生听力突破",
+        profession: "英语流利表达进阶者",
+        nickname: "双语破壁官",
+        noiseFilters: ["30天速成母语广告", "高价焦虑外教课推销", "只背单词不开口打卡", "二手洗稿笔记"],
+        resources: [
+          {
+            title: "BBC Learning English（免费原版精听与发音库）",
+            url: "https://www.bbc.co.uk/learningenglish/",
+            badge: "国际官源",
+            desc: "6 Minute English 与 Pronunciation 音标口腔示范，附免费音频与逐字稿",
+            region: "global",
+          },
+          {
+            title: "YouGlish（真实母语语境发音与连读搜索引擎）",
+            url: "https://youglish.com/",
+            badge: "母语语境",
+            desc: "搜任意单词或短语，瞬间定位上万条 YouTube 真人英美澳发音片段",
+            region: "global",
+          },
+          {
+            title: "每日英语听力 / 欧路词典官网",
+            url: "https://www.eudic.net/v4/ting/home",
+            badge: "国内精听",
+            desc: "单句循环、盲听隐藏字幕与倍速影子跟读主力工具",
+            region: "domestic",
+          },
+          {
+            title: "Cambridge Dictionary（权威英美双音标与地道搭配）",
+            url: "https://dictionary.cambridge.org/",
+            badge: "剑桥词典",
+            desc: "查清每个词的 CEFR 级别、英美真人发音与最地道的动词搭配",
+            region: "global",
+          },
+        ],
+        radars: [
+          {
+            id: "r_ensp_1",
+            title: "BBC / Podcast 原版慢速→常速精听语料雷达",
+            category: "custom",
+            keywords: ["6 Minute English", "影子跟读", "连读弱读", "Podcast"],
+            why_it_matters: "每日 15 分钟可理解输入，彻底打通听不懂母语正常语速的瓶颈。",
+            target_url: "https://www.bbc.co.uk/learningenglish/",
+            frequency: "daily",
+            enabled: true,
+          },
+          {
+            id: "r_ensp_2",
+            title: "高频生活/职场口语表达与发音纠偏雷达",
+            category: "custom",
+            keywords: ["口语地道表达", "职场英语", "发音纠错", "CEFR B2"],
+            why_it_matters: "把中式逐字翻译替换成母语者每天脱口而出的高频短句块。",
+            target_url: "https://youglish.com/",
+            frequency: "daily",
+            enabled: true,
+          },
+        ],
+        campaign: {
+          title: "60 天英语口语与听力流利突破计划",
+          category: "project",
+          target_date: addDaysIso(60),
+          goal_summary: "用「每日 20 分钟影子跟读 + 1 分钟话题录音自测」彻底告别哑巴英语。",
+          current_focus: "每天精听 1 段 2 分钟原声片段并录下 1 条 60 秒复述语音",
+          milestones: [
+            { title: "打通 44 个音标与核心连读/弱读/失爆规则", due_date: addDaysIso(14), alert_level: "high", note: "跟完 Rachel's English 或 BBC 发音入门核心课" },
+            { title: "完成 30 个高频生活与职场话题 1 分钟脱稿复述", due_date: addDaysIso(38), alert_level: "high", note: "录音回听自查时态与重音，不追求一次完美" },
+            { title: "无字幕听懂 1 期常速英文 Podcast 并做 3 分钟总结", due_date: addDaysIso(58), alert_level: "critical", note: "完成 CEFR B2 目标验收" },
+          ],
+        },
+        weeklyPlan: [
+          { phase: "第 1-2 周 · 听觉解码与纠音", focus: "连读/弱读/意群断句 + 每天 10 分钟慢速跟读", weekly_cadence: "每天 1 期 BBC 6 Minute English 盲听 + 对照文本精听", deliverable: "搞懂自己听不懂的 5 大连读盲区" },
+          { phase: "第 3-5 周 · 影子跟读与开口脱敏", focus: "同速 Shadowing + 每天 1 分钟英文语音日记", weekly_cadence: "每周吃透 5 个场景短语块，用手机录音回听改错", deliverable: "积累 25 条可脱口而出的个人话题语料库" },
+          { phase: "第 6-8 周 · 真实对话实战", focus: "常速播客盲听 + AI/语伴 10 分钟即兴对话", weekly_cadence: "每周完成 3 场 10 分钟全英对话并整理卡壳表达", deliverable: "能自然围绕工作/热点展开 3 分钟英文观点输出" },
+        ],
+        newsSeeds: [
+          {
+            urgency: "trend",
+            categoryLabel: "英语精听",
+            title: "BBC Learning English 2026 新专题上线：用 6 分钟原速新闻练就地道连读",
+            factSummary: "实证表明，精听 1 段 2 分钟材料 10 遍并逐句影子跟读，对口语流利度的提升远超泛听 2 小时无字幕美剧。",
+            whyForYou: "零学费直连国际一手语料，通勤 15 分钟即可完成高质量输入输出闭环。",
+            actionItem: "打开 BBC Learning English 选 1 期你感兴趣的话题，盲听 2 遍后跟读 1 遍。",
+            sourceName: "BBC Learning English",
+            sourceUrl: "https://www.bbc.co.uk/learningenglish/",
+          },
+        ],
+        advisorSummary: "已为你切入「英语口语与听力」专项模式：直连 BBC / YouGlish / 欧路精听与国内外千万级发音名师频道，配 60 天影子跟读与开口脱敏计划。",
+      };
+
+    default: {
+      const topic = extractTopicCore(rawText);
+      const q = encodeURIComponent(topic);
+      return {
+        trackId: "general_pro",
+        parentDomain: "专题探索",
+        subFocusLabel: topic,
+        profession: `${topic.slice(0, 8)}探索者`,
+        nickname: "知界探索者",
+        noiseFilters: ["营销号软文", "焦虑贩卖帖", "高价速成班广告", "标题党水文"],
+        resources: [
+          {
+            title: `知乎「${topic}」高赞亲历与避坑专题`,
+            url: `https://www.zhihu.com/search?type=content&q=${q}`,
+            badge: "知乎干货",
+            desc: `直达知乎站内关于「${topic}」的高赞一线实操与反共识复盘`,
+            region: "domestic",
+          },
+          {
+            title: `B站「${topic}」免费体系化长视频教程`,
+            url: `https://search.bilibili.com/all?keyword=${q}`,
+            badge: "系统视频",
+            desc: `按高播放与口碑筛选「${topic}」从入门到进阶的完整免费合集`,
+            region: "domestic",
+          },
+          {
+            title: `YouTube「${topic}」海外原版指南与实测`,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${topic} guide`)}`,
+            badge: "海外原版",
+            desc: `跨语言对照海外一线创作者关于「${topic}」的方法论与工具实测`,
+            region: "global",
+          },
+          {
+            title: `Reddit「${topic}」海外真实用户口碑讨论`,
+            url: `https://www.reddit.com/search/?q=${q}`,
+            badge: "国际社区",
+            desc: `去中心化无滤镜社区评价，交叉核验「${topic}」真实成本与避雷点`,
+            region: "global",
+          },
+        ],
+        radars: [
+          {
+            id: "r_gen_1",
+            title: `「${topic}」最新政策、行业标准与一手动态雷达`,
+            category: "policy",
+            keywords: [topic, "最新政策", "一手指南", "避坑"],
+            why_it_matters: `每天 3 分钟锁定「${topic}」真正影响决策的一手信息，滤掉 90% 碎片水文。`,
+            target_url: `https://www.zhihu.com/search?type=content&q=${q}`,
+            frequency: "daily",
+            enabled: true,
+          },
+          {
+            id: "r_gen_2",
+            title: `「${topic}」国内外高口碑工具与亲历复盘雷达`,
+            category: "custom",
+            keywords: [topic, "工具对比", "亲历复盘", "海外对照"],
+            why_it_matters: `持续跟踪「${topic}」高赞亲历者的实操方法与海外新趋势。`,
+            target_url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${topic} guide`)}`,
+            frequency: "daily",
+            enabled: true,
+          },
+        ],
+        campaign: {
+          title: `30 天「${topic}」系统精进计划`,
+          category: "project",
+          target_date: addDaysIso(30),
+          goal_summary: `围绕「${topic}」建立国内外高信噪比输入、最小实操验证与 10 秒复盘闭环。`,
+          current_focus: `精读 3 篇「${topic}」高赞避坑复盘并确定首周最小行动`,
+          milestones: [
+            { title: `核清「${topic}」核心规则、预算账本与避坑清单`, due_date: addDaysIso(5), alert_level: "critical", note: `先在知乎与官方渠道核实「${topic}」的硬门槛与常见套路` },
+            { title: `跑通「${topic}」首轮最小实战输出并记录卡点`, due_date: addDaysIso(15), alert_level: "high", note: "用真实实操代替只收藏不行动" },
+            { title: `「${topic}」30 天复盘与升级路线定稿`, due_date: addDaysIso(30), alert_level: "high", note: "沉淀个人可复用笔记并设定下一阶段目标" },
+          ],
+        },
+        weeklyPlan: [
+          { phase: "第 1 周 · 全景扫盲与避坑", focus: `摸清「${topic}」底层框架与常见智商税`, weekly_cadence: "精读 3 篇高赞亲历复盘 + 对比 1 份海外原版指南", deliverable: `一页纸「${topic}」避坑与资源清单` },
+          { phase: "第 2-3 周 · 最小闭环实操", focus: "上手 1-2 款核心口碑工具完成真实练习", weekly_cadence: "每天 30-60 分钟实战输出 + 每晚 10 秒复盘卡点", deliverable: `产出 2-3 份可见的「${topic}」实操成果` },
+          { phase: "第 4 周 · 复盘固化与进阶", focus: "对照国内外标杆查漏补缺", weekly_cadence: "用三方圆桌拆解核心难点，沉淀个人 SOP", deliverable: `形成长期可复利的「${topic}」个人方法论` },
+        ],
+        newsSeeds: [
+          {
+            urgency: "high",
+            categoryLabel: "专题洞察",
+            title: `已为「${topic}」建立国内外双轨追踪与避坑方案`,
+            factSummary: `围绕「${topic}」聚合知乎高赞实操复盘、海外原版渠道、最新规则核验与 30 天分阶段行动节奏。`,
+            whyForYou: "所有推荐资源、建议与计划均严格锁定当前主题，绝不混入无关杂音。",
+            actionItem: `先查阅「${topic}」的政策门槛与往年亲历避坑清单，再启动首周最小行动。`,
+            sourceName: "知界知识库",
+            sourceUrl: `https://www.zhihu.com/search?type=content&q=${q}`,
+          },
+        ],
+        advisorSummary: `已围绕「${topic}」生成专属国内外方案：覆盖高口碑平台博主、政策与规则核验、往年亲历避坑复盘与 30 天可执行计划。`,
+      };
+    }
   }
 }
 
@@ -1261,6 +1595,16 @@ export function detectDomainTrack(text: string, fallbackTrack = ""): string {
   const t = cleaned || (text || "").trim();
   const lower = t.toLowerCase();
 
+  // 0. 服装搭配与日常审美 —— 100% 锁定穿搭与面料体系，绝不混入代码/考试
+  if (/服装|穿搭|衣品|造型|日常审美|搭配|显高|衣橱|胶囊衣橱|面料|时尚|男装|女装|大衣|鞋履|配色/.test(lower)) {
+    return "fashion";
+  }
+
+  // 0.5 环球路径 · 海外留学/打工度假/工签/数字游民（融合 Global Lane 信息差体系）
+  if (/海外|出国|留学|打工度假|whv|工签|数字游民|移民|澳洲462|新西兰|机会卡|chancenkarte|海外求职|海外实习|环球小径|国外工作|申研|签证|游学|换宿/.test(lower)) {
+    return "global_lane";
+  }
+
   // 1. 跑步与田径 —— 极其细致区分 短跑 vs 5K/10K中跑精英赛 vs 马拉松/半马长跑！
   const hasRunning = /跑步|田径|短跑|长跑|中跑|马拉松|半马|全马|十公里|10公里|10k|5公里|5k|100米|200米|400米|百米|配速|路跑|越野跑|间歇跑|破三|破四|精英赛/.test(lower);
   if (hasRunning) {
@@ -1273,10 +1617,11 @@ export function detectDomainTrack(text: string, fallbackTrack = ""): string {
     return "running_marathon";
   }
 
-  // 2. 英语与外语考试 —— 精准区分 雅思 / 托福 / 四六级
+  // 2. 英语与外语 —— 精准区分 雅思 / 托福 / 四六级 / 口语与听力
   if (/雅思|ielts/.test(lower)) return "ielts";
   if (/托福|toefl/.test(lower)) return "toefl";
   if (/四级|六级|四六级|cet-?4|cet-?6|cet4|cet6/.test(lower)) return "cet46";
+  if (/英语|英文|口语|听力|美音|英音|背单词|外刊|发音|连读/.test(lower)) return "english_spoken";
 
   // 3. 考研升学 —— 精准区分 计算机 408 vs 通用考研
   if (/考研|研招|408|保研|复试|调剂/.test(lower)) {
