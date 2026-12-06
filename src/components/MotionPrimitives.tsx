@@ -517,18 +517,18 @@ export function TactileGlowIntensityControl({
                 key={lv.id}
                 type="button"
                 onClick={() => onChange(lv.id)}
-                className={`relative py-1 rounded-full text-[10.5px] transition-colors ${
-                  active ? "text-[#090B10] font-semibold" : "text-white/55 hover:text-white"
+                className={`relative py-1 rounded-full text-[10.5px] transition-colors isolate ${
+                  active ? "text-[#06070A] font-bold" : "text-white/60 hover:text-white font-medium"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="glowIntensityPill"
                     transition={{ type: "spring", stiffness: 460, damping: 32 }}
-                    className={`absolute inset-0 rounded-full bg-gradient-to-r ${lv.bar} -z-10`}
+                    className={`absolute inset-0 rounded-full bg-gradient-to-r ${lv.bar} z-0 shadow-sm`}
                   />
                 )}
-                {lv.label.split(" ")[0]}
+                <span className="relative z-10">{lv.label.split(" ")[0]}</span>
               </button>
             );
           })}

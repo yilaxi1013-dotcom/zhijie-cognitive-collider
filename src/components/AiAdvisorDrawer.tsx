@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { Drawer } from "vaul";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   Cpu,
@@ -10,7 +9,6 @@ import {
   PlusCircle,
   Send,
   Sliders,
-  Sparkles,
   Trash2,
   Wifi,
   X,
@@ -179,43 +177,69 @@ export function AiAdvisorDrawer({
     }
   };
 
-  return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-ios-xl aurora-drawer outline-none flex flex-col overflow-hidden text-white">
-          <div className="pt-3 pb-2 shrink-0 flex justify-center">
-            <div className="w-9 h-1 rounded-full bg-white/20" />
-          </div>
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onOpenChange(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange]);
 
-          {/* 顶部深空极光分段切换栏 */}
-          <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-white/[0.08]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-full liquid-glass-pill flex items-center justify-center shrink-0">
-                <img
-                  src="/images/kanshan-front.png"
-                  alt="刘看山"
-                  className="w-7 h-7 object-contain drop-shadow"
-                />
-              </div>
-              <div className="min-w-0">
-                <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
-                  <span>看山 AI 参谋</span>
-                </Drawer.Title>
-                <Drawer.Description className="text-[10px] font-mono text-white/50 truncate max-w-[140px] flex items-center gap-1.5">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      aiConfig.is_real_llm
-                        ? "bg-[#6EE7A8] shadow-[0_0_6px_#6EE7A8]"
-                        : "bg-white/40"
-                    }`}
-                  />
-                  <span className="truncate">
-                    {aiConfig.effective_provider || aiConfig.model_name}
-                  </span>
-                </Drawer.Description>
-              </div>
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center px-3 pb-4">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => onOpenChange(false)}
+            className="fixed inset-0 bg-black/65 backdrop-blur-md"
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="看山 AI 参谋"
+            initial={{ opacity: 0, y: 40, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 32, scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="relative z-10 w-full max-w-[386px] h-[min(640px,82dvh)] rounded-ios-xl aurora-drawer outline-none flex flex-col overflow-hidden text-white"
+          >
+            <div className="pt-3 pb-2 shrink-0 flex justify-center">
+              <div className="w-9 h-1 rounded-full bg-white/20" />
             </div>
+
+            {/* 顶部深空极光分段切换栏 */}
+            <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full liquid-glass-pill flex items-center justify-center shrink-0">
+                  <img
+                    src="/images/kanshan-front.png"
+                    alt="刘看山"
+                    className="w-7 h-7 object-contain drop-shadow"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-[14.5px] font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
+                    <span>看山 AI 参谋</span>
+                  </h2>
+                  <p className="text-[10px] font-mono text-white/50 truncate max-w-[140px] flex items-center gap-1.5">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        aiConfig.is_real_llm
+                          ? "bg-[#6EE7A8] shadow-[0_0_6px_#6EE7A8]"
+                          : "bg-white/40"
+                      }`}
+                    />
+                    <span className="truncate">
+                      {aiConfig.effective_provider || aiConfig.model_name}
+                    </span>
+                  </p>
+                </div>
+              </div>
 
             <div className="flex items-center gap-1.5">
               <div className="relative bg-white/[0.08] border border-white/10 rounded-full p-0.5 flex items-center text-[11px]">
@@ -594,8 +618,9 @@ export function AiAdvisorDrawer({
               </div>
             </div>
           )}
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }
