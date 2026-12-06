@@ -3,9 +3,19 @@ self.addEventListener("install", () => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      } catch {
+        // ignore
+      }
+      await self.clients.claim();
+    })()
+  );
 });
 
 self.addEventListener("fetch", () => {
-  // Pass-through network fetch so live AI briefings stay fresh while keeping PWA installable
+  // Always pass through to network so latest UI builds render immediately
 });

@@ -79,17 +79,17 @@ const INTENSITY_OPTIONS: Array<{ id: StudyIntensity; label: string }> = [
 ];
 
 function getAdviceTagStyle(_tag: string): string {
-  return "bg-[#F4F4F5] text-[#141416]";
+  return "bg-[#3B82F6]/20 text-[#93C5FD] border border-[#60A5FA]/25";
 }
 
 function RegionPill({ region }: { region?: "domestic" | "global" }) {
   const isGlobal = region === "global";
   return (
     <span
-      className={`px-1.5 py-0.5 rounded-md text-[9px] font-medium shrink-0 ${
+      className={`px-1.5 py-0.5 rounded-md text-[9px] font-medium shrink-0 border ${
         isGlobal
-          ? "bg-[#141416] text-white"
-          : "bg-[#F4F4F5] text-zinc-700"
+          ? "bg-[#3B82F6]/20 text-[#93C5FD] border-[#60A5FA]/30"
+          : "bg-[#34D399]/15 text-[#6EE7B7] border-[#34D399]/25"
       }`}
     >
       {isGlobal ? "国外" : "国内"}
@@ -256,32 +256,32 @@ export function BlueprintWizard({
 
   return (
     <div className="space-y-5">
-      {/* 极简黑白引导头 */}
+      {/* 深空极光引导头 */}
       <div className="space-y-1.5 pt-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-zinc-400">深度探索</span>
+          <span className="text-[11px] font-medium text-[#60A5FA]">深度探索</span>
           {onOpenAiSettings && (
             <button
               type="button"
               onClick={onOpenAiSettings}
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-black/[0.06] font-mono text-[9.5px] text-zinc-600 hover:text-[#141416] tactile-press"
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full crystal-orb font-mono text-[9.5px] text-white/75 hover:text-white tactile-press"
             >
-              <Cpu className="w-2.5 h-2.5 shrink-0" />
+              <Cpu className="w-2.5 h-2.5 text-[#34D399] shrink-0" />
               <span className="max-w-[140px] truncate">
                 {isRealLlm ? aiModelLabel || "AI 引擎" : "配置模型"}
               </span>
             </button>
           )}
         </div>
-        <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.025em] text-[#141416]">
+        <h1 className="text-[21px] font-semibold leading-tight tracking-[-0.025em] text-white">
           {onboardingDone ? "重新定制你的探索" : "你在探索什么？"}
         </h1>
-        <p className="text-[11.5px] leading-[1.55] text-zinc-400">
+        <p className="text-[11.5px] leading-[1.55] text-white/55">
           说一句想看或想学的方向，自动配齐国内外平台博主、避坑指南与计划。
         </p>
       </div>
 
-      {/* 极简黑白横滑场景胶囊 */}
+      {/* 横滑场景胶囊 */}
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
         {PERSONA_PRESETS.map((p) => (
           <button
@@ -291,28 +291,28 @@ export function BlueprintWizard({
               setRawInput(p.text);
               void handleAnalyze(p.text);
             }}
-            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-[#141416] hover:bg-[#141416] hover:text-white transition tactile-press"
+            className="shrink-0 px-3.5 py-1.5 rounded-full crystal-orb text-[11.5px] font-medium text-white/85 hover:bg-white hover:text-[#090B12] transition tactile-press"
           >
             {p.tag}
           </button>
         ))}
       </div>
 
-      {/* 纯白极简输入卡 */}
+      {/* 暗夜磨砂玻璃输入卡 */}
       <div className="crystal-card rounded-ios-lg p-4 space-y-3">
         <textarea
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
           rows={4}
           placeholder="例如：我想看服装搭配有哪些国内外平台和博主；或我想学英语口语推荐哪些国内外博主和软件..."
-          className="w-full resize-none bg-transparent text-[12.5px] leading-[1.68] text-[#141416] placeholder:text-zinc-400 focus:outline-none no-scrollbar"
+          className="w-full resize-none bg-transparent text-[12.5px] leading-[1.68] text-white placeholder:text-white/40 focus:outline-none no-scrollbar"
         />
 
         {/* 精细定制参数条 */}
-        <div className="pt-2 border-t border-black/[0.05] space-y-2">
+        <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium text-zinc-400 inline-flex items-center gap-1 shrink-0">
-              <Globe className="w-3 h-3 text-[#141416]" />
+            <span className="text-[10.5px] font-medium text-white/55 inline-flex items-center gap-1 shrink-0">
+              <Globe className="w-3 h-3 text-[#60A5FA]" />
               内容视野
             </span>
             <div className="flex items-center gap-1">
@@ -323,8 +323,8 @@ export function BlueprintWizard({
                   onClick={() => setNewsScope(opt.id)}
                   className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition tactile-press ${
                     newsScope === opt.id
-                      ? "bg-[#141416] text-white"
-                      : "bg-[#F4F4F5] text-zinc-500 hover:text-[#141416]"
+                      ? "bg-white text-[#090B12] font-semibold shadow-sm"
+                      : "bg-white/[0.07] border border-white/[0.06] text-white/60 hover:text-white"
                   }`}
                 >
                   {opt.label}
@@ -334,8 +334,8 @@ export function BlueprintWizard({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium text-zinc-400 inline-flex items-center gap-1 shrink-0">
-              <Compass className="w-3 h-3 text-[#141416]" />
+            <span className="text-[10.5px] font-medium text-white/55 inline-flex items-center gap-1 shrink-0">
+              <Compass className="w-3 h-3 text-[#34D399]" />
               每日投入
             </span>
             <div className="flex items-center gap-1">
@@ -346,8 +346,8 @@ export function BlueprintWizard({
                   onClick={() => setIntensity(opt.id)}
                   className={`px-2 py-0.5 rounded-full text-[10px] font-medium transition tactile-press ${
                     intensity === opt.id
-                      ? "bg-[#141416] text-white"
-                      : "bg-[#F4F4F5] text-zinc-500 hover:text-[#141416]"
+                      ? "bg-white text-[#090B12] font-semibold shadow-sm"
+                      : "bg-white/[0.07] border border-white/[0.06] text-white/60 hover:text-white"
                   }`}
                 >
                   {opt.label}
@@ -374,11 +374,11 @@ export function BlueprintWizard({
         </button>
 
         {analyzing && (
-          <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.06] px-3 py-2 text-[10.5px] leading-[1.6] text-zinc-700 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#141416] animate-ping shrink-0" />
+          <div className="rounded-ios-md bg-[#3B82F6]/15 border border-[#60A5FA]/30 px-3 py-2 text-[10.5px] leading-[1.6] text-white/85 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#60A5FA] animate-ping shrink-0" />
             <span>
               正在并行检索国内 / 海外一手资料，由{" "}
-              <span className="font-mono font-semibold text-[#141416]">{aiModelLabel || "云端 AI 引擎"}</span>{" "}
+              <span className="font-mono font-semibold text-[#93C5FD]">{aiModelLabel || "云端 AI 引擎"}</span>{" "}
               推理中（切换页面不会中断，完成后自动保存至方案库与「计划」）...
             </span>
           </div>
@@ -389,14 +389,14 @@ export function BlueprintWizard({
       {savedBlueprints.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between px-0.5">
-            <span className="text-[11.5px] font-semibold text-[#141416]">
+            <span className="text-[11.5px] font-semibold text-white">
               已保存方案（{savedBlueprints.length}）
             </span>
             {onJumpToPlans && (
               <button
                 type="button"
                 onClick={onJumpToPlans}
-                className="text-[11px] text-zinc-500 hover:text-[#141416] transition"
+                className="text-[11px] text-[#60A5FA] hover:text-[#93C5FD] transition"
               >
                 去「计划」查看进度 →
               </button>
@@ -414,8 +414,8 @@ export function BlueprintWizard({
                   key={item.id}
                   className={`shrink-0 inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full text-[11px] font-medium transition ${
                     isSelected
-                      ? "bg-[#141416] text-white shadow-sm"
-                      : "crystal-orb text-zinc-600 hover:text-[#141416]"
+                      ? "apple-white-cta"
+                      : "crystal-orb text-white/75 hover:text-white"
                   }`}
                 >
                   <button
@@ -436,8 +436,8 @@ export function BlueprintWizard({
                     aria-label="删除该历史方案"
                     className={`w-4 h-4 rounded-full flex items-center justify-center transition ${
                       isSelected
-                        ? "text-white/60 hover:text-white hover:bg-white/15"
-                        : "text-zinc-400 hover:text-[#141416] hover:bg-black/[0.06]"
+                        ? "text-white/70 hover:text-white hover:bg-white/20"
+                        : "text-white/45 hover:text-[#FB7185] hover:bg-white/10"
                     }`}
                   >
                     <X className="w-2.5 h-2.5" />
@@ -449,7 +449,7 @@ export function BlueprintWizard({
         </div>
       )}
 
-      {/* 方案审阅（简约黑白三段切换） */}
+      {/* 方案审阅（深空三段弹簧切换） */}
       {blueprint && (
         <div className="space-y-4 app-sheet">
           {/* 曜黑光学专属方案总览卡 */}
@@ -459,7 +459,7 @@ export function BlueprintWizard({
           >
             <div className="relative z-10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-mono font-medium shrink-0 bg-white/12 text-white/90 border border-white/15">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-mono font-medium shrink-0 bg-white/[0.12] text-white/90 border border-white/15">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] shadow-[0_0_6px_#34D399]" />
                   {blueprint.is_live_ai ? `AI · ${blueprint.ai_provider}` : "云端方案"}
                 </span>
@@ -519,7 +519,7 @@ export function BlueprintWizard({
           </SpotlightCard>
 
           {/* 3 段式 Apple 弹簧滑块导航条 */}
-          <div className="relative p-1 rounded-full bg-[#EFEFF1] grid grid-cols-3">
+          <div className="relative p-1 rounded-full bg-white/[0.07] border border-white/10 grid grid-cols-3">
             {[
               { id: "guide" as const, label: "博主与工具" },
               { id: "plan" as const, label: "官网与计划" },
@@ -531,8 +531,8 @@ export function BlueprintWizard({
                 onClick={() => setDossierTab(seg.id)}
                 className={`relative z-10 py-1.5 rounded-full text-[11.5px] transition-colors ${
                   dossierTab === seg.id
-                    ? "text-[#141416] font-semibold"
-                    : "text-zinc-500 hover:text-[#141416]"
+                    ? "text-[#090B12] font-semibold"
+                    : "text-white/60 hover:text-white"
                 }`}
               >
                 {dossierTab === seg.id && (
@@ -554,11 +554,11 @@ export function BlueprintWizard({
               {blueprint.recommended_creators && blueprint.recommended_creators.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
-                      <Globe className="w-3.5 h-3.5 text-[#141416]" />
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <Globe className="w-3.5 h-3.5 text-[#60A5FA]" />
                       国内外平台与博主
                     </h2>
-                    <span className="text-[10px] text-zinc-400">国内 × 海外原版</span>
+                    <span className="text-[10px] text-white/45">国内 × 海外原版</span>
                   </div>
                   <div className="space-y-2">
                     {blueprint.recommended_creators.map((c, idx) => (
@@ -567,24 +567,24 @@ export function BlueprintWizard({
                         href={c.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="block rounded-ios-md crystal-card p-3.5 space-y-1.5 hover:shadow-md transition tactile-press"
+                        className="block rounded-ios-md crystal-card p-3.5 space-y-1.5 transition tactile-press"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <RegionPill region={c.region} />
-                            <span className="px-1.5 py-0.5 rounded-md bg-[#F4F4F5] text-zinc-700 font-medium text-[9.5px] shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/80 font-medium text-[9.5px] shrink-0">
                               {c.platform}
                             </span>
-                            <span className="text-[12.5px] font-semibold text-[#141416] truncate">
+                            <span className="text-[12.5px] font-semibold text-white truncate">
                               {c.name}
                             </span>
                           </div>
-                          <ExternalLink className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                          <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0" />
                         </div>
-                        <div className="text-[11px] font-medium text-[#141416]">
+                        <div className="text-[11px] font-medium text-[#93C5FD]">
                           {c.specialty}
                         </div>
-                        <p className="text-[10.5px] leading-[1.58] text-zinc-500">
+                        <p className="text-[10.5px] leading-[1.58] text-white/60">
                           {c.why_trust}
                         </p>
                       </a>
@@ -597,36 +597,36 @@ export function BlueprintWizard({
               {blueprint.viewpoint_collision && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-[#141416]" />
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <Zap className="w-3.5 h-3.5 text-[#FB7185]" />
                       三方认知对撞
                     </h2>
-                    <span className="text-[10px] text-zinc-400">
+                    <span className="text-[10px] text-white/45">
                       主流 × 反共识 × 海外
                     </span>
                   </div>
                   <div className="crystal-card rounded-ios-lg p-3.5 space-y-2">
-                    <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.04] px-3 py-2.5 space-y-0.5">
-                      <div className="text-[10px] font-semibold text-zinc-500 inline-flex items-center gap-1">
-                        <Scale className="w-3 h-3 text-[#141416]" /> 主流共识
+                    <div className="rounded-ios-md bg-[#3B82F6]/15 border border-[#60A5FA]/25 px-3 py-2.5 space-y-0.5">
+                      <div className="text-[10px] font-semibold text-[#93C5FD] inline-flex items-center gap-1">
+                        <Scale className="w-3 h-3 text-[#60A5FA]" /> 主流共识
                       </div>
-                      <p className="text-[11.5px] leading-[1.6] text-zinc-700">
+                      <p className="text-[11.5px] leading-[1.6] text-white/85">
                         {blueprint.viewpoint_collision.mainstream}
                       </p>
                     </div>
-                    <div className="rounded-ios-md bg-[#141416] text-white px-3 py-2.5 space-y-0.5">
-                      <div className="text-[10px] font-semibold text-white/65 inline-flex items-center gap-1">
-                        <Flame className="w-3 h-3 text-white" /> 亲历者反共识避坑
+                    <div className="rounded-ios-md bg-[#FB7185]/15 border border-[#FB7185]/30 px-3 py-2.5 space-y-0.5">
+                      <div className="text-[10px] font-semibold text-[#FDA4AF] inline-flex items-center gap-1">
+                        <Flame className="w-3 h-3 text-[#FB7185]" /> 亲历者反共识避坑
                       </div>
                       <p className="text-[11.5px] leading-[1.6] text-white/90">
                         {blueprint.viewpoint_collision.contrarian}
                       </p>
                     </div>
-                    <div className="rounded-ios-md bg-[#F6F6F7] border border-black/[0.04] px-3 py-2.5 space-y-0.5">
-                      <div className="text-[10px] font-semibold text-zinc-500 inline-flex items-center gap-1">
-                        <Globe className="w-3 h-3 text-[#141416]" /> 国际一手对照
+                    <div className="rounded-ios-md bg-[#34D399]/15 border border-[#34D399]/25 px-3 py-2.5 space-y-0.5">
+                      <div className="text-[10px] font-semibold text-[#6EE7B7] inline-flex items-center gap-1">
+                        <Globe className="w-3 h-3 text-[#34D399]" /> 国际一手对照
                       </div>
-                      <p className="text-[11.5px] leading-[1.6] text-zinc-700">
+                      <p className="text-[11.5px] leading-[1.6] text-white/85">
                         {blueprint.viewpoint_collision.global_gap}
                       </p>
                     </div>
@@ -638,11 +638,11 @@ export function BlueprintWizard({
               {blueprint.practical_advice && blueprint.practical_advice.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
-                      <Lightbulb className="w-3.5 h-3.5 text-[#141416]" />
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5 text-[#FBBF24]" />
                       实战与避坑建议
                     </h2>
-                    <span className="text-[10.5px] text-zinc-400">直击重点</span>
+                    <span className="text-[10.5px] text-white/45">直击重点</span>
                   </div>
                   <div className="space-y-2">
                     {blueprint.practical_advice.map((adv, idx) => (
@@ -658,11 +658,11 @@ export function BlueprintWizard({
                           >
                             {adv.tag}
                           </span>
-                          <span className="text-[12.5px] font-semibold text-[#141416] leading-snug">
+                          <span className="text-[12.5px] font-semibold text-white leading-snug">
                             {adv.title}
                           </span>
                         </div>
-                        <p className="text-[11px] leading-[1.65] text-zinc-600">{adv.detail}</p>
+                        <p className="text-[11px] leading-[1.65] text-white/65">{adv.detail}</p>
                       </div>
                     ))}
                   </div>
@@ -673,11 +673,11 @@ export function BlueprintWizard({
               {blueprint.past_papers && blueprint.past_papers.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-[#141416]" />
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-[#34D399]" />
                       官方样卷与资料
                     </h2>
-                    <span className="font-mono text-[10px] text-zinc-400">
+                    <span className="font-mono text-[10px] text-white/45">
                       核验直达
                     </span>
                   </div>
@@ -688,23 +688,23 @@ export function BlueprintWizard({
                         href={paper.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-start justify-between gap-2.5 rounded-ios-md crystal-card px-3.5 py-3 hover:shadow-md transition tactile-press"
+                        className="flex items-start justify-between gap-2.5 rounded-ios-md crystal-card px-3.5 py-3 transition tactile-press"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center flex-wrap gap-1.5">
                             <RegionPill region={paper.region} />
-                            <span className="px-1.5 py-0.5 rounded-md bg-[#F4F4F5] text-zinc-600 text-[9.5px] font-medium">
+                            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/75 text-[9.5px] font-medium">
                               {paper.badge}
                             </span>
                           </div>
-                          <div className="text-[12px] font-semibold text-[#141416] leading-snug">
+                          <div className="text-[12px] font-semibold text-white leading-snug">
                             {paper.title}
                           </div>
-                          <p className="text-[10.5px] text-zinc-500 leading-relaxed">
+                          <p className="text-[10.5px] text-white/55 leading-relaxed">
                             {paper.desc}
                           </p>
                         </div>
-                        <ExternalLink className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-1" />
+                        <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0 mt-1" />
                       </a>
                     ))}
                   </div>
@@ -715,11 +715,11 @@ export function BlueprintWizard({
               {blueprint.popular_apps && blueprint.popular_apps.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416] inline-flex items-center gap-1.5">
-                      <Smartphone className="w-3.5 h-3.5 text-[#141416]" />
+                    <h2 className="text-[13.5px] font-semibold text-white inline-flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-[#60A5FA]" />
                       高口碑工具与软件
                     </h2>
-                    <span className="text-[10.5px] text-zinc-400">按真实口碑排序</span>
+                    <span className="text-[10.5px] text-white/45">按真实口碑排序</span>
                   </div>
                   <div className="space-y-2.5">
                     {blueprint.popular_apps.map((app, idx) => (
@@ -728,33 +728,33 @@ export function BlueprintWizard({
                         href={app.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="block rounded-ios-lg crystal-card p-3.5 space-y-2 hover:shadow-md transition tactile-press"
+                        className="block rounded-ios-lg crystal-card p-3.5 space-y-2 transition tactile-press"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="w-5 h-5 rounded-full bg-[#141416] text-white font-mono text-[10px] font-semibold flex items-center justify-center shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-[#60A5FA] to-[#4F46E5] text-white font-mono text-[10px] font-semibold flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
-                            <span className="text-[12.5px] font-semibold text-[#141416] truncate">
+                            <span className="text-[12.5px] font-semibold text-white truncate">
                               {app.name}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <RegionPill region={app.region} />
-                            <ExternalLink className="w-3 h-3 text-zinc-400" />
+                            <ExternalLink className="w-3 h-3 text-white/40" />
                           </div>
                         </div>
 
                         <div className="flex items-center flex-wrap gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#141416] text-[10px] font-medium">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FBBF24]/15 border border-[#FBBF24]/25 text-[#FDE68A] text-[10px] font-medium">
                             <Award className="w-2.5 h-2.5" />
                             {app.users_scale}
                           </span>
-                          <span className="text-[10.5px] text-zinc-500">{app.best_for}</span>
+                          <span className="text-[10.5px] text-white/60">{app.best_for}</span>
                         </div>
 
-                        <div className="rounded-ios-sm bg-[#F6F6F7] border border-black/[0.04] px-2.5 py-2 text-[10.5px] leading-[1.6] text-zinc-600">
-                          <span className="font-semibold text-[#141416]">用法建议：</span>
+                        <div className="rounded-ios-sm bg-white/[0.06] border border-white/[0.08] px-2.5 py-2 text-[10.5px] leading-[1.6] text-white/70">
+                          <span className="font-semibold text-white">用法建议：</span>
                           {app.tip}
                         </div>
                       </a>
@@ -771,10 +771,10 @@ export function BlueprintWizard({
               {blueprint.recommended_resources && blueprint.recommended_resources.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416]">
+                    <h2 className="text-[13.5px] font-semibold text-white">
                       国内外权威官网
                     </h2>
-                    <span className="font-mono text-[10px] text-zinc-400">
+                    <span className="font-mono text-[10px] text-white/45">
                       国内 {domesticResCount} · 国际 {globalResCount}
                     </span>
                   </div>
@@ -785,21 +785,21 @@ export function BlueprintWizard({
                         href={res.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between gap-2.5 rounded-ios-md crystal-card px-3.5 py-2.5 hover:shadow-md transition tactile-press"
+                        className="flex items-center justify-between gap-2.5 rounded-ios-md crystal-card px-3.5 py-2.5 transition tactile-press"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <RegionPill region={res.region} />
-                            <span className="text-[12px] font-semibold text-[#141416] truncate">
+                            <span className="text-[12px] font-semibold text-white truncate">
                               {res.title}
                             </span>
-                            <span className="px-1.5 py-0.5 rounded-md bg-[#F4F4F5] text-zinc-600 text-[9.5px] font-medium shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-white/75 text-[9.5px] font-medium shrink-0">
                               {res.badge}
                             </span>
                           </div>
-                          <p className="text-[10.5px] text-zinc-500 truncate mt-0.5">{res.desc}</p>
+                          <p className="text-[10.5px] text-white/55 truncate mt-0.5">{res.desc}</p>
                         </div>
-                        <ExternalLink className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0" />
                       </a>
                     ))}
                   </div>
@@ -809,24 +809,24 @@ export function BlueprintWizard({
               {blueprint.weekly_plan && blueprint.weekly_plan.length > 0 && (
                 <section className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-[13.5px] font-semibold text-[#141416]">阶段化计划</h2>
-                    <span className="px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[10px] font-medium text-zinc-600">
+                    <h2 className="text-[13.5px] font-semibold text-white">阶段化计划</h2>
+                    <span className="px-2 py-0.5 rounded-full bg-[#34D399]/15 border border-[#34D399]/25 text-[10px] font-medium text-[#6EE7B7]">
                       {INTENSITY_OPTIONS.find((x) => x.id === intensity)?.label}
                     </span>
                   </div>
-                  <div className="crystal-card rounded-ios-lg p-3.5 divide-y divide-black/[0.06]">
+                  <div className="crystal-card rounded-ios-lg p-3.5 divide-y divide-white/[0.08]">
                     {blueprint.weekly_plan.map((wp) => (
                       <div key={wp.phase} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] font-semibold text-[#141416]">{wp.phase}</span>
-                          <span className="text-[10px] text-zinc-500 font-medium truncate max-w-[160px]">
+                          <span className="text-[12px] font-semibold text-white">{wp.phase}</span>
+                          <span className="text-[10px] text-[#93C5FD] font-medium truncate max-w-[160px]">
                             {wp.focus}
                           </span>
                         </div>
-                        <div className="text-[11px] text-zinc-600 leading-relaxed">
+                        <div className="text-[11px] text-white/65 leading-relaxed">
                           节奏：{wp.weekly_cadence}
                         </div>
-                        <div className="text-[10.5px] text-[#141416] font-medium">
+                        <div className="text-[10.5px] text-[#34D399] font-medium">
                           验收：{wp.deliverable}
                         </div>
                       </div>
@@ -842,13 +842,13 @@ export function BlueprintWizard({
             <div className="space-y-4 app-sheet">
               <section className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-[13.5px] font-semibold text-[#141416]">每日巡检雷达</h2>
-                  <span className="font-mono text-[11px] text-zinc-400">
+                  <h2 className="text-[13.5px] font-semibold text-white">每日巡检雷达</h2>
+                  <span className="font-mono text-[11px] text-white/45">
                     {blueprint.radars.filter((r) => r.enabled).length}/{blueprint.radars.length}
                   </span>
                 </div>
 
-                <div className="crystal-card rounded-ios-lg px-3.5 divide-y divide-black/[0.06]">
+                <div className="crystal-card rounded-ios-lg px-3.5 divide-y divide-white/[0.08]">
                   {blueprint.radars.map((r, idx) => (
                     <div
                       key={r.id}
@@ -862,23 +862,25 @@ export function BlueprintWizard({
                       <div className="space-y-1 min-w-0">
                         <div
                           className={`text-[12.5px] font-medium leading-snug ${
-                            r.enabled ? "text-[#141416]" : "text-zinc-400 line-through"
+                            r.enabled ? "text-white" : "text-white/35 line-through"
                           }`}
                         >
                           {r.title}
                         </div>
-                        <p className="text-[11px] text-zinc-500 leading-relaxed">
+                        <p className="text-[11px] text-white/60 leading-relaxed">
                           {r.why_it_matters}
                         </p>
                         {r.target_url && (
-                          <div className="font-mono text-[10px] text-zinc-400 truncate">
+                          <div className="font-mono text-[10px] text-white/40 truncate">
                             {r.target_url}
                           </div>
                         )}
                       </div>
                       <div
                         className={`w-9 h-5 rounded-full p-0.5 transition-colors shrink-0 mt-0.5 ${
-                          r.enabled ? "bg-[#141416]" : "bg-zinc-200"
+                          r.enabled
+                            ? "bg-[#3B82F6] shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+                            : "bg-white/15"
                         }`}
                       >
                         <div
@@ -896,7 +898,7 @@ export function BlueprintWizard({
                     value={newRadarTitle}
                     onChange={(e) => setNewRadarTitle(e.target.value)}
                     placeholder="补充想盯的主题..."
-                    className="flex-1 rounded-full bg-white border border-black/[0.08] px-3.5 py-1.5 text-[11.5px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                    className="flex-1 rounded-full bg-white/[0.07] border border-white/10 px-3.5 py-1.5 text-[11.5px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#60A5FA]/50"
                   />
                   <button
                     type="button"
@@ -920,7 +922,7 @@ export function BlueprintWizard({
                       });
                       setNewRadarTitle("");
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full crystal-orb text-[11px] font-medium text-[#141416]"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full crystal-orb text-[11px] font-medium text-white"
                   >
                     <Plus className="w-3 h-3" /> 添加
                   </button>
@@ -929,14 +931,14 @@ export function BlueprintWizard({
 
               {blueprint.campaigns.length > 0 && (
                 <section className="space-y-2">
-                  <h2 className="text-[13.5px] font-semibold text-[#141416]">自动拆解计划</h2>
+                  <h2 className="text-[13.5px] font-semibold text-white">自动拆解计划</h2>
                   {blueprint.campaigns.map((camp, cIdx) => (
                     <div
                       key={camp.title + cIdx}
                       className="crystal-card rounded-ios-lg p-3.5 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[12.5px] font-semibold text-[#141416]">
+                        <span className="text-[12.5px] font-semibold text-white">
                           {camp.title}
                         </span>
                         <input
@@ -947,17 +949,17 @@ export function BlueprintWizard({
                             next[cIdx] = { ...camp, target_date: e.target.value };
                             setBlueprint({ ...blueprint, campaigns: next });
                           }}
-                          className="rounded-full bg-[#F4F4F5] border border-black/[0.06] px-2.5 py-0.5 font-mono text-[10.5px] text-[#141416]"
+                          className="rounded-full bg-white/[0.07] border border-white/10 px-2.5 py-0.5 font-mono text-[10.5px] text-white [color-scheme:dark]"
                         />
                       </div>
                       <div className="space-y-1">
                         {camp.milestones.map((m, mIdx) => (
                           <div
                             key={m.title + mIdx}
-                            className="flex items-center justify-between gap-2 text-[11px] text-zinc-600"
+                            className="flex items-center justify-between gap-2 text-[11px] text-white/70"
                           >
                             <span className="truncate">{m.title}</span>
-                            <span className="font-mono text-zinc-400 shrink-0">
+                            <span className="font-mono text-white/45 shrink-0">
                               {m.due_date.slice(5)}
                             </span>
                           </div>
@@ -970,12 +972,12 @@ export function BlueprintWizard({
 
               <section className="space-y-4">
                 <div className="space-y-2">
-                  <div className="text-[12.5px] font-semibold text-[#141416]">噪音屏蔽</div>
+                  <div className="text-[12.5px] font-semibold text-white">噪音屏蔽</div>
                   <div className="flex flex-wrap gap-1.5">
                     {blueprint.noise_filters.map((nf) => (
                       <span
                         key={nf}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-black/[0.06] text-[11px] text-zinc-700"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 text-[11px] text-white/80"
                       >
                         {nf}
                         <button
@@ -986,7 +988,7 @@ export function BlueprintWizard({
                               noise_filters: blueprint.noise_filters.filter((x) => x !== nf),
                             })
                           }
-                          className="text-zinc-400 hover:text-[#141416]"
+                          className="text-white/45 hover:text-[#FB7185]"
                         >
                           <X className="w-2.5 h-2.5" />
                         </button>
@@ -998,7 +1000,7 @@ export function BlueprintWizard({
                       value={newNoise}
                       onChange={(e) => setNewNoise(e.target.value)}
                       placeholder="添加屏蔽词..."
-                      className="flex-1 rounded-full bg-white border border-black/[0.08] px-3 py-1.5 text-[11.5px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                      className="flex-1 rounded-full bg-white/[0.07] border border-white/10 px-3 py-1.5 text-[11.5px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#60A5FA]/50"
                     />
                     <button
                       type="button"
@@ -1008,7 +1010,7 @@ export function BlueprintWizard({
                         setBlueprint({ ...blueprint, noise_filters: [...blueprint.noise_filters, v] });
                         setNewNoise("");
                       }}
-                      className="px-3 py-1.5 rounded-full crystal-orb text-[11px] font-medium text-[#141416]"
+                      className="px-3 py-1.5 rounded-full crystal-orb text-[11px] font-medium text-white"
                     >
                       添加
                     </button>
@@ -1016,7 +1018,7 @@ export function BlueprintWizard({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[12.5px] font-semibold text-[#141416]">每日送达</div>
+                  <div className="text-[12.5px] font-semibold text-white">每日送达</div>
                   <div className="crystal-track rounded-full p-1 grid grid-cols-4 gap-1">
                     {SCHEDULE_SLOTS.map((slot) => (
                       <button
@@ -1025,8 +1027,8 @@ export function BlueprintWizard({
                         onClick={() => setBlueprint({ ...blueprint, push_schedule: slot })}
                         className={`py-1.5 rounded-full font-mono text-[11.5px] transition ${
                           blueprint.push_schedule === slot
-                            ? "crystal-pill-active text-[#141416] font-semibold"
-                            : "text-zinc-500"
+                            ? "crystal-pill-active font-semibold"
+                            : "text-white/55 hover:text-white"
                         }`}
                       >
                         {slot}
@@ -1036,7 +1038,7 @@ export function BlueprintWizard({
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-[12.5px] font-semibold text-[#141416]">参谋风格</div>
+                  <div className="text-[12.5px] font-semibold text-white">参谋风格</div>
                   <div className="crystal-track rounded-full p-1 grid grid-cols-3 gap-1">
                     {TONE_OPTIONS.map((t) => (
                       <button
@@ -1045,8 +1047,8 @@ export function BlueprintWizard({
                         onClick={() => setBlueprint({ ...blueprint, coach_tone: t.id })}
                         className={`py-1.5 rounded-full text-[12px] transition ${
                           blueprint.coach_tone === t.id
-                            ? "crystal-pill-active text-[#141416] font-semibold"
-                            : "text-zinc-500"
+                            ? "crystal-pill-active font-semibold"
+                            : "text-white/55 hover:text-white"
                         }`}
                       >
                         {t.title}

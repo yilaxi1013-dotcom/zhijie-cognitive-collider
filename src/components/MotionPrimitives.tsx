@@ -126,7 +126,7 @@ export function SegmentedLedBar({
   activeColor = "bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.65)]",
   secondaryRatio = 0,
   secondaryColor = "bg-[#FB7185] shadow-[0_0_8px_rgba(251,113,133,0.55)]",
-  inactiveColor = "bg-white/12",
+  inactiveColor = "bg-white/[0.12]",
   heightClass = "h-2.5",
 }: {
   segments?: number;

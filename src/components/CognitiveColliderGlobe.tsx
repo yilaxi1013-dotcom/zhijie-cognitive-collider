@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Compass, Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowUpRight, Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { NumberTicker } from "./MotionPrimitives";
 
 export interface ColliderGlobeProps {
@@ -14,6 +14,9 @@ export interface ColliderGlobeProps {
   contrarianPct: number;
   blindspotTag?: string;
   insightQuote?: string;
+  mainstreamView?: string;
+  contrarianView?: string;
+  globalGapView?: string;
   evidenceGrade?: "A" | "B" | "C" | "D";
   onOpenCollision?: () => void;
   // 热榜去水模式数据
@@ -186,11 +189,13 @@ function InteractiveGlobeCanvas({
   contrarianPct,
   zoom,
   resetSignal,
+  focusLens,
 }: {
   consensusPct: number;
   contrarianPct: number;
   zoom: number;
   resetSignal: number;
+  focusLens: "contrarian" | "mainstream" | "global";
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const earthPoints = useMemo(() => buildEarthPointCloud(), []);
@@ -198,6 +203,7 @@ function InteractiveGlobeCanvas({
   // 初始朝向精准正对欧亚大陆 + 中国知乎主场（lon ~75°E~120°E 居球体正中央，蓝红双弧正面霸屏！）
   const rotYRef = useRef(-3.05);
   const rotXRef = useRef(0.32);
+  const targetRotRef = useRef<{ y: number; x: number } | null>(null);
   const velYRef = useRef(0.0022);
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -210,8 +216,20 @@ function InteractiveGlobeCanvas({
   useEffect(() => {
     rotYRef.current = -3.05;
     rotXRef.current = 0.32;
+    targetRotRef.current = null;
     velYRef.current = 0.0022;
   }, [resetSignal]);
+
+  // 点击不同视角镜头时，平滑飞行旋转 3D 地球到对应地理坐标中心！
+  useEffect(() => {
+    if (focusLens === "contrarian") {
+      targetRotRef.current = { y: -3.28, x: 0.34 };
+    } else if (focusLens === "mainstream") {
+      targetRotRef.current = { y: -2.85, x: 0.26 };
+    } else {
+      targetRotRef.current = { y: -1.95, x: 0.42 };
+    }
+  }, [focusLens]);
 
   const cities: GlobeCity[] = useMemo(
     () => [
@@ -331,9 +349,18 @@ function InteractiveGlobeCanvas({
 
       time += 0.014;
       if (!dragRef.current.active) {
-        rotYRef.current += velYRef.current;
-        // 柔和惯性衰减回到稳定自转速度
-        velYRef.current += (0.0028 - velYRef.current) * 0.035;
+        if (targetRotRef.current) {
+          const dy = targetRotRef.current.y - rotYRef.current;
+          const dx = targetRotRef.current.x - rotXRef.current;
+          rotYRef.current += dy * 0.085;
+          rotXRef.current += dx * 0.085;
+          if (Math.abs(dy) < 0.01 && Math.abs(dx) < 0.01) {
+            targetRotRef.current = null;
+          }
+        } else {
+          rotYRef.current += velYRef.current;
+          velYRef.current += (0.0022 - velYRef.current) * 0.035;
+        }
       }
 
       const cx = width / 2;
@@ -570,6 +597,7 @@ function InteractiveGlobeCanvas({
     <canvas
       ref={canvasRef}
       onPointerDown={(e) => {
+        targetRotRef.current = null;
         dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
         (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
       }}
@@ -613,6 +641,9 @@ export function CognitiveColliderGlobe({
   contrarianPct,
   blindspotTag,
   insightQuote,
+  mainstreamView,
+  contrarianView,
+  globalGapView,
   evidenceGrade,
   onOpenCollision,
   filteredHotPct,
@@ -622,7 +653,15 @@ export function CognitiveColliderGlobe({
 }: ColliderGlobeProps) {
   const [zoom, setZoom] = useState(1);
   const [resetTick, setResetTick] = useState(0);
+  const [focusLens, setFocusLens] = useState<"contrarian" | "mainstream" | "global">("contrarian");
   const [spot, setSpot] = useState({ x: 50, y: 20, active: false });
+
+  const activeLensCopy =
+    focusLens === "contrarian"
+      ? contrarianView || insightQuote || "知乎一线亲历者拆穿隐性成本与执行盲区"
+      : focusLens === "mainstream"
+      ? mainstreamView || "主流媒体与行业普遍看好的显性趋势与红利路径"
+      : globalGapView || "对照海外英文社区（HN / GitHub / YouTube）一线实证温差";
 
   // 30 格热榜矩阵：用固定分布把精选干货点与已滤吃瓜点可视化
   const totalSlots = Math.max(12, Math.min(30, totalHotFetched || 30));
@@ -758,29 +797,54 @@ export function CognitiveColliderGlobe({
               </button>
             </div>
 
-            {/* 60fps 3D 可拖拽地球画布 */}
+            {/* 60fps 3D 可拖拽地球画布（随下方视角切换平滑飞向对应地理坐标！） */}
             <InteractiveGlobeCanvas
               consensusPct={consensusPct}
               contrarianPct={contrarianPct}
               zoom={zoom}
               resetSignal={resetTick}
+              focusLens={focusLens}
             />
 
-            {/* 悬浮光学 HUD 议题卡片 */}
+            {/* 交互式三视角坐标镜头（点击旋转地球并即时预览该视角核心论据！） */}
             <div className="relative z-10 px-4 pb-4 -mt-3 space-y-2.5">
-              {/* 双极图例条 */}
-              <div className="flex items-center justify-between text-[10px] font-mono px-1">
-                <span className="inline-flex items-center gap-1.5 text-white/75">
-                  <span className="w-2 h-2 rounded-full bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]" />
-                  主流共识 {consensusPct}%
-                </span>
-                <span className="text-[9.5px] text-white/35 inline-flex items-center gap-1">
-                  <Compass className="w-2.5 h-2.5" /> 拖动旋转 3D 球体
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-white/75">
-                  <span className="w-2 h-2 rounded-full bg-[#FB7185] shadow-[0_0_8px_#FB7185]" />
-                  亲历反面 {contrarianPct}%
-                </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    {
+                      id: "contrarian" as const,
+                      label: `反面 ${contrarianPct}%`,
+                      dot: "bg-[#FB7185] shadow-[0_0_8px_#FB7185]",
+                      activeCls: "bg-[#FB7185]/[0.18] border-[#FB7185]/45 text-white",
+                    },
+                    {
+                      id: "mainstream" as const,
+                      label: `主流 ${consensusPct}%`,
+                      dot: "bg-[#60A5FA] shadow-[0_0_8px_#60A5FA]",
+                      activeCls: "bg-[#3B82F6]/[0.18] border-[#60A5FA]/45 text-white",
+                    },
+                    {
+                      id: "global" as const,
+                      label: "海外对照",
+                      dot: "bg-[#34D399] shadow-[0_0_8px_#34D399]",
+                      activeCls: "bg-[#34D399]/[0.18] border-[#34D399]/45 text-white",
+                    },
+                  ] as const
+                ).map((lens) => (
+                  <button
+                    key={lens.id}
+                    type="button"
+                    onClick={() => setFocusLens(lens.id)}
+                    className={`py-1.5 px-2 rounded-[12px] border text-[10.5px] font-medium flex items-center justify-center gap-1.5 transition tactile-press ${
+                      focusLens === lens.id
+                        ? lens.activeCls
+                        : "bg-white/[0.04] border-white/[0.07] text-white/60 hover:text-white"
+                    }`}
+                  >
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${lens.dot}`} />
+                    <span className="truncate">{lens.label}</span>
+                  </button>
+                ))}
               </div>
 
               {/* 发光双极对撞能量条 */}
@@ -803,24 +867,24 @@ export function CognitiveColliderGlobe({
                 <button
                   type="button"
                   onClick={onOpenCollision}
-                  className="w-full text-left rounded-[16px] bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.09] backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition tactile-press"
+                  className="w-full text-left rounded-[16px] bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition tactile-press"
                 >
-                  <div className="min-w-0 space-y-0.5">
+                  <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-1.5">
                       {blindspotTag && (
-                        <span className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[9px] font-medium shrink-0">
+                        <span className="px-1.5 py-0.5 rounded bg-[#3B82F6]/25 border border-[#60A5FA]/30 text-[#93C5FD] text-[9px] font-medium shrink-0">
                           {blindspotTag}
                         </span>
                       )}
-                      <span className="text-[12px] font-medium text-white truncate">
+                      <span className="text-[12px] font-semibold text-white truncate">
                         {topicTitle}
                       </span>
                     </div>
-                    {insightQuote && (
-                      <p className="text-[10.5px] text-white/55 truncate">“{insightQuote}”</p>
-                    )}
+                    <p className="text-[11px] leading-[1.45] text-white/70 line-clamp-2">
+                      {activeLensCopy}
+                    </p>
                   </div>
-                  <span className="w-7 h-7 rounded-full bg-white text-[#0E1016] flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#60A5FA] to-[#3B82F6] text-white flex items-center justify-center shrink-0 shadow-[0_6px_14px_-3px_rgba(59,130,246,0.7)]">
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </span>
                 </button>

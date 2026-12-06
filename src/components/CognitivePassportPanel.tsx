@@ -227,7 +227,7 @@ export function CognitivePassportPanel({
                   </div>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/12 font-mono text-[9.5px] text-white/85 shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 border border-white/[0.12] font-mono text-[9.5px] text-white/85 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#60A5FA]" />
                 CLOUD
               </span>
@@ -271,17 +271,17 @@ export function CognitivePassportPanel({
       {/* 2. 我的洞察卡包 */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-0.5">
-          <h2 className="text-[15px] font-semibold text-[#141416]">对撞卡包</h2>
-          <span className="font-mono text-[11px] text-zinc-400">{collisions.length} 张</span>
+          <h2 className="text-[15px] font-semibold text-white">对撞卡包</h2>
+          <span className="font-mono text-[11px] text-white/45">{collisions.length} 张</span>
         </div>
 
         {collisions.length === 0 ? (
           <div className="crystal-card rounded-ios-lg p-4 text-center space-y-1">
-            <div className="text-[12.5px] font-medium text-[#141416]">暂无对撞卡</div>
-            <p className="text-[11px] text-zinc-400">回到首页点击任意热榜的「对撞」即可生成。</p>
+            <div className="text-[12.5px] font-medium text-white">暂无对撞卡</div>
+            <p className="text-[11px] text-white/45">回到首页点击任意热榜的「对撞」即可生成。</p>
           </div>
         ) : (
-          <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-black/[0.05]">
+          <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-white/[0.06]">
             {collisions.slice(0, 6).map((c) => (
               <div key={c.id} className="py-3 flex items-center justify-between gap-3">
                 <button
@@ -289,21 +289,21 @@ export function CognitivePassportPanel({
                   onClick={() => onSelectCollision(c)}
                   className="text-left min-w-0 flex-1 space-y-0.5"
                 >
-                  <div className="text-[12.5px] font-medium text-[#141416] line-clamp-1">
+                  <div className="text-[12.5px] font-medium text-white line-clamp-1">
                     {c.topic}
                   </div>
-                  <div className="text-[10.5px] text-zinc-400 line-clamp-1">
-                    {c.blindspot_tag} · {c.consensus_pct}/{c.contrarian_pct}
+                  <div className="text-[10.5px] text-white/50 line-clamp-1">
+                    <span className="text-[#93C5FD]">{c.blindspot_tag}</span> · {c.consensus_pct}/{c.contrarian_pct}
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleCopyShare(c)}
-                  className="px-2.5 py-1.5 rounded-full bg-[#141416] text-white text-[10px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press"
+                  className="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/[0.12] text-white text-[10px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press"
                 >
                   {copiedId === c.id ? (
                     <>
-                      <Check className="w-3 h-3" /> 已复制
+                      <Check className="w-3 h-3 text-[#34D399]" /> 已复制
                     </>
                   ) : (
                     <>
@@ -320,11 +320,11 @@ export function CognitivePassportPanel({
       {/* 3. 知乎开放能力 & 大模型引擎 */}
       <section className="crystal-card rounded-ios-lg p-4 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[14px] font-semibold text-[#141416]">知乎接口与模型</h2>
+          <h2 className="text-[14px] font-semibold text-white">知乎接口与云端模型</h2>
           <button
             type="button"
             onClick={onOpenAiSettings}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#F4F4F5] hover:bg-zinc-200 text-[10.5px] font-medium text-[#141416] tactile-press"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#3B82F6]/20 hover:bg-[#3B82F6]/30 border border-[#60A5FA]/35 text-[10.5px] font-medium text-[#93C5FD] tactile-press"
           >
             <Cpu className="w-3 h-3" />
             <span>切换模型</span>
@@ -332,25 +332,25 @@ export function CognitivePassportPanel({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-ios-md bg-[#F6F6F7] p-3 space-y-0.5">
-            <div className="text-[10px] text-zinc-400">当前引擎</div>
-            <div className="font-mono text-[11px] font-medium text-[#141416] truncate">
+          <div className="rounded-ios-md bg-white/[0.05] border border-white/[0.07] p-3 space-y-0.5">
+            <div className="text-[10px] text-white/45">当前云端引擎</div>
+            <div className="font-mono text-[11px] font-medium text-[#93C5FD] truncate">
               {aiConfig.effective_provider || aiConfig.model_name}
             </div>
           </div>
-          <div className="rounded-ios-md bg-[#F6F6F7] p-3 space-y-0.5">
-            <div className="text-[10px] text-zinc-400">知乎连接</div>
-            <div className="font-mono text-[11px] font-medium text-[#141416] truncate">
+          <div className="rounded-ios-md bg-white/[0.05] border border-white/[0.07] p-3 space-y-0.5">
+            <div className="text-[10px] text-white/45">知乎连接</div>
+            <div className="font-mono text-[11px] font-medium text-[#6EE7B7] truncate">
               {zhihuConfig.mode === "zhihu_cli" ? "官方开放平台" : "实时公开流"}
             </div>
           </div>
         </div>
 
         {zhihuConfig.quotas && zhihuConfig.quotas.length > 0 && (
-          <div className="rounded-ios-md bg-[#F6F6F7] p-3 space-y-2">
+          <div className="rounded-ios-md bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-[10.5px]">
-              <span className="font-medium text-[#141416]">知乎官方实时配额</span>
-              <span className="font-mono text-[9.5px] text-zinc-500">已连通</span>
+              <span className="font-medium text-white">知乎官方实时配额</span>
+              <span className="font-mono text-[9.5px] text-[#34D399]">● 已连通</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {zhihuConfig.quotas
@@ -360,10 +360,10 @@ export function CognitivePassportPanel({
                 .map((q) => (
                   <div
                     key={q.api_id}
-                    className="rounded-ios-sm bg-white border border-black/[0.05] px-2.5 py-1.5 flex items-center justify-between gap-1.5"
+                    className="rounded-ios-sm bg-white/[0.05] border border-white/[0.07] px-2.5 py-1.5 flex items-center justify-between gap-1.5"
                   >
-                    <span className="text-[10px] text-zinc-500 truncate">{q.api_name}</span>
-                    <span className="font-mono text-[10.5px] font-semibold text-[#141416] shrink-0">
+                    <span className="text-[10px] text-white/55 truncate">{q.api_name}</span>
+                    <span className="font-mono text-[10.5px] font-semibold text-white shrink-0">
                       {q.remaining}/{q.total}
                     </span>
                   </div>
@@ -373,7 +373,7 @@ export function CognitivePassportPanel({
               href="https://www.zhihu.com/hackathon/register?activity_code=zhihu_hackathon_2026_p3"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-between gap-1.5 pt-1 text-[10px] font-medium text-zinc-600 hover:text-[#141416]"
+              className="flex items-center justify-between gap-1.5 pt-1 text-[10px] font-medium text-[#93C5FD]/85 hover:text-white"
             >
               <span>完成实名与参赛组队解锁 5,000 次/天额度</span>
               <ExternalLink className="w-3 h-3 shrink-0" />
@@ -381,14 +381,14 @@ export function CognitivePassportPanel({
           </div>
         )}
 
-        <div className="pt-2 border-t border-black/[0.05] space-y-2">
+        <div className="pt-2 border-t border-white/[0.08] space-y-2">
           <div className="flex items-center justify-between text-[11px]">
-            <span className="text-zinc-500 inline-flex items-center gap-1">
-              <KeyRound className="w-3 h-3 text-[#141416]" />
+            <span className="text-white/60 inline-flex items-center gap-1">
+              <KeyRound className="w-3 h-3 text-[#60A5FA]" />
               Access Secret
             </span>
             {zhihuConfig.has_token && (
-              <span className="font-mono text-[10px] text-zinc-400">
+              <span className="font-mono text-[10px] text-white/45">
                 {zhihuConfig.masked_token}
               </span>
             )}
@@ -397,7 +397,7 @@ export function CognitivePassportPanel({
             value={zhBaseInput}
             onChange={(e) => setZhBaseInput(e.target.value)}
             placeholder="https://developer.zhihu.com"
-            className="w-full rounded-full bg-[#F4F4F5] px-3.5 py-1.5 font-mono text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+            className="w-full rounded-full bg-white/[0.06] border border-white/10 px-3.5 py-1.5 font-mono text-[11px] text-white placeholder:text-white/35 focus:outline-none"
           />
           <div className="flex gap-1.5">
             <input
@@ -409,7 +409,7 @@ export function CognitivePassportPanel({
                   ? "已挂载 hackathon-s3（留空不变）"
                   : "输入 Access Secret"
               }
-              className="flex-1 min-w-0 rounded-full bg-[#F4F4F5] px-3.5 py-1.5 font-mono text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+              className="flex-1 min-w-0 rounded-full bg-white/[0.06] border border-white/10 px-3.5 py-1.5 font-mono text-[11px] text-white placeholder:text-white/35 focus:outline-none"
             />
             <button
               type="button"
@@ -426,8 +426,8 @@ export function CognitivePassportPanel({
       {/* 4. 免费多端每日洞察推送（飞书 / 企微 / 钉钉） */}
       <section className="crystal-card rounded-ios-lg p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="text-[12.5px] font-semibold text-[#141416]">每日定时推送通道</div>
-          <span className="font-mono text-[10px] text-zinc-500 font-medium">
+          <div className="text-[12.5px] font-semibold text-white">每日定时推送通道</div>
+          <span className="font-mono text-[10px] text-[#6EE7B7] font-medium">
             每日 {pushSchedule} · 全免费开放
           </span>
         </div>
@@ -443,8 +443,8 @@ export function CognitivePassportPanel({
               onClick={() => setWhType(w.id)}
               className={`py-1.5 rounded-full text-[11px] font-medium transition ${
                 whType === w.id
-                  ? "bg-[#141416] text-white"
-                  : "bg-[#F4F4F5] text-zinc-600"
+                  ? "bg-white text-[#090B12] font-semibold"
+                  : "bg-white/[0.07] text-white/65 hover:text-white"
               }`}
             >
               {w.label}
@@ -455,14 +455,14 @@ export function CognitivePassportPanel({
           value={whUrl}
           onChange={(e) => setWhUrl(e.target.value)}
           placeholder="粘贴机器人 Webhook https://..."
-          className="w-full rounded-full bg-[#F4F4F5] px-3.5 py-1.5 font-mono text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+          className="w-full rounded-full bg-white/[0.06] border border-white/10 px-3.5 py-1.5 font-mono text-[11px] text-white placeholder:text-white/35 focus:outline-none"
         />
         <div className="flex gap-2">
           <button
             type="button"
             disabled={savingWh}
             onClick={() => void handleSaveWebhook(false)}
-            className="flex-1 py-2 rounded-full bg-[#F4F4F5] text-[11.5px] font-medium text-[#141416] tactile-press"
+            className="flex-1 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 text-[11.5px] font-medium text-white tactile-press"
           >
             保存配置
           </button>
@@ -481,21 +481,21 @@ export function CognitivePassportPanel({
       {tokenLogs.length > 0 && (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-0.5">
-            <h2 className="text-[14px] font-semibold text-[#141416]">AI 推理记录</h2>
-            <span className="font-mono text-[10.5px] text-zinc-400">
+            <h2 className="text-[14px] font-semibold text-white">AI 推理记录</h2>
+            <span className="font-mono text-[10.5px] text-white/45">
               {(stats.total_tokens_used / 1000).toFixed(1)}k tok
             </span>
           </div>
-          <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-black/[0.05]">
+          <div className="crystal-card rounded-ios-lg px-4 py-1.5 divide-y divide-white/[0.06]">
             {tokenLogs.slice(0, 5).map((l) => (
               <div key={l.id} className="py-2.5 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-[11.5px] font-medium text-[#141416] truncate">{l.note}</div>
-                  <div className="font-mono text-[9.5px] text-zinc-400">
+                  <div className="text-[11.5px] font-medium text-white/90 truncate">{l.note}</div>
+                  <div className="font-mono text-[9.5px] text-white/45">
                     {l.provider} · 滤噪 {l.noise_filtered}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-zinc-400 shrink-0">
+                <span className="font-mono text-[10px] text-[#93C5FD] shrink-0">
                   {l.input_tokens + l.output_tokens}
                 </span>
               </div>
@@ -504,26 +504,26 @@ export function CognitivePassportPanel({
         </section>
       )}
 
-      <footer className="pt-1 pb-2 flex flex-col items-center gap-2 text-[10.5px] text-zinc-400">
+      <footer className="pt-1 pb-2 flex flex-col items-center gap-2 text-[10.5px] text-white/40">
         <div className="flex items-center gap-3">
           <a
             href="https://hackathon-s3.event.zhihu.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[#141416] hover:underline"
+            className="inline-flex items-center gap-1 text-[#93C5FD] hover:text-white"
           >
             知乎黑客松 S3 <ExternalLink className="w-2.5 h-2.5" />
           </a>
           <span>·</span>
-          <a href="/privacy" className="hover:text-[#141416]">隐私</a>
+          <a href="/privacy" className="hover:text-white">隐私</a>
           <span>·</span>
-          <a href="/terms" className="hover:text-[#141416]">协议</a>
+          <a href="/terms" className="hover:text-white">协议</a>
         </div>
         {!confirmReset ? (
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-[#141416]"
+            className="inline-flex items-center gap-1 text-[10px] text-white/40 hover:text-[#FB7185]"
           >
             <Trash2 className="w-2.5 h-2.5" /> 清除本地数据
           </button>
@@ -533,14 +533,14 @@ export function CognitivePassportPanel({
               type="button"
               disabled={resetting}
               onClick={() => void handleResetAccount()}
-              className="px-3 py-1 rounded-full bg-[#141416] text-white text-[10.5px] font-medium"
+              className="px-3 py-1 rounded-full bg-[#F43F5E] text-white text-[10.5px] font-medium"
             >
               {resetting ? "清除中..." : "确认清除"}
             </button>
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-600 text-[10.5px]"
+              className="px-2.5 py-1 rounded-full bg-white/10 text-white/75 text-[10.5px]"
             >
               取消
             </button>

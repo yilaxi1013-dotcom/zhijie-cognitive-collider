@@ -136,29 +136,29 @@ export function CognitiveStarMap({
 
   const getColors = (kind: GraphNode["kind"], active: boolean) => {
     if (kind === "core") {
-      return { fill: "#141416", stroke: "#141416", text: "#FFFFFF", glow: "rgba(20,20,22,0.16)" };
+      return { fill: "#3B82F6", stroke: "#93C5FD", text: "#FFFFFF", glow: "rgba(59,130,246,0.35)" };
     }
     if (kind === "hot") {
       return {
-        fill: active ? "#141416" : "#FFFFFF",
-        stroke: "#141416",
-        text: active ? "#FFFFFF" : "#141416",
-        glow: "rgba(20,20,22,0.14)",
+        fill: active ? "#3B82F6" : "#151B2C",
+        stroke: "#60A5FA",
+        text: active ? "#FFFFFF" : "#93C5FD",
+        glow: "rgba(96,165,250,0.3)",
       };
     }
     if (kind === "collision") {
       return {
-        fill: active ? "#141416" : "#F4F4F5",
-        stroke: "#52525B",
-        text: active ? "#FFFFFF" : "#27272A",
-        glow: "rgba(20,20,22,0.14)",
+        fill: active ? "#F43F5E" : "#221521",
+        stroke: "#FB7185",
+        text: active ? "#FFFFFF" : "#FDA4AF",
+        glow: "rgba(251,113,133,0.3)",
       };
     }
     return {
-      fill: active ? "#141416" : "#FAFAFA",
-      stroke: "#A1A1AA",
-      text: active ? "#FFFFFF" : "#52525B",
-      glow: "rgba(20,20,22,0.12)",
+      fill: active ? "#10B981" : "#112220",
+      stroke: "#34D399",
+      text: active ? "#090B12" : "#6EE7B7",
+      glow: "rgba(52,211,153,0.28)",
     };
   };
 
@@ -166,9 +166,9 @@ export function CognitiveStarMap({
     <div className="crystal-card rounded-ios-lg p-4 space-y-3 overflow-hidden">
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-[13px] font-semibold text-[#141416]">话题关系图</div>
-          <p className="text-[10.5px] text-zinc-400 mt-0.5">
-            {linkMode ? "点选 2 个圆点，发起跨界对撞" : "点击圆点查看详情，或开启双题跨界"}
+          <div className="text-[13px] font-semibold text-white">神经认知星图</div>
+          <p className="text-[10.5px] text-white/45 mt-0.5">
+            {linkMode ? "点选 2 个发光星点，发起跨界对撞" : "点击星点查看详情，或开启双题跨界"}
           </p>
         </div>
         {onCrossCollide && (
@@ -180,8 +180,8 @@ export function CognitiveStarMap({
             }}
             className={`px-3 py-1 rounded-full text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press transition ${
               linkMode
-                ? "bg-[#141416] text-white"
-                : "bg-[#F4F4F5] hover:bg-zinc-200 text-[#141416]"
+                ? "apple-white-cta"
+                : "bg-white/10 hover:bg-white/15 border border-white/[0.12] text-white"
             }`}
           >
             <GitCompareArrows className="w-3 h-3" />
@@ -190,14 +190,26 @@ export function CognitiveStarMap({
         )}
       </div>
 
-      {/* 极简黑白拓扑 SVG */}
-      <div className="relative rounded-ios-md bg-[#FAFAFB] border border-black/[0.05] overflow-hidden">
+      {/* 深空霓虹拓扑 SVG */}
+      <div className="relative rounded-ios-md bg-[#0B0E17] border border-white/[0.08] overflow-hidden">
         <svg viewBox="0 0 344 256" className="w-full h-[228px] select-none">
-          <circle cx="172" cy="128" r="56" fill="none" stroke="rgba(20,20,22,0.05)" strokeDasharray="3 4" />
-          <circle cx="172" cy="128" r="102" fill="none" stroke="rgba(20,20,22,0.06)" strokeDasharray="3 5" />
+          <circle cx="172" cy="128" r="56" fill="none" stroke="rgba(148,163,184,0.12)" strokeDasharray="3 4" />
+          <circle cx="172" cy="128" r="102" fill="none" stroke="rgba(148,163,184,0.1)" strokeDasharray="3 5" />
 
           {nodes.slice(1).map((n) => {
             const isSel = selected.id === n.id || selected.id === "core" || pickedIds.includes(n.id);
+            const edgeColor =
+              n.kind === "hot"
+                ? isSel
+                  ? "rgba(96,165,250,0.65)"
+                  : "rgba(96,165,250,0.22)"
+                : n.kind === "collision"
+                ? isSel
+                  ? "rgba(251,113,133,0.65)"
+                  : "rgba(251,113,133,0.22)"
+                : isSel
+                ? "rgba(52,211,153,0.6)"
+                : "rgba(52,211,153,0.2)";
             return (
               <line
                 key={`edge_${n.id}`}
@@ -205,7 +217,7 @@ export function CognitiveStarMap({
                 y1={128}
                 x2={n.x}
                 y2={n.y}
-                stroke={isSel ? "rgba(20,20,22,0.38)" : "rgba(20,20,22,0.12)"}
+                stroke={edgeColor}
                 strokeWidth={selected.id === n.id || pickedIds.includes(n.id) ? 1.8 : 1}
                 strokeDasharray={n.kind === "global" ? "4 3" : undefined}
               />
@@ -218,7 +230,7 @@ export function CognitiveStarMap({
               y1={pickedNodes[0].y}
               x2={pickedNodes[1].x}
               y2={pickedNodes[1].y}
-              stroke="#141416"
+              stroke="#FBBF24"
               strokeWidth="2.4"
               strokeDasharray="6 4"
             />
@@ -234,22 +246,20 @@ export function CognitiveStarMap({
                 onClick={() => handleNodeClick(n)}
                 className="cursor-pointer transition-transform"
               >
-                {active && (
-                  <circle cx={n.x} cy={n.y} r={n.r + 5} fill={c.glow} />
-                )}
+                {active && <circle cx={n.x} cy={n.y} r={n.r + 6} fill={c.glow} />}
                 <circle
                   cx={n.x}
                   cy={n.y}
                   r={n.r}
                   fill={c.fill}
-                  stroke={isPicked ? "#141416" : c.stroke}
-                  strokeWidth={active ? 2 : 1.2}
+                  stroke={isPicked ? "#FBBF24" : c.stroke}
+                  strokeWidth={active ? 2 : 1.3}
                 />
                 <text
                   x={n.x}
                   y={n.kind === "core" ? n.y + 3 : n.y + n.r + 12}
                   textAnchor="middle"
-                  fill={n.kind === "core" ? "#FFFFFF" : "#141416"}
+                  fill={n.kind === "core" ? "#FFFFFF" : "rgba(244,246,251,0.88)"}
                   fontSize={n.kind === "core" ? "9.5" : "9"}
                   fontWeight={active || n.kind === "core" ? "600" : "400"}
                 >
@@ -274,11 +284,11 @@ export function CognitiveStarMap({
       </div>
 
       {linkMode ? (
-        <div className="rounded-ios-md bg-[#F4F4F5] p-3 flex items-center justify-between gap-2.5">
+        <div className="rounded-ios-md bg-white/[0.06] border border-white/[0.08] p-3 flex items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[11.5px] font-medium text-[#141416] truncate">
+            <div className="text-[11.5px] font-medium text-white truncate">
               {pickedNodes.length === 0
-                ? "请点选第 1 个话题圆点"
+                ? "请点选第 1 个话题星点"
                 : pickedNodes.length === 1
                 ? `已选「${pickedNodes[0].label}」，再点第 2 个`
                 : `${pickedNodes[0].label} × ${pickedNodes[1].label}`}
@@ -294,27 +304,25 @@ export function CognitiveStarMap({
                 setPickedIds([]);
               }
             }}
-            className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium shrink-0 tactile-press disabled:opacity-40"
+            className="px-3 py-1.5 rounded-full apple-white-cta text-[10.5px] font-medium shrink-0 tactile-press disabled:opacity-40"
           >
             跨界对撞
           </button>
         </div>
       ) : (
-        <div className="rounded-ios-md bg-[#F6F6F7] p-3 flex items-center justify-between gap-2.5">
+        <div className="rounded-ios-md bg-white/[0.06] border border-white/[0.08] p-3 flex items-center justify-between gap-2.5">
           <div className="min-w-0 space-y-0.5">
-            <div className="text-[12px] font-medium text-[#141416] line-clamp-1">
+            <div className="text-[12px] font-medium text-white line-clamp-1">
               {selected.fullTitle}
             </div>
-            <p className="text-[10.5px] text-zinc-400 line-clamp-1">
-              {selected.subtitle}
-            </p>
+            <p className="text-[10.5px] text-white/50 line-clamp-1">{selected.subtitle}</p>
           </div>
 
           {selected.hotItem && (
             <button
               type="button"
               onClick={() => onStartCollision(selected.hotItem!)}
-              className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium shrink-0 tactile-press"
+              className="px-3 py-1.5 rounded-full apple-white-cta text-[10.5px] font-medium shrink-0 tactile-press"
             >
               进圆桌
             </button>
@@ -323,7 +331,7 @@ export function CognitiveStarMap({
             <button
               type="button"
               onClick={() => onOpenCollision(selected.collision!)}
-              className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium shrink-0 tactile-press"
+              className="px-3 py-1.5 rounded-full apple-white-cta text-[10.5px] font-medium shrink-0 tactile-press"
             >
               看对撞
             </button>
@@ -333,7 +341,7 @@ export function CognitiveStarMap({
               href={selected.resource.url}
               target="_blank"
               rel="noreferrer"
-              className="px-3 py-1.5 rounded-full bg-[#141416] text-white text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press"
+              className="px-3 py-1.5 rounded-full apple-white-cta text-[10.5px] font-medium inline-flex items-center gap-1 shrink-0 tactile-press"
             >
               直达 <ExternalLink className="w-2.5 h-2.5" />
             </a>

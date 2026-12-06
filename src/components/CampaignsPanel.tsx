@@ -58,7 +58,7 @@ const CATEGORY_PILLS: Array<{ id: "exam" | "competition" | "job" | "project"; la
 ];
 
 function getCampBadgeStyle(_badge: string): string {
-  return "bg-[#F4F4F5] text-zinc-700 border border-black/[0.05]";
+  return "bg-[#3B82F6]/20 text-[#93C5FD] border border-[#60A5FA]/25";
 }
 
 export function CampaignsPanel({
@@ -157,7 +157,7 @@ export function CampaignsPanel({
             particleCount: 36,
             spread: 52,
             origin: { y: 0.65 },
-            colors: ["#141416", "#52525B", "#A1A1AA", "#E4E4E7"],
+            colors: ["#34D399", "#60A5FA", "#FB7185", "#FBBF24"],
           })
         )
         .catch(() => {});
@@ -293,11 +293,11 @@ export function CampaignsPanel({
 
   return (
     <div className="space-y-5">
-      {/* 极简黑白顶栏 */}
+      {/* 深空极光顶栏 */}
       <div className="flex items-end justify-between pt-0.5">
         <div className="space-y-0.5">
-          <div className="text-[11px] text-zinc-400">目标倒计时与里程碑</div>
-          <h1 className="text-[20px] font-semibold leading-tight tracking-[-0.025em] text-[#141416]">
+          <div className="text-[11px] font-medium text-[#34D399]/85">目标倒计时与里程碑</div>
+          <h1 className="text-[21px] font-semibold leading-tight tracking-[-0.025em] text-white">
             行动计划
           </h1>
         </div>
@@ -307,7 +307,7 @@ export function CampaignsPanel({
               <button
                 type="button"
                 onClick={() => void handleDeleteCampaign(activeCamp.id)}
-                className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center text-zinc-400 hover:text-[#141416] tactile-press"
+                className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center text-white/55 hover:text-[#FB7185] tactile-press"
                 title="移除当前计划"
                 aria-label="移除当前计划"
               >
@@ -316,8 +316,8 @@ export function CampaignsPanel({
               <button
                 type="button"
                 onClick={() => exportCampaignPoster(activeCamp)}
-                className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center text-zinc-600 hover:text-[#141416] tactile-press"
-                title="导出极简海报"
+                className="w-8 h-8 rounded-full crystal-orb flex items-center justify-center text-white/75 hover:text-white tactile-press"
+                title="导出战报海报"
               >
                 <Share2 className="w-3.5 h-3.5" />
               </button>
@@ -327,7 +327,7 @@ export function CampaignsPanel({
             type="button"
             onClick={() => setAddingCampaign((v) => !v)}
             className={`w-8 h-8 rounded-full flex items-center justify-center tactile-press ${
-              addingCampaign ? "apple-white-cta" : "crystal-orb text-[#141416]"
+              addingCampaign ? "apple-white-cta" : "crystal-orb text-white"
             }`}
             aria-label="新建计划"
           >
@@ -347,11 +347,11 @@ export function CampaignsPanel({
                 type="button"
                 onClick={() => setSelectedId(c.id)}
                 className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-medium tactile-press ${
-                  selected ? "apple-white-cta" : "crystal-orb text-zinc-600"
+                  selected ? "apple-white-cta" : "crystal-orb text-white/70 hover:text-white"
                 }`}
               >
                 <span className="max-w-[132px] truncate">{c.title}</span>
-                <span className="font-mono text-[10.5px] opacity-75">{c.days_left}d</span>
+                <span className="font-mono text-[10.5px] opacity-80">{c.days_left}d</span>
               </button>
             );
           })}
@@ -360,14 +360,14 @@ export function CampaignsPanel({
 
       {addingCampaign && (
         <div className="crystal-card rounded-ios-lg p-4 space-y-3 app-sheet">
-          <div className="text-[12.5px] font-semibold text-[#141416]">
+          <div className="text-[12.5px] font-semibold text-white">
             新建目标计划
           </div>
           <input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="如：雅思 7.5 / 英语口语打卡 / 服装审美提升 / 考研 408"
-            className="w-full rounded-full bg-[#F4F4F5] border border-black/[0.06] px-3.5 py-2 text-[12px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+            className="w-full rounded-full bg-white/[0.07] border border-white/10 px-3.5 py-2 text-[12px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#60A5FA]/50"
           />
           <div className="crystal-track rounded-full p-1 grid grid-cols-4 gap-1">
             {CATEGORY_PILLS.map((cat) => (
@@ -377,8 +377,8 @@ export function CampaignsPanel({
                 onClick={() => setNewCategory(cat.id)}
                 className={`py-1.5 rounded-full text-[11.5px] transition ${
                   newCategory === cat.id
-                    ? "crystal-pill-active text-[#141416] font-semibold"
-                    : "text-zinc-500"
+                    ? "crystal-pill-active font-semibold"
+                    : "text-white/55 hover:text-white"
                 }`}
               >
                 {cat.label}
@@ -390,7 +390,7 @@ export function CampaignsPanel({
               type="date"
               value={newDate}
               onChange={(e) => setNewDate(e.target.value)}
-              className="rounded-full bg-[#F4F4F5] border border-black/[0.06] px-3 py-1.5 font-mono text-[11.5px] text-[#141416]"
+              className="rounded-full bg-white/[0.07] border border-white/10 px-3 py-1.5 font-mono text-[11.5px] text-white [color-scheme:dark]"
             />
             <button
               type="button"
@@ -405,15 +405,15 @@ export function CampaignsPanel({
 
       {!activeCamp ? (
         <div className="crystal-card rounded-ios-lg p-6 text-center space-y-1.5">
-          <div className="text-[14px] font-semibold text-[#141416]">尚无进行中的计划</div>
-          <p className="text-[11.5px] text-zinc-500">点右上角 + 登记考试、学习或创作目标</p>
+          <div className="text-[14px] font-semibold text-white">尚无进行中的计划</div>
+          <p className="text-[11.5px] text-white/55">点右上角 + 登记考试、学习或创作目标</p>
         </div>
       ) : (
         <>
           {/* 曜黑光学 3D 堆叠主卡 + Onero 发光 LED 进度矩阵（全面取代半圆） */}
           <div className="relative pt-4">
             <div
-              className="pointer-events-none absolute top-0 left-5 right-5 h-20 rounded-ios-lg border border-black/[0.06] bg-zinc-200/80"
+              className="pointer-events-none absolute top-0 left-5 right-5 h-20 rounded-ios-lg border border-white/10 bg-[#242B3E]/70"
               style={{ transform: "scale(0.98)" }}
             />
             <div className="pointer-events-none absolute top-2 left-2.5 right-2.5 h-20 rounded-ios-lg border border-white/10 bg-[#1B1F2A]/90" />
@@ -535,9 +535,9 @@ export function CampaignsPanel({
             <section className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="text-[13.5px] font-semibold text-[#141416] shrink-0">官方入口与周计划</h3>
+                  <h3 className="text-[13.5px] font-semibold text-white shrink-0">官方入口与周计划</h3>
                   {activeCamp.sub_focus && (
-                    <span className="text-[10px] text-zinc-400 truncate">
+                    <span className="text-[10px] text-white/45 truncate">
                       · {activeCamp.sub_focus}
                     </span>
                   )}
@@ -550,7 +550,7 @@ export function CampaignsPanel({
                         `围绕我的计划「${activeCamp.title}」（剩余 ${activeCamp.days_left} 天），帮我细化本周每日执行节奏与关键避坑重点`
                       )
                     }
-                    className="text-[11px] font-medium text-[#141416] hover:opacity-70 inline-flex items-center gap-1 shrink-0"
+                    className="text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD] inline-flex items-center gap-1 shrink-0 transition"
                   >
                     <Sparkles className="w-3 h-3" /> 问 AI
                   </button>
@@ -565,7 +565,7 @@ export function CampaignsPanel({
                       href={res.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="shrink-0 w-[166px] rounded-ios-md crystal-card px-3 py-2.5 flex flex-col justify-between gap-1.5 hover:shadow-md transition tactile-press"
+                      className="shrink-0 w-[166px] rounded-ios-md crystal-card px-3 py-2.5 flex flex-col justify-between gap-1.5 transition tactile-press"
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
@@ -575,12 +575,12 @@ export function CampaignsPanel({
                         >
                           {res.badge}
                         </span>
-                        <ExternalLink className="w-3 h-3 text-zinc-400 shrink-0" />
+                        <ExternalLink className="w-3 h-3 text-white/40 shrink-0" />
                       </div>
-                      <div className="text-[11.5px] font-semibold text-[#141416] line-clamp-1">
+                      <div className="text-[11.5px] font-semibold text-white line-clamp-1">
                         {res.title}
                       </div>
-                      <div className="text-[10px] text-zinc-400 line-clamp-1">{res.desc}</div>
+                      <div className="text-[10px] text-white/50 line-clamp-1">{res.desc}</div>
                     </a>
                   ))}
                 </div>
@@ -591,26 +591,26 @@ export function CampaignsPanel({
                   <button
                     type="button"
                     onClick={() => setShowWeeklyPlan((v) => !v)}
-                    className="w-full px-4 py-2.5 flex items-center justify-between text-[11.5px] text-[#141416]"
+                    className="w-full px-4 py-2.5 flex items-center justify-between text-[11.5px] text-white"
                   >
                     <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <BookOpen className="w-3.5 h-3.5 text-[#141416]" />
+                      <BookOpen className="w-3.5 h-3.5 text-[#60A5FA]" />
                       分阶段周计划（{activeCamp.weekly_plan.length} 阶段）
                     </span>
                     {showWeeklyPlan ? (
-                      <ChevronUp className="w-3.5 h-3.5 text-zinc-400" />
+                      <ChevronUp className="w-3.5 h-3.5 text-white/45" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                      <ChevronDown className="w-3.5 h-3.5 text-white/45" />
                     )}
                   </button>
                   {showWeeklyPlan && (
-                    <div className="px-4 pb-3.5 pt-1 border-t border-black/[0.06] divide-y divide-black/[0.06] app-sheet">
+                    <div className="px-4 pb-3.5 pt-1 border-t border-white/[0.08] divide-y divide-white/[0.08] app-sheet">
                       {activeCamp.weekly_plan.map((wp) => (
                         <div key={wp.phase} className="py-2.5 first:pt-1.5 last:pb-0 space-y-1">
-                          <div className="text-[11.5px] font-semibold text-[#141416]">{wp.phase}</div>
-                          <div className="text-[11px] text-zinc-600">重点：{wp.focus}</div>
-                          <div className="text-[10.5px] text-zinc-500">节奏：{wp.weekly_cadence}</div>
-                          <div className="text-[10.5px] text-[#141416] font-medium">
+                          <div className="text-[11.5px] font-semibold text-white">{wp.phase}</div>
+                          <div className="text-[11px] text-white/75">重点：{wp.focus}</div>
+                          <div className="text-[10.5px] text-white/55">节奏：{wp.weekly_cadence}</div>
+                          <div className="text-[10.5px] text-[#34D399] font-medium">
                             验收：{wp.deliverable}
                           </div>
                         </div>
@@ -622,14 +622,14 @@ export function CampaignsPanel({
             </section>
           )}
 
-          {/* 极简黑白时间轴（参考 Today 极简视觉） */}
+          {/* 暗夜精密航线时间轴 */}
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-[13.5px] font-semibold text-[#141416]">关键里程碑</h3>
+              <h3 className="text-[13.5px] font-semibold text-white">关键里程碑</h3>
               <button
                 type="button"
                 onClick={() => setAddingMs((v) => !v)}
-                className="text-[11px] font-medium text-[#141416] hover:opacity-70"
+                className="text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD] transition"
               >
                 {addingMs ? "收起" : "+ 添加节点"}
               </button>
@@ -641,13 +641,13 @@ export function CampaignsPanel({
                   value={newMsTitle}
                   onChange={(e) => setNewMsTitle(e.target.value)}
                   placeholder="输入截止事项..."
-                  className="flex-1 min-w-0 rounded-full bg-white border border-black/[0.08] px-3 py-1.5 text-[11.5px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                  className="flex-1 min-w-0 rounded-full bg-white/[0.07] border border-white/10 px-3 py-1.5 text-[11.5px] text-white placeholder:text-white/40 focus:outline-none focus:border-[#60A5FA]/50"
                 />
                 <input
                   type="date"
                   value={newMsDate}
                   onChange={(e) => setNewMsDate(e.target.value)}
-                  className="w-[96px] rounded-full bg-white border border-black/[0.08] px-2 py-1.5 font-mono text-[10.5px] text-[#141416]"
+                  className="w-[96px] rounded-full bg-white/[0.07] border border-white/10 px-2 py-1.5 font-mono text-[10.5px] text-white [color-scheme:dark]"
                 />
                 <button
                   type="button"
@@ -659,57 +659,59 @@ export function CampaignsPanel({
               </div>
             )}
 
-            <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-zinc-200">
-              {activeCamp.milestones.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => void handleToggleMilestone(activeCamp.id, m.id, !m.completed)}
-                  className="relative w-full text-left tactile-press"
-                >
-                  <span
-                    className={`absolute -left-6 top-0.5 w-[15px] h-[15px] rounded-full border-[1.8px] flex items-center justify-center transition ${
-                      m.completed
-                        ? "bg-[#141416] border-[#141416] text-white"
-                        : m.alert_level === "critical"
-                        ? "bg-white border-[#141416]"
-                        : "bg-white border-zinc-400"
-                    }`}
+            <div className="crystal-card rounded-ios-lg p-4">
+              <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-white/15">
+                {activeCamp.milestones.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => void handleToggleMilestone(activeCamp.id, m.id, !m.completed)}
+                    className="relative w-full text-left tactile-press"
                   >
-                    {m.completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                  </span>
+                    <span
+                      className={`absolute -left-6 top-0.5 w-[15px] h-[15px] rounded-full border-[1.8px] flex items-center justify-center transition ${
+                        m.completed
+                          ? "bg-[#34D399] border-[#34D399] text-[#090B12] shadow-[0_0_8px_rgba(52,211,153,0.55)]"
+                          : m.alert_level === "critical"
+                          ? "bg-[#090B12] border-[#FB7185] shadow-[0_0_8px_rgba(251,113,133,0.45)]"
+                          : "bg-[#090B12] border-white/35"
+                      }`}
+                    >
+                      {m.completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </span>
 
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span
-                      className={`text-[13px] font-medium leading-snug ${
-                        m.completed ? "line-through text-zinc-400" : "text-[#141416]"
-                      }`}
-                    >
-                      {m.title}
-                    </span>
-                    <span
-                      className={`font-mono text-[10.5px] whitespace-nowrap shrink-0 ${
-                        m.alert_level === "critical" && !m.completed
-                          ? "text-[#141416] font-semibold"
-                          : "text-zinc-400"
-                      }`}
-                    >
-                      {m.due_date.slice(5)}
-                    </span>
-                  </div>
-                  {m.note && (
-                    <p className="text-[11px] text-zinc-500 mt-0.5 leading-relaxed">{m.note}</p>
-                  )}
-                </button>
-              ))}
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
+                        className={`text-[13px] font-medium leading-snug ${
+                          m.completed ? "line-through text-white/35" : "text-white"
+                        }`}
+                      >
+                        {m.title}
+                      </span>
+                      <span
+                        className={`font-mono text-[10.5px] whitespace-nowrap shrink-0 ${
+                          m.alert_level === "critical" && !m.completed
+                            ? "text-[#FB7185] font-semibold"
+                            : "text-white/45"
+                        }`}
+                      >
+                        {m.due_date.slice(5)}
+                      </span>
+                    </div>
+                    {m.note && (
+                      <p className="text-[11px] text-white/55 mt-0.5 leading-relaxed">{m.note}</p>
+                    )}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 
           {/* 极简 10 秒复盘 */}
           <section className="space-y-3 pt-1">
             <div className="flex items-center justify-between">
-              <h3 className="text-[13.5px] font-semibold text-[#141416]">10 秒复盘</h3>
-              <span className="text-[10.5px] text-zinc-400">自动校准明日简报</span>
+              <h3 className="text-[13.5px] font-semibold text-white">10 秒复盘</h3>
+              <span className="text-[10.5px] text-white/45">自动校准明日简报</span>
             </div>
 
             <div className="crystal-card rounded-full pl-4 pr-1.5 py-1.5 flex items-center gap-2">
@@ -720,7 +722,7 @@ export function CampaignsPanel({
                   if (e.key === "Enter") void handleSubmitJournal(activeCamp.id);
                 }}
                 placeholder="记一句今天进展、灵感或复习卡点..."
-                className="flex-1 min-w-0 bg-transparent text-[12px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                className="flex-1 min-w-0 bg-transparent text-[12px] text-white placeholder:text-white/40 focus:outline-none"
               />
               <button
                 type="button"
@@ -734,12 +736,12 @@ export function CampaignsPanel({
             </div>
 
             {activeCamp.journals.length > 0 && (
-              <div className="divide-y divide-black/[0.06]">
+              <div className="crystal-card rounded-ios-lg px-4 divide-y divide-white/[0.08]">
                 {activeCamp.journals.slice(0, 3).map((j) => (
                   <div key={j.id} className="py-3 space-y-1.5">
                     <div className="flex items-center justify-between text-[10.5px]">
-                      <span className="font-semibold text-[#141416]">{j.blocker_tag}</span>
-                      <span className="font-mono text-zinc-400">
+                      <span className="font-semibold text-[#93C5FD]">{j.blocker_tag}</span>
+                      <span className="font-mono text-white/40">
                         {new Date(j.created_at).toLocaleString("zh-CN", {
                           month: "numeric",
                           day: "numeric",
@@ -748,12 +750,12 @@ export function CampaignsPanel({
                         })}
                       </span>
                     </div>
-                    <p className="text-[11.5px] text-zinc-500">“{j.content}”</p>
-                    <p className="text-[12px] leading-[1.6] text-zinc-700 pl-2.5 border-l-2 border-[#141416]">
+                    <p className="text-[11.5px] text-white/60">“{j.content}”</p>
+                    <p className="text-[12px] leading-[1.6] text-white/85 pl-2.5 border-l-2 border-[#3B82F6]">
                       {j.ai_coach_reply}
                     </p>
-                    <div className="inline-flex items-center gap-1 text-[10.5px] text-zinc-500">
-                      <Sparkles className="w-3 h-3 shrink-0 text-[#141416]" />
+                    <div className="inline-flex items-center gap-1 text-[10.5px] text-[#34D399]">
+                      <Sparkles className="w-3 h-3 shrink-0 text-[#34D399]" />
                       <span>{j.next_day_adjust}</span>
                     </div>
                   </div>

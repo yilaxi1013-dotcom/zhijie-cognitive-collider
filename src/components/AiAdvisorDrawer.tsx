@@ -182,23 +182,25 @@ export function AiAdvisorDrawer({
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-ios-xl bg-white border border-black/[0.06] shadow-[0_24px_64px_rgba(0,0,0,0.22)] outline-none flex flex-col overflow-hidden text-[#141416]">
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md" />
+        <Drawer.Content className="fixed bottom-4 inset-x-0 mx-auto z-50 w-[calc(100%-24px)] max-w-[386px] max-h-[84dvh] rounded-ios-xl aurora-drawer outline-none flex flex-col overflow-hidden text-white">
           <div className="pt-3 pb-2 shrink-0 flex justify-center">
-            <div className="w-9 h-1 rounded-full bg-zinc-300" />
+            <div className="w-9 h-1 rounded-full bg-white/20" />
           </div>
 
-          {/* 顶部极简黑白分段切换栏 */}
-          <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-black/[0.06]">
+          {/* 顶部深空极光分段切换栏 */}
+          <div className="px-5 pb-3 flex items-center justify-between gap-2 shrink-0 border-b border-white/[0.08]">
             <div>
-              <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.02em] text-[#141416] flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#141416]" />
+              <Drawer.Title className="text-[14.5px] font-semibold tracking-[-0.02em] text-white flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" />
                 <span>知界 AI 参谋</span>
               </Drawer.Title>
-              <Drawer.Description className="text-[10.5px] font-mono text-zinc-400 truncate max-w-[180px] flex items-center gap-1.5">
+              <Drawer.Description className="text-[10.5px] font-mono text-white/50 truncate max-w-[180px] flex items-center gap-1.5">
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    aiConfig.is_real_llm ? "bg-[#141416]" : "bg-zinc-400"
+                    aiConfig.is_real_llm
+                      ? "bg-[#34D399] shadow-[0_0_6px_#34D399]"
+                      : "bg-white/40"
                   }`}
                 />
                 <span className="truncate">
@@ -208,14 +210,14 @@ export function AiAdvisorDrawer({
             </div>
 
             <div className="flex items-center gap-1.5">
-              <div className="relative bg-[#EFEFF1] rounded-full p-0.5 flex items-center text-[11px]">
+              <div className="relative bg-white/[0.08] border border-white/10 rounded-full p-0.5 flex items-center text-[11px]">
                 <button
                   type="button"
                   onClick={() => setMode("chat")}
                   className={`relative z-10 px-2.5 py-1 rounded-full transition-colors ${
                     mode === "chat"
-                      ? "text-[#141416] font-semibold"
-                      : "text-zinc-500 hover:text-[#141416]"
+                      ? "text-[#090B12] font-semibold"
+                      : "text-white/60 hover:text-white"
                   }`}
                 >
                   {mode === "chat" && (
@@ -232,8 +234,8 @@ export function AiAdvisorDrawer({
                   onClick={() => setMode("model")}
                   className={`relative z-10 px-2.5 py-1 rounded-full transition-colors inline-flex items-center gap-1 ${
                     mode === "model"
-                      ? "text-[#141416] font-semibold"
-                      : "text-zinc-500 hover:text-[#141416]"
+                      ? "text-[#090B12] font-semibold"
+                      : "text-white/60 hover:text-white"
                   }`}
                 >
                   {mode === "model" && (
@@ -250,7 +252,7 @@ export function AiAdvisorDrawer({
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="w-7 h-7 rounded-full bg-[#F4F4F5] flex items-center justify-center text-zinc-500 hover:text-[#141416]"
+                className="w-7 h-7 rounded-full crystal-orb flex items-center justify-center text-white/65 hover:text-white"
                 aria-label="关闭"
               >
                 <X className="w-3.5 h-3.5" />
@@ -267,17 +269,17 @@ export function AiAdvisorDrawer({
               >
                 {messages.length === 0 ? (
                   <div className="space-y-3.5 pt-1">
-                    <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-4 space-y-1.5">
-                      <div className="text-[12.5px] font-semibold text-[#141416]">
+                    <div className="rounded-ios-lg bg-white/[0.06] border border-white/10 p-4 space-y-1.5">
+                      <div className="text-[12.5px] font-semibold text-white">
                         知界 AI 实时待命
                       </div>
-                      <p className="text-[11.5px] leading-[1.65] text-zinc-600">
+                      <p className="text-[11.5px] leading-[1.65] text-white/65">
                         问任何方向（服装搭配、学英语、AI 开发、考研雅思或兴趣领域），自动对比国内外平台博主、避坑要点与可执行周计划。
                       </p>
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-[10.5px] text-zinc-400 px-0.5">试试直接提问</div>
+                      <div className="text-[10.5px] text-white/45 px-0.5">试试直接提问</div>
                       <div className="flex flex-wrap gap-1.5">
                         {QUICK_AI_PROMPTS.map((q) => (
                           <button
@@ -285,7 +287,7 @@ export function AiAdvisorDrawer({
                             type="button"
                             disabled={sending}
                             onClick={() => void handleSend(q.text)}
-                            className="px-3 py-1.5 rounded-full bg-[#F4F4F5] hover:bg-[#141416] hover:text-white text-[11px] font-medium text-zinc-700 transition tactile-press text-left"
+                            className="px-3 py-1.5 rounded-full bg-white/[0.08] border border-white/10 hover:bg-white hover:text-[#090B12] text-[11px] font-medium text-white/80 transition tactile-press text-left"
                           >
                             {q.label}
                           </button>
@@ -296,13 +298,13 @@ export function AiAdvisorDrawer({
                 ) : (
                   <>
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono text-zinc-400">
+                      <span className="text-[10px] font-mono text-white/45">
                         {messages.length} 条记录
                       </span>
                       <button
                         type="button"
                         onClick={() => void handleClearChat()}
-                        className="inline-flex items-center gap-1 text-[10.5px] text-zinc-400 hover:text-[#141416]"
+                        className="inline-flex items-center gap-1 text-[10.5px] text-white/45 hover:text-[#FB7185] transition"
                       >
                         <Trash2 className="w-3 h-3" /> 清空
                       </button>
@@ -314,23 +316,23 @@ export function AiAdvisorDrawer({
                         className={`space-y-2 ${m.role === "user" ? "flex justify-end" : ""}`}
                       >
                         {m.role === "user" ? (
-                          <div className="max-w-[84%] rounded-ios-lg rounded-tr-[6px] bg-[#141416] text-white px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
+                          <div className="max-w-[84%] rounded-ios-lg rounded-tr-[6px] bg-gradient-to-br from-[#3B82F6] to-[#4F46E5] text-white px-3.5 py-2.5 text-[12px] leading-[1.55] font-medium shadow-sm">
                             {m.content}
                           </div>
                         ) : (
-                          <div className="rounded-ios-lg rounded-tl-[6px] bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-3">
-                            <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                          <div className="rounded-ios-lg rounded-tl-[6px] bg-white/[0.06] border border-white/10 p-3.5 space-y-3">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-white/45">
                               <span>{m.provider}</span>
                               <span>-{m.tokens_used} tok</span>
                             </div>
 
-                            <div className="text-[12px] leading-[1.68] text-zinc-700 whitespace-pre-wrap">
+                            <div className="text-[12px] leading-[1.68] text-white/85 whitespace-pre-wrap">
                               {m.content.replace(/\*\*/g, "")}
                             </div>
 
                             {m.links && m.links.length > 0 && (
-                              <div className="pt-2 border-t border-black/[0.06] space-y-1.5">
-                                <div className="text-[10px] font-semibold text-zinc-400">
+                              <div className="pt-2 border-t border-white/[0.08] space-y-1.5">
+                                <div className="text-[10px] font-semibold text-white/50">
                                   核验直达入口
                                 </div>
                                 <div className="space-y-1.5">
@@ -340,22 +342,22 @@ export function AiAdvisorDrawer({
                                       href={lk.url}
                                       target="_blank"
                                       rel="noreferrer"
-                                      className="flex items-center justify-between gap-2 rounded-ios-md bg-white hover:bg-zinc-50 border border-black/[0.06] px-3 py-2 transition"
+                                      className="flex items-center justify-between gap-2 rounded-ios-md bg-white/[0.06] hover:bg-white/10 border border-white/10 px-3 py-2 transition"
                                     >
                                       <div className="min-w-0">
                                         <div className="flex items-center gap-1.5">
-                                          <span className="text-[11.5px] font-semibold text-[#141416] truncate">
+                                          <span className="text-[11.5px] font-semibold text-white truncate">
                                             {lk.title}
                                           </span>
-                                          <span className="px-1.5 py-0.5 rounded bg-[#F4F4F5] text-zinc-600 text-[9.5px] font-medium shrink-0">
+                                          <span className="px-1.5 py-0.5 rounded bg-[#3B82F6]/20 text-[#93C5FD] text-[9.5px] font-medium shrink-0">
                                             {lk.badge}
                                           </span>
                                         </div>
-                                        <div className="text-[10px] text-zinc-500 truncate mt-0.5">
+                                        <div className="text-[10px] text-white/55 truncate mt-0.5">
                                           {lk.desc}
                                         </div>
                                       </div>
-                                      <ExternalLink className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                      <ExternalLink className="w-3.5 h-3.5 text-white/40 shrink-0" />
                                     </a>
                                   ))}
                                 </div>
@@ -386,7 +388,7 @@ export function AiAdvisorDrawer({
               </div>
 
               {/* 快捷指令 + 输入框 */}
-              <div className="px-4 pt-2 pb-4 border-t border-black/[0.06] space-y-2 shrink-0 bg-white">
+              <div className="px-4 pt-2 pb-4 border-t border-white/[0.08] space-y-2 shrink-0 bg-[#0D101A]">
                 {messages.length > 0 && (
                   <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
                     {QUICK_AI_PROMPTS.slice(0, 4).map((q) => (
@@ -395,7 +397,7 @@ export function AiAdvisorDrawer({
                         type="button"
                         disabled={sending}
                         onClick={() => void handleSend(q.text)}
-                        className="shrink-0 px-2.5 py-1 rounded-full bg-[#F4F4F5] hover:bg-[#141416] hover:text-white text-[10px] font-medium text-zinc-600 transition"
+                        className="shrink-0 px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 hover:bg-white hover:text-[#090B12] text-[10px] font-medium text-white/75 transition"
                       >
                         {q.label}
                       </button>
@@ -403,7 +405,7 @@ export function AiAdvisorDrawer({
                   </div>
                 )}
 
-                <div className="rounded-full bg-[#F4F4F5] border border-black/[0.06] pl-4 pr-1.5 py-1.5 flex items-center gap-2">
+                <div className="rounded-full bg-white/[0.07] border border-white/10 pl-4 pr-1.5 py-1.5 flex items-center gap-2">
                   <input
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
@@ -411,7 +413,7 @@ export function AiAdvisorDrawer({
                       if (e.key === "Enter") void handleSend();
                     }}
                     placeholder="问穿搭/英语博主/AI 开发/备考路线..."
-                    className="flex-1 min-w-0 bg-transparent text-[12px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-[12px] text-white placeholder:text-white/40 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -429,7 +431,7 @@ export function AiAdvisorDrawer({
             /* 模型引擎配置视图 */
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4 no-scrollbar">
               <div className="space-y-2">
-                <div className="text-[12px] font-semibold text-[#141416]">选择内置或外接模型</div>
+                <div className="text-[12px] font-semibold text-white">选择云端或内置引擎</div>
                 <div className="grid grid-cols-2 gap-2">
                   {aiPresets.map((p) => {
                     const selected = provider === p.id;
@@ -440,17 +442,17 @@ export function AiAdvisorDrawer({
                         onClick={() => handleSelectProvider(p.id)}
                         className={`rounded-ios-md p-3 text-left transition tactile-press border ${
                           selected
-                            ? "bg-[#141416] text-white border-[#141416] shadow-sm"
-                            : "bg-[#F6F6F7] text-[#141416] border-black/[0.05] hover:bg-zinc-200/60"
+                            ? "bg-[#3B82F6]/20 text-white border-[#60A5FA]/60 shadow-[0_0_20px_-6px_rgba(59,130,246,0.55)]"
+                            : "bg-white/[0.05] text-white/85 border-white/10 hover:bg-white/10"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[12px] font-semibold truncate">{p.name}</span>
-                          {selected && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                          {selected && <Check className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />}
                         </div>
                         <div
                           className={`text-[10px] mt-1 truncate ${
-                            selected ? "text-white/60" : "text-zinc-500"
+                            selected ? "text-[#93C5FD]" : "text-white/50"
                           }`}
                         >
                           {p.badge}
@@ -462,14 +464,14 @@ export function AiAdvisorDrawer({
               </div>
 
               {activePreset && (
-                <div className="rounded-ios-lg bg-[#F6F6F7] border border-black/[0.05] p-3.5 space-y-3">
-                  <div className="flex items-start gap-2 text-[11px] leading-[1.6] text-zinc-600">
-                    <Cpu className="w-3.5 h-3.5 text-[#141416] shrink-0 mt-0.5" />
+                <div className="rounded-ios-lg bg-white/[0.05] border border-white/10 p-3.5 space-y-3">
+                  <div className="flex items-start gap-2 text-[11px] leading-[1.6] text-white/70">
+                    <Cpu className="w-3.5 h-3.5 text-[#60A5FA] shrink-0 mt-0.5" />
                     <span>{activePreset.description}</span>
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[10.5px] text-zinc-500">
+                    <div className="flex items-center justify-between text-[10.5px] text-white/55">
                       <span>模型标识</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -480,8 +482,8 @@ export function AiAdvisorDrawer({
                           onClick={() => setModelName(m)}
                           className={`px-2.5 py-1 rounded-full font-mono text-[10.5px] transition ${
                             modelName === m
-                              ? "bg-[#141416] text-white font-semibold"
-                              : "bg-white border border-black/[0.08] text-zinc-600"
+                              ? "bg-white text-[#090B12] font-semibold"
+                              : "bg-white/[0.08] border border-white/10 text-white/70 hover:text-white"
                           }`}
                         >
                           {m}
@@ -492,34 +494,34 @@ export function AiAdvisorDrawer({
                       value={modelName}
                       onChange={(e) => setModelName(e.target.value)}
                       placeholder="模型名称"
-                      className="w-full rounded-full bg-white border border-black/[0.08] px-3.5 py-2 font-mono text-[11.5px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                      className="w-full rounded-full bg-[#0B0E17] border border-white/10 px-3.5 py-2 font-mono text-[11.5px] text-white placeholder:text-white/35 focus:outline-none focus:border-[#60A5FA]/50"
                     />
                   </div>
 
                   {provider !== "panther_builtin" && (
                     <>
                       <div className="space-y-1">
-                        <div className="text-[10.5px] text-zinc-500">API Base URL</div>
+                        <div className="text-[10.5px] text-white/55">API Base URL</div>
                         <input
                           value={baseUrl}
                           onChange={(e) => setBaseUrl(e.target.value)}
                           placeholder="https://..."
-                          className="w-full rounded-full bg-white border border-black/[0.08] px-3.5 py-2 font-mono text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                          className="w-full rounded-full bg-[#0B0E17] border border-white/10 px-3.5 py-2 font-mono text-[11px] text-white placeholder:text-white/35 focus:outline-none focus:border-[#60A5FA]/50"
                         />
                       </div>
 
                       {activePreset.needsApiKey && (
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[10.5px] text-zinc-500">
+                          <div className="flex items-center justify-between text-[10.5px] text-white/55">
                             <span>{provider === "zhihu_zhida" ? "知乎开放平台 Secret" : "API Key"}</span>
                             {provider === "zhihu_zhida" ? (
-                              <span className="font-mono text-[#141416] font-medium">
+                              <span className="font-mono text-[#34D399] font-medium">
                                 已自动挂载 hackathon-s3
                               </span>
                             ) : (
                               aiConfig.has_api_key &&
                               aiConfig.provider === provider && (
-                                <span className="font-mono text-[#141416] font-medium">
+                                <span className="font-mono text-[#34D399] font-medium">
                                   已存 {aiConfig.masked_api_key}
                                 </span>
                               )
@@ -536,7 +538,7 @@ export function AiAdvisorDrawer({
                                 ? "留空则继续使用已保存的 Key"
                                 : "输入你的 API Key（异常自动回退内置引擎）"
                             }
-                            className="w-full rounded-full bg-white border border-black/[0.08] px-3.5 py-2 font-mono text-[11px] text-[#141416] placeholder:text-zinc-400 focus:outline-none"
+                            className="w-full rounded-full bg-[#0B0E17] border border-white/10 px-3.5 py-2 font-mono text-[11px] text-white placeholder:text-white/35 focus:outline-none focus:border-[#60A5FA]/50"
                           />
                         </div>
                       )}
@@ -549,8 +551,8 @@ export function AiAdvisorDrawer({
                 <div
                   className={`rounded-ios-md px-3.5 py-2.5 text-[11px] leading-relaxed border ${
                     probeBanner.ok
-                      ? "bg-[#141416] border-[#141416] text-white"
-                      : "bg-[#F4F4F5] border-black/[0.08] text-zinc-700"
+                      ? "bg-[#34D399]/15 border-[#34D399]/35 text-[#6EE7B7]"
+                      : "bg-[#FB7185]/15 border-[#FB7185]/35 text-[#FDA4AF]"
                   }`}
                 >
                   {probeBanner.text}
@@ -562,9 +564,9 @@ export function AiAdvisorDrawer({
                   type="button"
                   disabled={savingModel}
                   onClick={() => void handleSaveModel(true)}
-                  className="flex-1 py-2.5 rounded-full bg-[#F4F4F5] hover:bg-zinc-200/80 text-[12px] font-medium text-[#141416] inline-flex items-center justify-center gap-1.5 tactile-press disabled:opacity-45"
+                  className="flex-1 py-2.5 rounded-full crystal-orb text-[12px] font-medium text-white inline-flex items-center justify-center gap-1.5 tactile-press disabled:opacity-45"
                 >
-                  <Wifi className="w-3.5 h-3.5 text-[#141416]" /> 实测连通性
+                  <Wifi className="w-3.5 h-3.5 text-[#34D399]" /> 实测连通性
                 </button>
                 <button
                   type="button"
