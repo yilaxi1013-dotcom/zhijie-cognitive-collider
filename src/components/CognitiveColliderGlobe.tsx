@@ -200,11 +200,12 @@ function InteractiveGlobeCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const earthPoints = useMemo(() => buildEarthPointCloud(), []);
 
-  // 初始朝向精准正对欧亚大陆 + 中国知乎主场（lon ~75°E~120°E 居球体正中央，蓝红双弧正面霸屏！）
-  const rotYRef = useRef(-3.05);
-  const rotXRef = useRef(0.32);
-  const targetRotRef = useRef<{ y: number; x: number } | null>(null);
-  const velYRef = useRef(0.0022);
+  // 初始朝向精准正对欧亚大陆 + 中国知乎主场（lon ~85°E 居球体正中央，蓝红双弧正面霸屏！）
+  const rotYRef = useRef(-3.02);
+  const rotXRef = useRef(0.46);
+  const anchorRotRef = useRef<{ y: number; x: number }>({ y: -3.02, x: 0.46 });
+  const manualFreeRef = useRef(false);
+  const velYRef = useRef(0.0);
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
     lastX: 0,
@@ -214,20 +215,23 @@ function InteractiveGlobeCanvas({
   zoomRef.current = zoom;
 
   useEffect(() => {
-    rotYRef.current = -3.05;
-    rotXRef.current = 0.32;
-    targetRotRef.current = null;
-    velYRef.current = 0.0022;
+    anchorRotRef.current = { y: -3.02, x: 0.46 };
+    rotYRef.current = -3.02;
+    rotXRef.current = 0.46;
+    manualFreeRef.current = false;
+    velYRef.current = 0;
   }, [resetSignal]);
 
-  // 点击不同视角镜头时，平滑飞行旋转 3D 地球到对应地理坐标中心！
+  // 点击不同视角镜头时，平滑飞行旋转 3D 地球到对应地理坐标中心，并保持核心弧线永不漂出正面视野！
   useEffect(() => {
+    manualFreeRef.current = false;
+    velYRef.current = 0;
     if (focusLens === "contrarian") {
-      targetRotRef.current = { y: -3.28, x: 0.34 };
+      anchorRotRef.current = { y: -3.14, x: 0.48 };
     } else if (focusLens === "mainstream") {
-      targetRotRef.current = { y: -2.85, x: 0.26 };
+      anchorRotRef.current = { y: -2.84, x: 0.44 };
     } else {
-      targetRotRef.current = { y: -1.95, x: 0.42 };
+      anchorRotRef.current = { y: -2.38, x: 0.50 };
     }
   }, [focusLens]);
 
@@ -349,54 +353,55 @@ function InteractiveGlobeCanvas({
 
       time += 0.014;
       if (!dragRef.current.active) {
-        if (targetRotRef.current) {
-          const dy = targetRotRef.current.y - rotYRef.current;
-          const dx = targetRotRef.current.x - rotXRef.current;
-          rotYRef.current += dy * 0.085;
-          rotXRef.current += dx * 0.085;
-          if (Math.abs(dy) < 0.01 && Math.abs(dx) < 0.01) {
-            targetRotRef.current = null;
+        if (manualFreeRef.current) {
+          rotYRef.current += velYRef.current;
+          velYRef.current *= 0.94;
+          if (Math.abs(velYRef.current) < 0.0008) {
+            velYRef.current = 0.0008;
           }
         } else {
-          rotYRef.current += velYRef.current;
-          velYRef.current += (0.0022 - velYRef.current) * 0.035;
+          // 围绕当前视角锚点优雅微幅 3D 呼吸摆动，始终让欧亚大陆与蓝红双弧居球体正中！
+          const desiredY = anchorRotRef.current.y + Math.sin(time * 0.35) * 0.16;
+          const desiredX = anchorRotRef.current.x + Math.cos(time * 0.26) * 0.04;
+          rotYRef.current += (desiredY - rotYRef.current) * 0.075;
+          rotXRef.current += (desiredX - rotXRef.current) * 0.075;
         }
       }
 
       const cx = width / 2;
       const cy = height / 2 + 2;
-      const radius = Math.min(width, height) * 0.43 * zoomRef.current;
+      const radius = Math.min(width, height) * 0.44 * zoomRef.current;
 
-      // 1. 球体深空外大气辉光（参照 Dashcube 深邃高级光环）
-      const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 1.24);
-      outerHalo.addColorStop(0, "rgba(59, 130, 246, 0.12)");
-      outerHalo.addColorStop(0.55, "rgba(99, 102, 241, 0.05)");
+      // 1. 球体深空外大气辉光（参照 Dashcube 深邃蓝紫大气环）
+      const outerHalo = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius * 1.28);
+      outerHalo.addColorStop(0, "rgba(59, 130, 246, 0.22)");
+      outerHalo.addColorStop(0.55, "rgba(99, 102, 241, 0.08)");
       outerHalo.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = outerHalo;
       ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
+      ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2);
       ctx.fill();
 
       // 2. 暗黑球体本底（拟物光学球面渐变）
       const sphereGrad = ctx.createRadialGradient(
-        cx - radius * 0.32,
-        cy - radius * 0.34,
+        cx - radius * 0.28,
+        cy - radius * 0.32,
         radius * 0.08,
         cx,
         cy,
         radius
       );
-      sphereGrad.addColorStop(0, "#242836");
-      sphereGrad.addColorStop(0.58, "#131620");
-      sphereGrad.addColorStop(1, "#090B10");
+      sphereGrad.addColorStop(0, "#2A3248");
+      sphereGrad.addColorStop(0.56, "#151A28");
+      sphereGrad.addColorStop(1, "#090B12");
       ctx.fillStyle = sphereGrad;
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fill();
 
-      // 细腻球体高光轮廓边
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-      ctx.lineWidth = 1;
+      // 细腻球体大气边缘反光
+      ctx.strokeStyle = "rgba(147, 197, 253, 0.24)";
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
       // 3. 经纬扫描微细网格线（仅前半球极轻显示）
@@ -405,7 +410,7 @@ function InteractiveGlobeCanvas({
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.clip();
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.065)";
       ctx.lineWidth = 0.75;
       for (let lat = -45; lat <= 45; lat += 30) {
         ctx.beginPath();
@@ -428,7 +433,7 @@ function InteractiveGlobeCanvas({
         ctx.stroke();
       }
 
-      // 4. 3D 陆地与城市星光点云（景深透明度 + 夜间城市微金白灯火）
+      // 4. 3D 陆地与城市星光点云（景深透明度 + NASA 夜间城市微金灯火）
       for (let i = 0; i < earthPoints.length; i++) {
         const pt = earthPoints[i];
         const r = rotatePoint(pt, rotYRef.current, rotXRef.current);
@@ -439,15 +444,15 @@ function InteractiveGlobeCanvas({
         const depth = Math.max(0, (r.z + 0.12) / 1.12);
 
         if (pt.bright) {
-          const twinkle = 0.75 + 0.25 * Math.sin(time * 2.4 + i);
-          ctx.fillStyle = `rgba(254, 243, 199, ${(0.42 + depth * 0.56) * twinkle})`;
+          const twinkle = 0.78 + 0.22 * Math.sin(time * 2.4 + i);
+          ctx.fillStyle = `rgba(254, 240, 138, ${(0.55 + depth * 0.45) * twinkle})`;
           ctx.beginPath();
-          ctx.arc(px, py, pt.size * (0.7 + depth * 0.55), 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (0.78 + depth * 0.58), 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = `rgba(203, 213, 225, ${0.14 + depth * 0.34})`;
+          ctx.fillStyle = `rgba(186, 210, 245, ${0.22 + depth * 0.42})`;
           ctx.beginPath();
-          ctx.arc(px, py, pt.size * (0.65 + depth * 0.45), 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (0.72 + depth * 0.48), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -484,9 +489,9 @@ function InteractiveGlobeCanvas({
         ctx.save();
         ctx.lineCap = "round";
         ctx.shadowColor = arc.glow;
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = 16;
         ctx.strokeStyle = arc.color;
-        ctx.lineWidth = 1.65;
+        ctx.lineWidth = 2.05;
         ctx.beginPath();
         let penDown = false;
         for (let s = 0; s < projected.length; s++) {
@@ -597,7 +602,7 @@ function InteractiveGlobeCanvas({
     <canvas
       ref={canvasRef}
       onPointerDown={(e) => {
-        targetRotRef.current = null;
+        manualFreeRef.current = true;
         dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
         (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
       }}
