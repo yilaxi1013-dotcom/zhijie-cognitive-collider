@@ -68,7 +68,7 @@ export function LuxeDock({
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 px-4 pb-4 pt-3 flex flex-col items-center">
       <nav
         aria-label="主导航"
-        className="pointer-events-auto relative w-full max-w-[356px] h-[58px] rounded-full bg-[#111319]/92 backdrop-blur-2xl border border-white/[0.11] shadow-[0_22px_44px_-12px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.16)] flex items-center justify-between px-2"
+        className="pointer-events-auto relative w-full max-w-[356px] h-[58px] rounded-full bg-[#111319]/[0.94] backdrop-blur-2xl border border-white/[0.12] shadow-[0_22px_44px_-12px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.16)] flex items-center justify-between px-2"
       >
         <div className="flex items-center gap-0.5">{leftItems.map(renderTab)}</div>
 

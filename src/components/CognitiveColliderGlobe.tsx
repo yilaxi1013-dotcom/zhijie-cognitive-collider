@@ -50,42 +50,43 @@ interface GlobeArc {
 /**
  * 确定性大陆点云（涵盖欧亚、东亚、北美、欧洲、澳洲核心轮廓，让 3D 地球一眼真实震撼！）
  */
-function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright: boolean }> {
-  const pts: Array<{ x: number; y: number; z: number; bright: boolean }> = [];
+function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright: boolean; size: number }> {
+  const pts: Array<{ x: number; y: number; z: number; bright: boolean; size: number }> = [];
 
-  // 粗粒度陆地热区盒子 [latMin, latMax, lonMin, lonMax, density]
+  // 更精细的全球陆地热区轮廓 [latMin, latMax, lonMin, lonMax, density]
   const regions: Array<[number, number, number, number, number]> = [
-    // 东亚 / 中国 / 日韩（知乎主场，高密度亮星点）
-    [18, 46, 98, 142, 0.85],
-    // 东南亚 & 印度
-    [5, 28, 70, 108, 0.65],
-    // 欧洲（伦敦 / 巴黎 / 柏林）
-    [36, 62, -10, 42, 0.78],
+    // 中国 / 东亚核心带（知乎主场，致密城市群灯火）
+    [18, 45, 96, 128, 0.92],
+    [30, 44, 126, 144, 0.78],
+    // 东南亚 & 印度次大陆
+    [6, 30, 68, 106, 0.84],
+    [-8, 10, 96, 134, 0.52],
+    // 欧洲（伦敦 / 巴黎 / 柏林 / 罗马）
+    [36, 62, -10, 38, 0.88],
+    // 欧亚大陆腹地
+    [44, 68, 34, 136, 0.62],
     // 中东 & 北非
-    [15, 36, -15, 58, 0.42],
+    [14, 37, -14, 60, 0.66],
     // 非洲中南部
-    [-32, 15, 10, 42, 0.35],
-    // 北美（硅谷 / 纽约 / 多伦多）
-    [24, 58, -126, -68, 0.82],
+    [-34, 14, 10, 44, 0.6],
+    // 北美（硅谷 / 纽约 / 芝加哥 / 多伦多）
+    [24, 58, -126, -68, 0.86],
     // 南美
-    [-46, 10, -78, -36, 0.38],
+    [-46, 12, -80, -35, 0.62],
     // 澳洲
-    [-38, -14, 114, 154, 0.48],
-    // 欧亚大陆北部
-    [46, 68, 42, 138, 0.35],
+    [-38, -12, 114, 154, 0.68],
   ];
 
-  // 简易确定性伪随机，避免 SSR/CSR 不一致
   let seed = 42197;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
 
-  // 1. 均匀经纬网格（极细球体骨架感）
-  for (let lat = -72; lat <= 72; lat += 9) {
+  // 1. 高密度经纬微点云（仿 NASA 夜间地球卫星质感）
+  for (let lat = -72; lat <= 72; lat += 4.5) {
     const cosLat = Math.cos((lat * Math.PI) / 180);
-    const stepLon = Math.max(8, Math.round(10 / Math.max(0.22, cosLat)));
+    const stepLon = Math.max(4.5, Math.round(5.5 / Math.max(0.24, cosLat)));
     for (let lon = -180; lon < 180; lon += stepLon) {
       let inLand = false;
       let highDensity = false;
@@ -93,37 +94,47 @@ function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright
         if (lat >= la1 && lat <= la2 && lon >= lo1 && lon <= lo2) {
           if (rand() < dens) {
             inLand = true;
-            if (dens > 0.72 && rand() < 0.38) highDensity = true;
+            if (dens > 0.78 && rand() < 0.28) highDensity = true;
           }
           break;
         }
       }
-      if (!inLand && rand() > 0.08) continue;
+      if (!inLand && rand() > 0.035) continue;
 
-      const phi = ((90 - lat) * Math.PI) / 180;
-      const theta = ((lon + 180) * Math.PI) / 180;
-      const x = -Math.sin(phi) * Math.cos(theta);
-      const y = Math.cos(phi);
-      const z = Math.sin(phi) * Math.sin(theta);
-      pts.push({ x, y, z, bright: highDensity });
+      const jLat = lat + (rand() - 0.5) * 2.2;
+      const jLon = lon + (rand() - 0.5) * 2.4;
+      const phi = ((90 - jLat) * Math.PI) / 180;
+      const theta = ((jLon + 180) * Math.PI) / 180;
+      pts.push({
+        x: -Math.sin(phi) * Math.cos(theta),
+        y: Math.cos(phi),
+        z: Math.sin(phi) * Math.sin(theta),
+        bright: highDensity,
+        size: highDensity ? 1.15 : 0.72,
+      });
     }
   }
 
-  // 2. 城市灯光群（北京/上海/粤港澳/硅谷/伦敦/东京）
-  const hubs: Array<[number, number]> = [
-    [39.9, 116.4],
-    [31.2, 121.5],
-    [22.5, 114.1],
-    [35.7, 139.7],
-    [37.7, -122.4],
-    [40.7, -74.0],
-    [51.5, -0.1],
-    [1.3, 103.8],
+  // 2. 全球大都市星光集群（北京/上海/大湾区/东京/新加坡/印度/欧洲/美西/美东）
+  const hubs: Array<[number, number, number]> = [
+    [39.9, 116.4, 24],
+    [31.2, 121.5, 26],
+    [22.5, 114.1, 24],
+    [30.6, 104.1, 16],
+    [35.7, 139.7, 22],
+    [1.3, 103.8, 16],
+    [28.6, 77.2, 22],
+    [19.0, 72.8, 18],
+    [51.5, -0.1, 24],
+    [48.8, 2.3, 20],
+    [52.5, 13.4, 18],
+    [37.7, -122.4, 22],
+    [40.7, -74.0, 24],
   ];
-  for (const [hLat, hLon] of hubs) {
-    for (let k = 0; k < 14; k++) {
-      const lat = hLat + (rand() - 0.5) * 8;
-      const lon = hLon + (rand() - 0.5) * 10;
+  for (const [hLat, hLon, count] of hubs) {
+    for (let k = 0; k < count; k++) {
+      const lat = hLat + (rand() - 0.5) * 6.5;
+      const lon = hLon + (rand() - 0.5) * 8.5;
       const phi = ((90 - lat) * Math.PI) / 180;
       const theta = ((lon + 180) * Math.PI) / 180;
       pts.push({
@@ -131,6 +142,7 @@ function buildEarthPointCloud(): Array<{ x: number; y: number; z: number; bright
         y: Math.cos(phi),
         z: Math.sin(phi) * Math.sin(theta),
         bright: true,
+        size: 0.9 + rand() * 0.8,
       });
     }
   }
@@ -183,10 +195,10 @@ function InteractiveGlobeCanvas({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const earthPoints = useMemo(() => buildEarthPointCloud(), []);
 
-  // 初始朝向聚焦欧亚 + 东亚（让中国知乎 & 欧亚/亚太弧线正面呈现！）
-  const rotYRef = useRef(-0.42);
-  const rotXRef = useRef(0.36);
-  const velYRef = useRef(0.0028);
+  // 初始朝向精准正对欧亚大陆 + 中国知乎主场（lon ~75°E~120°E 居球体正中央，蓝红双弧正面霸屏！）
+  const rotYRef = useRef(-3.05);
+  const rotXRef = useRef(0.32);
+  const velYRef = useRef(0.0022);
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
     lastX: 0,
@@ -196,61 +208,61 @@ function InteractiveGlobeCanvas({
   zoomRef.current = zoom;
 
   useEffect(() => {
-    rotYRef.current = -0.42;
-    rotXRef.current = 0.36;
-    velYRef.current = 0.0028;
+    rotYRef.current = -3.05;
+    rotXRef.current = 0.32;
+    velYRef.current = 0.0022;
   }, [resetSignal]);
 
   const cities: GlobeCity[] = useMemo(
     () => [
       {
         id: "zhihu",
-        label: "知乎亲历反面",
+        label: "知乎反面",
         metric: `${contrarianPct}%`,
         lat: 31.2,
         lon: 118.5,
+        color: "#FB7185",
+        glow: "rgba(244, 63, 94, 0.9)",
+        kind: "rose",
+      },
+      {
+        id: "mainstream",
+        label: "中文主流",
+        metric: `${consensusPct}%`,
+        lat: 21.5,
+        lon: 78.0,
         color: "#FB7185",
         glow: "rgba(244, 63, 94, 0.85)",
         kind: "rose",
       },
       {
-        id: "mainstream",
-        label: "中文主流共识",
-        metric: `${consensusPct}%`,
-        lat: 22.5,
-        lon: 113.5,
+        id: "europe",
+        label: "欧洲实证",
+        metric: "EU",
+        lat: 48.5,
+        lon: 16.5,
         color: "#60A5FA",
-        glow: "rgba(59, 130, 246, 0.85)",
+        glow: "rgba(59, 130, 246, 0.9)",
         kind: "blue",
       },
       {
-        id: "europe",
-        label: "海外一手实证",
-        metric: "EU",
-        lat: 49.5,
-        lon: 6.5,
+        id: "eurasia",
+        label: "海外前沿",
+        metric: "GLOBAL",
+        lat: 52.0,
+        lon: 82.0,
         color: "#60A5FA",
         glow: "rgba(96, 165, 250, 0.85)",
         kind: "blue",
       },
       {
         id: "us",
-        label: "硅谷原版讨论",
+        label: "硅谷原版",
         metric: "HN",
         lat: 37.7,
         lon: -122.4,
         color: "#38BDF8",
         glow: "rgba(56, 189, 248, 0.85)",
-        kind: "blue",
-      },
-      {
-        id: "apac",
-        label: "亚太观察",
-        metric: "APAC",
-        lat: 35.7,
-        lon: 139.7,
-        color: "#A78BFA",
-        glow: "rgba(167, 139, 250, 0.8)",
         kind: "blue",
       },
     ],
@@ -259,37 +271,37 @@ function InteractiveGlobeCanvas({
 
   const arcs: GlobeArc[] = useMemo(
     () => [
-      // 知乎反共识 <-> 欧洲一手实证（亮蓝主对撞光束）
+      // 欧洲实证 -> 知乎反面（主电光蓝大弧线，横贯正面半球）
       {
-        from: { lat: 49.5, lon: 6.5 },
+        from: { lat: 48.5, lon: 16.5 },
         to: { lat: 31.2, lon: 118.5 },
         color: "#60A5FA",
-        glow: "rgba(59, 130, 246, 0.88)",
+        glow: "rgba(59, 130, 246, 0.95)",
         phaseOffset: 0.0,
       },
-      // 中文主流 <-> 知乎亲历反面（霓虹赤红警示对撞弧）
+      // 欧洲实证 -> 海外前沿（上方电光蓝双弧，致敬 Dashcube 经典双弧构图！）
       {
-        from: { lat: 22.5, lon: 113.5 },
-        to: { lat: 35.7, lon: 139.7 },
-        color: "#FB7185",
-        glow: "rgba(244, 63, 94, 0.9)",
-        phaseOffset: 0.35,
+        from: { lat: 48.5, lon: 16.5 },
+        to: { lat: 52.0, lon: 82.0 },
+        color: "#38BDF8",
+        glow: "rgba(56, 189, 248, 0.92)",
+        phaseOffset: 0.25,
       },
-      // 知乎 <-> 硅谷 HN 跨太平洋长弧（极光蓝）
+      // 中文主流 -> 知乎反面（下方霓虹赤红警示对撞弧）
+      {
+        from: { lat: 21.5, lon: 78.0 },
+        to: { lat: 31.2, lon: 118.5 },
+        color: "#FB7185",
+        glow: "rgba(244, 63, 94, 0.95)",
+        phaseOffset: 0.45,
+      },
+      // 知乎 <-> 硅谷 HN 跨太平洋长弧
       {
         from: { lat: 31.2, lon: 118.5 },
         to: { lat: 37.7, lon: -122.4 },
-        color: "#38BDF8",
-        glow: "rgba(56, 189, 248, 0.85)",
-        phaseOffset: 0.65,
-      },
-      // 硅谷 <-> 欧洲 跨大西洋弧
-      {
-        from: { lat: 37.7, lon: -122.4 },
-        to: { lat: 49.5, lon: 6.5 },
         color: "#818CF8",
-        glow: "rgba(129, 140, 248, 0.75)",
-        phaseOffset: 0.18,
+        glow: "rgba(129, 140, 248, 0.82)",
+        phaseOffset: 0.72,
       },
     ],
     []
@@ -400,15 +412,15 @@ function InteractiveGlobeCanvas({
         const depth = Math.max(0, (r.z + 0.12) / 1.12);
 
         if (pt.bright) {
-          const twinkle = 0.72 + 0.28 * Math.sin(time * 2.4 + i);
-          ctx.fillStyle = `rgba(254, 240, 199, ${(0.35 + depth * 0.58) * twinkle})`;
+          const twinkle = 0.75 + 0.25 * Math.sin(time * 2.4 + i);
+          ctx.fillStyle = `rgba(254, 243, 199, ${(0.42 + depth * 0.56) * twinkle})`;
           ctx.beginPath();
-          ctx.arc(px, py, 1.05 + depth * 0.75, 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (0.7 + depth * 0.55), 0, Math.PI * 2);
           ctx.fill();
         } else {
-          ctx.fillStyle = `rgba(203, 213, 225, ${0.12 + depth * 0.32})`;
+          ctx.fillStyle = `rgba(203, 213, 225, ${0.14 + depth * 0.34})`;
           ctx.beginPath();
-          ctx.arc(px, py, 0.75 + depth * 0.45, 0, Math.PI * 2);
+          ctx.arc(px, py, pt.size * (0.65 + depth * 0.45), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -895,7 +907,7 @@ export function CognitiveColliderGlobe({
                       className={`h-3 rounded-[4px] ${
                         isSignal
                           ? "bg-[#34D399] shadow-[0_0_10px_rgba(52,211,153,0.85)]"
-                          : "bg-[#FB7185]/28 border border-[#FB7185]/20"
+                          : "bg-[#FB7185]/[0.28] border border-[#FB7185]/20"
                       }`}
                     />
                   );
