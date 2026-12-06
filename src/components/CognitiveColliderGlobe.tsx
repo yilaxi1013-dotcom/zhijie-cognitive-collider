@@ -16,7 +16,23 @@ import {
 } from "lucide-react";
 import { NumberTicker, PixelLedSwitch } from "./MotionPrimitives";
 import { useAppTheme } from "./ThemeContext";
-import { ThreeEarthGlobe } from "./ThreeEarthGlobe";
+import dynamic from "next/dynamic";
+
+const ThreeEarthGlobe = dynamic(
+  () => import("./ThreeEarthGlobe").then((m) => m.ThreeEarthGlobe),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-[#EAF2FF] to-[#DCE9FF]">
+        <div className="relative w-14 h-14 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-full border-2 border-[#3B82F6]/20 border-t-[#3B82F6] animate-spin" />
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#38BDF8] via-[#3B82F6] to-[#6366F1] opacity-85 animate-pulse shadow-md" />
+        </div>
+        <span className="text-[11px] font-medium text-[#3B82F6]/80">3D 认知地球渲染中...</span>
+      </div>
+    ),
+  }
+);
 
 export interface GeoDigestInputItem {
   id: string;

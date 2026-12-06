@@ -247,6 +247,7 @@ function isGlobalBriefing(b: BriefingView): boolean {
 export function WatchOwlApp() {
   const { isDark, toggleTheme } = useAppTheme();
   const [state, setState] = useState<AppStateDTO | null>(null);
+  const [loadingSlow, setLoadingSlow] = useState(false);
   const [tab, setTab] = useState<LuxeTabId>("briefing");
   const [tourMode, setTourMode] = useState<"hidden" | "welcome" | "tour">("hidden");
   const [preferredGlobeChannel, setPreferredGlobeChannel] = useState<
@@ -418,15 +419,62 @@ export function WatchOwlApp() {
   }, []);
 
   const loadState = useCallback(async () => {
-    const res = await fetch("/api/state", { cache: "no-store" });
-    const data = await res.json();
-    if (data.ok) {
-      const dto = data as AppStateDTO;
-      setState(dto);
-      if (dto.daily_quote) {
-        setActiveQuote(dto.daily_quote);
-        setQuoteOffset(0);
+    const slowTimer = window.setTimeout(() => setLoadingSlow(true), 4200);
+    try {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const ctrl = new AbortController();
+        const reqTimeout = window.setTimeout(() => ctrl.abort(), 4500);
+        try {
+          const res = await fetch("/api/state", { cache: "no-store", signal: ctrl.signal });
+          window.clearTimeout(reqTimeout);
+          if (!res.ok) {
+            await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+            continue;
+          }
+          const data = await res.json();
+          if (data.ok) {
+            const dto = data as AppStateDTO;
+            setState(dto);
+            setLoadingSlow(false);
+            if (dto.daily_quote) {
+              setActiveQuote(dto.daily_quote);
+              setQuoteOffset(0);
+            }
+            // 首屏秒开后错峰静默补齐今日实时新闻与知乎热榜（绝不堵塞首屏与并发限流）
+            if (!dto.daily_digest || dto.daily_digest.items.length === 0) {
+              window.setTimeout(() => {
+                fetch("/api/daily-digest", { cache: "no-store" })
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((d) => {
+                    if (d?.ok && d.digest?.items?.length > 0) {
+                      setState((prev) => (prev ? { ...prev, daily_digest: d.digest } : prev));
+                    }
+                  })
+                  .catch(() => {});
+              }, 350);
+            }
+            if (!dto.zhihu_hot?.connected || dto.zhihu_hot.signal_items.length === 0) {
+              window.setTimeout(() => {
+                fetch("/api/zhihu/hot-radar", { cache: "no-store" })
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((d) => {
+                    if (d?.ok && d.hot_radar) {
+                      setState((prev) => (prev ? { ...prev, zhihu_hot: d.hot_radar } : prev));
+                    }
+                  })
+                  .catch(() => {});
+              }, 950);
+            }
+            return;
+          }
+        } catch {
+          window.clearTimeout(reqTimeout);
+          await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
+        }
       }
+      setLoadingSlow(true);
+    } finally {
+      window.clearTimeout(slowTimer);
     }
   }, []);
 
@@ -493,6 +541,7 @@ export function WatchOwlApp() {
     setTheaterStreaming(true);
     setTheaterOpen(true);
 
+    let completed = false;
     try {
       const res = await fetch("/api/zhihu/debate-stream", {
         method: "POST",
@@ -500,67 +549,90 @@ export function WatchOwlApp() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok || !res.body) {
-        showToast("无法启动实时圆桌流，请重试");
-        setTheaterStreaming(false);
-        return;
-      }
+      if (res.ok && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split("\n\n");
+          buffer = blocks.pop() || "";
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const blocks = buffer.split("\n\n");
-        buffer = blocks.pop() || "";
+          for (const block of blocks) {
+            const eventMatch = block.match(/^event:\s*(.+)$/m);
+            const dataMatch = block.match(/^data:\s*(.+)$/m);
+            if (!eventMatch || !dataMatch) continue;
+            const ev = eventMatch[1].trim();
+            let data: Record<string, unknown> = {};
+            try {
+              data = JSON.parse(dataMatch[1]) as Record<string, unknown>;
+            } catch {
+              continue;
+            }
 
-        for (const block of blocks) {
-          const eventMatch = block.match(/^event:\s*(.+)$/m);
-          const dataMatch = block.match(/^data:\s*(.+)$/m);
-          if (!eventMatch || !dataMatch) continue;
-          const ev = eventMatch[1].trim();
-          let data: Record<string, unknown> = {};
-          try {
-            data = JSON.parse(dataMatch[1]) as Record<string, unknown>;
-          } catch {
-            continue;
-          }
-
-          if (ev === "agent_step") {
-            setTheaterSteps((prev) => [
-              ...prev,
-              {
-                phase: String(data.phase || "step"),
-                agent: String(data.agent || "AI Agent"),
-                message: String(data.message || ""),
-              },
-            ]);
-          } else if (ev === "source_found") {
-            const srcs = (data.sources as DomainResourceLink[]) || [];
-            setTheaterSources(srcs);
-          } else if (ev === "debate_turn") {
-            const turn = data as unknown as DebateTurn;
-            setTheaterTurns((prev) => [...prev, turn]);
-          } else if (ev === "complete") {
-            const created = data.collision as CognitiveCollisionView;
-            setActiveCollision(created);
-            setTopicQuery("");
-            showToast(
-              created.is_live_ai
-                ? `AI 圆桌对撞完成（${created.provider} · 共识 ${created.consensus_pct}% / 反共识 ${created.contrarian_pct}%）`
-                : "圆桌对撞档案已生成"
-            );
-            void loadState();
-          } else if (ev === "error") {
-            showToast(String(data.error || "圆桌对撞中断"));
+            if (ev === "agent_step") {
+              setTheaterSteps((prev) => [
+                ...prev,
+                {
+                  phase: String(data.phase || "step"),
+                  agent: String(data.agent || "AI Agent"),
+                  message: String(data.message || ""),
+                },
+              ]);
+            } else if (ev === "source_found") {
+              const srcs = (data.sources as DomainResourceLink[]) || [];
+              setTheaterSources(srcs);
+            } else if (ev === "debate_turn") {
+              const turn = data as unknown as DebateTurn;
+              setTheaterTurns((prev) => [...prev, turn]);
+            } else if (ev === "complete") {
+              completed = true;
+              const created = data.collision as CognitiveCollisionView;
+              setActiveCollision(created);
+              setTopicQuery("");
+              showToast(
+                created.is_live_ai
+                  ? `AI 圆桌对撞完成（${created.provider} · 共识 ${created.consensus_pct}% / 反共识 ${created.contrarian_pct}%）`
+                  : "圆桌对撞档案已生成"
+              );
+              void loadState();
+            } else if (ev === "error") {
+              showToast(String(data.error || "圆桌对撞中断"));
+            }
           }
         }
       }
+
+      // 若云函数流式连接超时被截断，自动无缝切至高速 /api/zhihu/collide 补完三方对撞档案
+      if (!completed) {
+        const fbRes = await fetch("/api/zhihu/collide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const fbData = await fbRes.json().catch(() => ({}));
+        if (fbRes.ok && fbData.ok && fbData.collision) {
+          const created = fbData.collision as CognitiveCollisionView;
+          completed = true;
+          if (Array.isArray(created.sources) && created.sources.length > 0) {
+            setTheaterSources(created.sources);
+          }
+          if (Array.isArray(created.roundtable) && created.roundtable.length > 0) {
+            setTheaterTurns(created.roundtable);
+          }
+          setActiveCollision(created);
+          setTopicQuery("");
+          showToast(`三方圆桌对撞完成（共识 ${created.consensus_pct}% / 反共识 ${created.contrarian_pct}%）`);
+          void loadState();
+        } else {
+          showToast("圆桌连接超时，请稍后重试");
+        }
+      }
     } catch {
-      showToast("网络连接异常，请重试");
+      if (!completed) showToast("网络连接异常，请重试");
     } finally {
       setTheaterStreaming(false);
       setCollidingTopic(null);
@@ -981,12 +1053,85 @@ export function WatchOwlApp() {
           >
             {!state ? (
               <div
-                className={`h-full flex flex-col items-center justify-center gap-3 ${
-                  isDark ? "text-white/50" : "text-[#0E1016]/45"
+                className={`h-full min-h-[540px] flex flex-col items-center justify-center gap-5 px-6 text-center ${
+                  isDark ? "text-white/80" : "text-[#0E1016]"
                 }`}
               >
-                <ZhiJieMark className="w-10 h-10 animate-pulse" inverted={isDark} />
-                <span className="text-[11px] tracking-[0.18em] uppercase font-mono">ZHIJIE</span>
+                <div className="relative w-24 h-24 flex items-center justify-center">
+                  {/* 外圈光轨 */}
+                  <div
+                    className={`absolute inset-0 rounded-full border-2 ${
+                      isDark
+                        ? "border-blue-400/15 border-t-blue-400 border-r-indigo-400/70"
+                        : "border-[#3B82F6]/15 border-t-[#3B82F6] border-r-[#6366F1]"
+                    } animate-spin`}
+                    style={{ animationDuration: "2.2s" }}
+                  />
+                  {/* 内圈反向轨道 */}
+                  <div
+                    className={`absolute inset-2.5 rounded-full border border-dashed ${
+                      isDark ? "border-cyan-300/35" : "border-[#0EA5E9]/45"
+                    } animate-spin`}
+                    style={{ animationDuration: "4.6s", animationDirection: "reverse" }}
+                  />
+                  {/* 中心柔光徽章 */}
+                  <div
+                    className={`relative w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg ${
+                      isDark
+                        ? "bg-gradient-to-br from-[#1C2438] to-[#111626] border border-white/15"
+                        : "bg-gradient-to-br from-white via-[#F0F6FF] to-[#E0EDFF] border border-[#3B82F6]/20 shadow-[#3B82F6]/15"
+                    }`}
+                  >
+                    <ZhiJieMark className="w-8 h-8 animate-pulse" inverted={isDark} />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-[17px] font-bold tracking-[-0.02em]">知界 · 认知对撞机</span>
+                  </div>
+                  <p
+                    className={`text-[12px] font-medium ${
+                      isDark ? "text-white/55" : "text-[#475569]"
+                    }`}
+                  >
+                    {loadingSlow
+                      ? "云端节点冷启动唤醒中，马上就好..."
+                      : "正在连接知乎热榜、全球日报与 3D 认知地球..."}
+                  </p>
+                </div>
+
+                {/* 流动进度光条 */}
+                <div
+                  className={`w-44 h-1.5 rounded-full overflow-hidden ${
+                    isDark ? "bg-white/10" : "bg-[#3B82F6]/12"
+                  }`}
+                >
+                  <div
+                    className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#3B82F6] to-[#6366F1] animate-pulse"
+                    style={{
+                      animation: "zhijieLoadSlide 1.35s ease-in-out infinite",
+                    }}
+                  />
+                </div>
+                <style>{`@keyframes zhijieLoadSlide { 0% { transform: translateX(-100%); } 50% { transform: translateX(100%); } 100% { transform: translateX(220%); } }`}</style>
+
+                {loadingSlow && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoadingSlow(false);
+                      void loadState();
+                    }}
+                    className={`mt-1 px-4 py-1.5 rounded-full text-[12px] font-semibold transition active:scale-95 ${
+                      isDark
+                        ? "bg-white/12 text-white hover:bg-white/20"
+                        : "bg-[#3B82F6] text-white shadow-sm shadow-[#3B82F6]/25 hover:bg-[#2563EB]"
+                    }`}
+                  >
+                    点击立即重试连接
+                  </button>
+                )}
               </div>
             ) : (
               <div>

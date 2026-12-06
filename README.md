@@ -1,96 +1,130 @@
+<div align="center">
+
+![知界 · 认知对撞机](public/images/zhijie-banner.jpg)
+
 # 知界 · 认知对撞机（ZHIJIE）
 
-> **知乎黑客松 S3 · 湾区共创季** — 冲击 **「AI × 知识与探索」最佳知识洞察奖**  
-> **30 秒撕开知乎热议表层：让主流机会、知乎十年亲历者避坑与海外一手对照当场对撞。**
+**让观点相遇，让认知进化 — 2026 知乎黑客松 S3「AI × 知识与探索」参赛作品**
+
+[![在线公网体验](https://img.shields.io/badge/在线体验-edxmlfg9fxgj.aiworks.site-2563EB?style=for-the-badge)](https://edxmlfg9fxgj.aiworks.site)
+[![知乎 AI Works](https://img.shields.io/badge/知乎_AI_Works-项目详情_825-0066FF?style=for-the-badge)](https://www.zhihu.com/project/detail/825)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15_App_Router-111827?style=for-the-badge)](#技术架构)
+[![Three.js 3D](https://img.shields.io/badge/Three.js-昼夜双态3D地球-0EA5E9?style=for-the-badge)](#核心能力)
+
+</div>
 
 ---
 
-## 为什么做「知界」？
+## 一、项目简介与核心痛点
 
-信息爆炸时代，用户打开热榜或 AI 聊天窗口，最痛的不是“搜不到信息”，而是 **三大认知陷阱**：
+当下信息流充斥情绪宣泄、二手搬运与信息茧房：面对热点议题，普通用户难以分辨事实与站队；面对陌生领域（如考研、服装审美、海外合规路径、AI 一人公司），又缺少兼顾**国内实操经验**与**海外一手信源**的系统化指南。
 
-| 传统痛点 | 知界的破局方案 |
+**《知界 · 认知对撞机》** 深度结合 **知乎开放平台专业问答生态** 与 **全球多源实时情报**，打造面向深度探索者与超级个体（OPC）的 AI 认知破壁与决策行动台：
+
+- **免登录秒开体验**：已部署于知乎 AI Works（腾讯云 CloudBase），国内直连无需代理与账号即可体验完整功能：[https://edxmlfg9fxgj.aiworks.site](https://edxmlfg9fxgj.aiworks.site)
+- **双主题 × 沉浸交互**：默认「白天鲜活版」搭配流光轨道加载动画与北极狐「刘看山」4 步新手引导，顶部一键切换「黑夜静谧版」，3D 地球同步昼夜变身。
+
+---
+
+## 二、核心能力
+
+| 模块 | 核心体验与创新点 |
 | :--- | :--- |
-| **热榜吃瓜噪音多**，刷半小时没收获 | **热榜吃瓜去水滤镜 + 真 AI 语义筛榜**：实时扫描 30 条知乎热榜，自动拦截吃瓜娱乐水文，并让大模型写出毒辣一句话 AI 锐评 |
-| **AI 回答爱和稀泥、爱编案例（幻觉）** | **三方 AI 专家实时 SSE 圆桌 + 严格实证溯源**：强制先检索知乎高赞答主（`@作者 + 赞同数`）与海外一手网页，再由三方立场互怼，严禁编造假公司/假案例 |
-| **看完就忘，无法沉淀与回流知乎创作** | **活体追问持久化 + 5 维真相雷达 + 一键高清海报 PNG & 知乎体导出 + 蓝海好问题发现**：看懂之后能现场插嘴质问专家、存长图发知乎、发现蓝海好题写高赞回答 |
+| **1. 3D 实景地球 × 每日全球日报** | Three.js 加载高精度 NASA 昼夜贴图与云层，并发聚合知乎全网实时搜索与国内外高速科技/产业源，按真实城市经纬度标注当日新闻与「环球路径」合规机会，支持一键复制格式化日报。 |
+| **2. 知乎热榜去水 × 三方圆桌对撞** | 实时拉取知乎热榜并自动过滤低质情绪灌水（典型降噪率 80%+）；对任意热榜或自定义议题一键召开 **「产业主流派 × 知乎十年亲历者 × 国际前沿观察员」** 三方取证圆桌，输出 5 维真相体检雷达、可溯源知乎引用与 1 条可执行微行动。 |
+| **3. 国内外双轨成长蓝图 × 实时换博主** | 大白话输入任意目标（服装搭配、环球路径、英语口语、考研、AI 创业等），生成 100% 领域锁定的国内外不恰饭高口碑博主（支持单卡「更换」与「换一批」去重检索）、国标/官方政策门槛、往年踩坑复盘与工具清单。 |
+| **4. 长期战役复利引擎** | 探索方案自动沉淀为带倒计时与里程碑的长期行动计划，内置 10 秒日复盘教练、习惯激励语录与认知通票卡包，形成「看真知 → 破盲区 → 去行动 → 沉淀复利」闭环。 |
 
 ---
 
-## 核心技术创新亮点（精准填补「知识与探索」赛道开源空白区）
+## 三、深度接入的知乎开放平台能力
 
-1. **交互式「论证攻防图（Claim → Support ↔ Attack）」+ Self-Ask 断言事实核查** (`/api/zhihu/debate-stream` & `RoundtableTheaterDrawer.tsx`)
-   - 借鉴 ACL 2025 `Debate-Augmented-RAG` 证据互质思路与 `Socratic-Council` 论证图谱：不只吐大段文字，而是把争论实时解构成可点击查证的 **核心论题 → 支持论据 ↔ 反驳拆坑 ↔ 海外对照** 结构化 SVG 论证图，每个节点绑定真实检索原帖 `[1]/[2]`；
-   - 同步执行 **Self-Ask 原子断言逐条核查**，打出三色状态灯（`🟢 已实证` / `🟡 存在争议` / `⚪ 证据不足·不硬猜`），彻底抑制 AI 编造虚假案例的幻觉。
-2. **证据完整度审计：让「可核验」变成能当场复算的数字**（`collision-engine.ts` · `computeEvidenceIntegrity`）
-   - 大模型对自身可信度的自评本身就是幻觉高发区。这项指标**完全绕开模型**：服务端只读三类客观事实——实际抓回的信源条数与中英分布、论证图上有多少论点真的绑定了原帖编号、Self-Ask 断言里有多少条拿到实证，按 `信源 35% + 双轨 15% + 绑定 25% + 断言 25%` 加权算出 0–100 分并给出 A/B/C/D 等级；
-   - **单轨封顶**：产品主张是「中英双轨对照」，若某一侧完全没有信源，无论其他维度多高一律压到 B 档并在界面明示扣分原因——不允许把「只看了知乎」包装成「看过两个世界」；
-   - 评委可按界面列出的信源列表与论证图逐条手工复算，分数与复算结果完全一致（`npm run test:audit` 覆盖双轨满分、单轨封顶、零信源、除零等 8 项边界）。
-3. **「中英两个世界」跨语言概念对齐 + 国内外高口碑平台与博主指路** (`live-search.ts`, `ai-engine.ts`, `BlueprintWizard.tsx`)
-   - 不止简单翻译，而是自动对齐中文本土语境词与海外英文社区原生概念（如 `AI 工具焦虑` ⇄ `Tool Fatigue & Workflow Grounding`），左右并排揭示 **知乎中文社区 vs 海外英文社区（HN / GitHub / YouTube / Reddit）的结构性认知温差**；
-   - 支持从硬核科技到日常高频探索（如 **服装搭配 / 英语学习 / 法语考试 / AI 开发**），一键按「国内平台（知乎/B站/小红书）vs 国外原版平台（YouTube/Pinterest/Instagram/Podcast）」推荐高口碑不恰饭博主与直达检索入口。
-4. **实时 SSE 多智能体三方圆桌 + 用户下场质问专家（永久持久化）** (`/api/zhihu/debate-challenge`)
-   - 产业主流派 / 知乎十年亲历者 / 国际前沿观察员 现场交锋 + **AI 5 维真相体检雷达**；用户可随时插嘴追问，二次联网补搜并将全部对话永久沉淀至活体知识档案。
-5. **一键导出 2x 高清「认知洞察长图海报 (PNG)」+ 蓝海好问发现 + 关系星图「双题跨界碰撞」**
-   - 纯前端 Canvas 毫秒级生成 `1520×2280` 曜黑×知乎蓝洞察长图回流知乎想法；接入 `question_discovery` 发现高关注蓝海好问题；关系星图开启「双题跨界」后点选 2 个节点即可触发跨界碰撞。
-6. **AI Works 零库容器自适应 + 纯云端知乎直答容灾** (`src/lib/db.ts`, `scripts/pack-aiworks.ps1`)
-   - 自动检测只读云容器环境并将模板库复制至 `/tmp` 可写运行，支持 `PORT` 环境变量自适应与纯云端路由至 **知乎直答云端 AI (`zhida-fast-1p5`)** 或兼容云端模型；执行 `npm run pack:aiworks` 一键生成可上传项目广场的 ZIP 发布包。
+所有开放平台接口均在服务端通过 `Authorization: Bearer <ZHIHU_ACCESS_SECRET>` + `X-Request-Timestamp` 安全调用，前端与公开仓库**零密钥暴露**：
+
+| 知乎开放平台能力 | 接口路径 | 在知界中的核心作用 |
+| :--- | :--- | :--- |
+| **知乎实时热榜** | `GET /api/v1/content/hot_list` | 驱动首页「热榜去水」滤镜与热榜一键发起对撞 |
+| **知乎站内搜索** | `GET /api/v1/content/zhihu_search` | 检索知乎高赞专业回答，为三方圆桌提供社区亲历者论据 |
+| **问题高赞回答摘要** | `GET /api/v1/content/question_answers` | 深度提取真实知乎热榜问题的多视角高赞回答 |
+| **全网实时搜索** | `GET /api/v1/content/global_search` | `SearchDB=realtime` 实时抓取当日国内外科技、政策与行业快讯 |
+| **问题发现推荐** | `GET /api/v1/user/question_recommendations` | 为创作者挖掘低竞争、高关注度的知乎蓝海选题 |
+| **知乎直答大模型** | `POST /v1/chat/completions` | 调用 `zhida-fast-1p5` 等云端模型执行观点拆解与蓝图规划 |
+| **实时额度监控** | `GET /api/v1/quota` | 在「我的 → 引擎配置」实时展示知乎 API 连通状态与剩余额度 |
 
 ---
 
-## 系统架构
+## 四、技术架构
 
 ```mermaid
 flowchart LR
-  U["用户 / 知乎创作者"] --> UI["知界 Mobile-First 交互层<br/>仪表盘 · 干货热榜 · 蓝海好问 · 关系星图 · 圆桌剧场 · 认知护照"]
-  UI --> SSE["/api/zhihu/debate-stream<br/>实时 SSE 多智能体编排"]
-  UI --> CH["/api/zhihu/debate-challenge<br/>用户下场追问 & 持久化"]
-  UI --> DISC["/api/zhihu/discover<br/>蓝海好问题发现"]
-  UI --> RANK["/api/zhihu/hot-ai-rank<br/>AI 语义筛榜"]
-
-  SSE & CH & DISC --> ZH["知乎数据开放平台<br/>zhihu_search · global_search<br/>question_discovery · quota · hot_list"]
-  SSE & CH --> WEB["国际一手检索<br/>Bing · Hacker News Algolia"]
-  SSE & CH & RANK --> LLM["纯云端多引擎大模型路由<br/>知乎直答云端 AI / DeepSeek / Qwen / Gemini"]
-  SSE & CH --> DB[("SQLite + Prisma<br/>CollisionCard 活体档案")]
-  UI --> PNG["HTML5 Canvas 2x<br/>一键高清洞察海报 PNG & 知乎体 MD"]
+    U["Web / Mobile Browser<br/>Next.js 15 + Three.js 3D Earth + Framer Motion"] --> API["Next.js App Router API (29 Routes)<br/>Fast Cold-Start &lt;600ms + Timeout Guard"]
+    API --> ZH["知乎数据开放平台<br/>hot_list / zhihu_search / global_search<br/>question_answers / zhida-fast-1p5 / quota"]
+    API --> NEWS["多路实时情报聚合<br/>36氪 / 少数派 / 虎嗅 / IT之家 / Bing CN"]
+    API --> STORE["数据持久层<br/>本地 Prisma SQLite / 云端轻量会话存储"]
 ```
 
----
-
-## 知乎开放平台 API 接入清单
-
-| 知乎官方能力 | 接口路径 | 在「知界」中的实际应用 |
-| :--- | :--- | :--- |
-| **知乎站内搜索** | `GET /api/v1/content/zhihu_search?SortBy=VoteUpCount:desc` | 按赞同数拉取真实答主 `@作者`、赞数与正文作为圆桌反共识实证 |
-| **知乎全网实时搜索** | `GET /api/v1/content/global_search?SearchDB=realtime` | 联动海外信源完成国内外双轨核验 |
-| **知乎直答云端 AI** | `POST /v1/chat/completions` (`zhida-fast-1p5` 等) | 免本地 GPU，纯云端执行三方辩论、AI 筛榜与定制分析 |
-| **问题发现** | `GET /api/v1/content/question_discovery` | 发现高关注蓝海好问题，直通圆桌拆解并辅助回流知乎创作 |
-| **免费配额查询** | `GET /api/v1/quota`（0 额度消耗） | 个人护照内实时展示各项官方接口剩余额度，耗尽自动降级不报错 |
-| **知乎实时热榜** | `topstory/hot-lists/total` + `hot_list` 兜底 | 首页热榜吃瓜去水滤镜与 AI 语义锐评 |
+### 云端部署专项工程优化（AI Works / CloudBase）
+- **首屏极速加载**：Three.js 3D 地球动态懒加载 + 客户端分包合并（初始请求压至 5 个，首屏 JS 降至 256 kB），杜绝预览网关并发 `429` 限流。
+- **冷启动抗超时**：`/api/state` 优先缓存直出 + 350ms 快速兜底，首屏渲染后错峰拉取实时日报与热榜，确保在 CloudBase 3 秒函数超时约束内稳定返回；全站分析/对撞/换博主接口均设严格竞速超时与无缝降级机制。
 
 ---
 
-## 快速启动
+## 五、本地快速启动
+
+### 环境要求
+- Node.js `20.x` 或 `22.x`
 
 ### 1. 安装依赖与初始化数据库
 ```bash
 npm install
-npm run db:setup
+npx prisma db push
 ```
 
-### 2. 配置环境变量（`.env`）
-```env
-DATABASE_URL="file:./dev.db"
-ZHIHU_API_BASE="https://developer.zhihu.com"
-ZHIHU_API_TOKEN="你的_developer.zhihu.com_Access_Secret"
-```
-> 无需本地 GPU：完成知乎实名与黑客松 S3 报名后，可在应用「我的 → 切换大模型」中一键启用 **知乎直答云端 AI**（或填入 DeepSeek / 通义千问 Key），全云端合规运行。
-
-### 3. 启动生产服务与全链路自动化测试
+### 2. 配置环境变量
+复制 `.env.example` 为 `.env`，并填入你的 [知乎数据开放平台](https://developer.zhihu.com/profile) Access Secret（可选，未填时亦可运行公开源体验模式）：
 ```bash
-npm run build
-npm run start        # 启动于 http://127.0.0.1:3006
-npm run test:audit   # 证据完整度审计的 8 项边界单测
-npm run test:smoke   # 运行 9 项全链路 E2E 自动化验证
-npm run test         # 两者串行执行
+cp .env.example .env
+# 在 .env 中设置 ZHIHU_ACCESS_SECRET="your_access_secret"
 ```
+
+### 3. 启动本地开发或生产服务
+```bash
+# 开发模式（默认 http://127.0.0.1:3006）
+npm run dev
+
+# 生产构建与启动
+npm run build
+npm run start
+```
+
+---
+
+## 六、项目目录结构
+
+```text
+src/
+├── app/
+│   ├── api/                 # 29 个后端接口（状态、日报、热榜去水、圆桌对撞、蓝图分析、博主刷新、战役等）
+│   ├── layout.tsx           # 默认白天主题与基础元信息
+│   └── page.tsx             # 入口页面
+├── components/
+│   ├── WatchOwlApp.tsx      # 主交互框架与流光轨道加载动画
+│   ├── CognitiveColliderGlobe.tsx # 3D 全球日报与城市追踪
+│   ├── ThreeEarthGlobe.tsx  # Three.js 双昼夜 NASA 实景 3D 地球
+│   ├── BlueprintWizard.tsx  # 国内外双轨蓝图定制与博主单换/换一批
+│   ├── RoundtableTheaterDrawer.tsx # 三方圆桌对撞剧场与 5 维真相雷达
+│   ├── OnboardingTour.tsx   # 刘看山 4 步交互新手教学
+│   └── LuxeDock.tsx         # 定制浮岛底栏
+└── lib/
+    ├── zhihu-adapter.ts     # 知乎开放平台 7 大官方 API 适配器
+    ├── daily-digest.ts      # 当天全球实时新闻聚合与城市坐标映射
+    ├── collision-engine.ts  # 三方认知对撞与信源完整性校验引擎
+    ├── creator-refresh.ts   # 国内外博主实时重查与去重刷新引擎
+    └── domain-knowledge.ts  # 100% 领域锁定知识图谱与国标政策库
+```
+
+---
+
+## 许可证
+
+MIT License — Created for **2026 知乎黑客松 S3（AI × 知识与探索）**.

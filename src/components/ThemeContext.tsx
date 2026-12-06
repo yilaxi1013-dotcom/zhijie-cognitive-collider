@@ -12,25 +12,25 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
-  isDark: true,
+  theme: "light",
+  isDark: false,
   setTheme: () => {},
   toggleTheme: () => {},
 });
 
-const STORAGE_KEY = "zhijie_theme_v1";
+const STORAGE_KEY = "zhijie_theme_v2";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<AppTheme>("dark");
+  const [theme, setThemeState] = useState<AppTheme>("light");
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      const initial: AppTheme = saved === "light" || saved === "dark" ? saved : "dark";
+      const initial: AppTheme = saved === "dark" || saved === "light" ? saved : "light";
       setThemeState(initial);
       document.documentElement.dataset.theme = initial;
     } catch {
-      document.documentElement.dataset.theme = "dark";
+      document.documentElement.dataset.theme = "light";
     }
   }, []);
 
